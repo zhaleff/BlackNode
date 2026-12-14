@@ -13,6 +13,10 @@ hl.config({
   input = {
     kb_layout = "us,es",
 
+
+    repeat_rate = 35,
+    repeat_delay = 220,
+
     follow_mouse = 1,
 
     touchpad = {
