@@ -14,7 +14,8 @@ Configs/.config/hypr/themes/hyprlang.conf
 Configs/.config/rofi/colors.rasi
 Configs/.config/waybar/colors.css
 Configs/.config/wlogout/colors.css
-Configs/.config/quickshell/
+Configs/.config/quickshell/*
+!Configs/.config/quickshell/bn/
 Configs/.config/blacknode/
 Configs/.config/matugen/templates/quickshell.qml
 Configs/.config/rofi/scripts/music.sh

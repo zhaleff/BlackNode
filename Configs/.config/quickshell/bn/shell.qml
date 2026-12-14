@@ -1,0 +1,27 @@
+//@ pragma UseQApplication
+//@ pragma Env QS_NO_RELOAD_POPUP=1
+//@ pragma Env QT_QUICK_CONTROLS_STYLE=Basic
+
+// Based on end4's dots-hyprland (https://github.com/end-4/dots-hyprland)
+// Original code licensed under GPL-3.0.
+
+
+import "modules/common"
+import "services"
+
+import QtQuick
+import Quickshell
+import qs.modules.bn.onScreenDisplay
+import qs.modules.bn.screenCorners
+
+ShellRoot {
+    id: root
+
+    OnScreenDisplay {}
+    ScreenCorners {}
+
+    Component.onCompleted: {
+        MaterialThemeLoader.reapplyTheme();
+        Hyprsunset.load();
+    }
+}
