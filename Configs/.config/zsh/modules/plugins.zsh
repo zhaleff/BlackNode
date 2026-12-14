@@ -25,12 +25,16 @@ export FZF_CTRL_T_OPTS="--preview 'bat --color=always --line-range :200 {}'"
 export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always {}'"
 source <(fzf --zsh)
 
-_plug /usr/share/zsh/plugins/fzf-tab/fzf-tab.plugin.zsh
+_plug /usr/share/zsh/plugins/fzf-tab-git/fzf-tab.plugin.zsh
 
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=40
 _plug /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 bindkey '^ ' autosuggest-accept
+
+eval "$(atuin init zsh)"
+eval "$(zoxide init zsh)"
+_plug /usr/share/zsh/plugins/forgit/forgit.plugin.zsh
 
 _plug /usr/share/zsh/plugins/zsh-autopair/autopair.zsh
 
