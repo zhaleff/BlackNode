@@ -61,3 +61,17 @@ post_hook = '~/BlackNode/Configs/.local/bin/blacknode/recolor-icons.sh'
 input_path = '~/.config/matugen/templates/alacritty.toml'
 output_path = '~/.config/alacritty/alacritty.toml'
 post_hook = 'pkill -SIGUSR1 alacritty'
+
+[templates.kdeglobals]
+input_path = '~/.config/matugen/templates/kde/kdeglobals'
+output_path = '~/.config/kdeglobals'
+post_hook = '~/.local/bin/blacknode/kde-icons.sh'
+
+[templates.kdeglobals-scheme]
+input_path = '~/.config/matugen/templates/kde/kdeglobals'
+output_path = '~/.local/share/color-schemes/BlackNodeM3.colors'
+
+# Based on end4's dots-hyprland (https://github.com/end-4/dots-hyprland), GPL-3.0.
+[templates.quickshell]
+input_path = '~/.config/matugen/templates/quickshell-colors.json'
+output_path = '~/.local/state/quickshell/user/generated/colors.json'
