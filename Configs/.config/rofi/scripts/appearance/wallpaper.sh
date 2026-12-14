@@ -18,8 +18,8 @@ wall_menu() {
     case "$choice" in
         *"Back")             exec bash "$ROFI_DIR/scripts/launcher.sh" ;;
         *"Select Wallpaper") exec bash "$ROFI_DIR/scripts/appearance/wallselect.sh" ;;
-        *"Dark Mode")        mkdir -p "$(dirname "$THEME_FILE")"; printf '%s' "dark" > "$THEME_FILE" ;;
-        *"Light Mode")       mkdir -p "$(dirname "$THEME_FILE")"; printf '%s' "light" > "$THEME_FILE" ;;
+        *"Dark Mode")        bash "$HOME/.local/bin/blacknode/apply-colors.sh" dark ; notify-send "Theme" "Dark mode applied" ;;
+        *"Light Mode")       bash "$HOME/.local/bin/blacknode/apply-colors.sh" light ; notify-send "Theme" "Light mode applied" ;;
         *"Open Directory")   xdg-open "$WALL_DIR" ;;
     esac
 }

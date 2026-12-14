@@ -30,9 +30,10 @@ fi
 
 cp "$SELECTED" ~/.config/hypr/hyprlock.png
 
-THEME_MODE=$(cat "$MODE_FILE" 2>/dev/null || echo "dark")
+THEME_MODE=$(cat "$MODE_FILE" 2>/dev/null || echo "light")
+APPLY_COLORS="$HOME/.local/bin/blacknode/apply-colors.sh"
 
-if ! matugen image "$SELECTED" -m "$THEME_MODE" --source-color-index 0; then
+if ! bash "$APPLY_COLORS" "$THEME_MODE" "$SELECTED"; then
     notify-send "Wallpaper" "Theme generation failed, wallpaper still applied" -i "$ICON"
     exit 1
 fi
