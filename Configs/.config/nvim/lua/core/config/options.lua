@@ -52,4 +52,4 @@ vim.opt.diffopt = {
   "filler",
 }
 
-vim.opt.formatoptions = vim.opt.formatoptions - "c" - "o" - "r"
+vim.opt.formatoptions:remove({ "c", "o", "r" })

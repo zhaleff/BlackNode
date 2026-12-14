@@ -59,11 +59,5 @@ return {
       showSuggestionsAsSnippets = true,
     },
   },
-  rust_analyzer = {},
-
-  kotlin_language_server = {
-    init_options = {
-      storagePath = vim.fn.stdpath("cache") .. "/kotlin-lsp",
-    },
-  },
+  -- rust_analyzer = {},
 }
