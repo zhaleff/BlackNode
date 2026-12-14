@@ -27,7 +27,7 @@ hl.window_rule({
 
 hl.window_rule({
   name = "windowrule-3",
-  opacity = "0.8",
+  opacity = "0.98",
   match = { class = "kitty" },
 })
 

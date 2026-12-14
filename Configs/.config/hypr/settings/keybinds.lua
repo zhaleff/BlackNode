@@ -7,16 +7,6 @@
 -- d88' `?88b,`?888P'`?88P'?8b d88'`?88P'd88' `?88P'`88bd88'   88b`?888P'
 --                          )88
 --                         ,d8P
---  d8b                         d8b        d8,      d8b
---  ?88                         ?88       `8P       88P
---   88b                         88b               d88
---   888  d88' d8888b?88   d8P   888888b   88b d888888    88bd88b  .d888b,
---   888bd8P' d8b_,dPd88   88    88P `?8b  88Pd8P' ?88    88P' ?8b ?8b,
---  d88888b   88b    ?8(  d88   d88,  d88 d88 88b  ,88b  d88   88P   `?8b
--- d88' `?88b,`?888P'`?88P'?8b d88'`?88P'd88' `?88P'`88bd88'   88b`?888P'
---                          )88
---                         ,d8P
---                       ?888P'
 
 local mainMod = "SUPER"
 local rofi = "~/.config/rofi/scripts/"
@@ -39,13 +29,15 @@ local launchers = {
     { "B", "firefox" },
     { "D", "kitty" },
     { "E", "dolphin" },
-    { "Y", "spotify" },
+    { "Y", "limusic-app" },
     { "R", "rofi -show drun" },
     { "SPACE", "bash " .. rofi .. "launcher.sh" },
     { "X", rofi .. "system/powermenu.sh" },
     { "G", rofi .. "recording/recordscreen.sh" },
     { "W", rofi .. "appearance/wallselect.sh" },
     { "V", rofi .. "utilities/clipboard.sh" },
+    { "SHIFT + N", "playerctl next" },
+    { "SHIFT + B", "playerctl previous" }, 
     { "M", rofi .. "audio/musicPlayer.sh" },
     { "ESCAPE", "hyprlock" },
     { "SHIFT + S", rofi .. "recording/screenshots.sh" },
