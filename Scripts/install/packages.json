@@ -17,12 +17,21 @@
     "sddm",
     "gtk3",
     "gtk4",
-    "ttf-jetbrains-mono"
+    "ttf-jetbrains-mono",
+    "dolphin",
+    "kvantum",
+    "breeze-icons",
+    "qt6ct",
+    "qt5ct",
+    "plasma-integration"
   ],
   "aur": [
     "wlogout",
     "clipse-bin",
-    "powerlevel10k-git"
+    "powerlevel10k-git",
+    "darkly-bin",
+    "kde-material-you-colors",
+    "breeze-plus"
   ],
   "optional": [
     "playerctl",
