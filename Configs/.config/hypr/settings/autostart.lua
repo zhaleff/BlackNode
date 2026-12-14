@@ -10,6 +10,7 @@
 hl.on("hyprland.start", function () 
   hl.exec_cmd("nm-applet")
   hl.exec_cmd("waybar")
+  hl.exec_cmd("qs -p ~/BlackNode/Configs/.config/quickshell/bn -n")
   hl.exec_cmd("hypridle")  
   hl.exec_cmd("awww-daemon")
   hl.exec_cmd("dunst")

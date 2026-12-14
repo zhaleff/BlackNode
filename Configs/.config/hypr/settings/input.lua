@@ -15,7 +15,7 @@ hl.config({
 
 
     repeat_rate = 35,
-    repeat_delay = 220,
+    repeat_delay = 300,
 
     follow_mouse = 1,
 

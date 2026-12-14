@@ -6,3 +6,7 @@
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
+
+-- Neutralize stale QT_STYLE_OVERRIDE from previous configs (Qt falls back to KDE defaults)
+hl.env("QT_STYLE_OVERRIDE", "")
+hl.env("QT_QPA_PLATFORMTHEME", "kde")
