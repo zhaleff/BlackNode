@@ -66,7 +66,7 @@ Item {
                         ctx.fillStyle = Appearance.m3colors.m3primary;
                         const cx = width / 2;
                         const cy = height / 2;
-                        const petals = 7;
+                        const petals = 8;
                         const centerRadius = 8.5;
                         const petalDistance = 11.5;
                         const petalRadius = 7;
