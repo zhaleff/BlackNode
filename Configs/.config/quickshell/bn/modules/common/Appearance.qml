@@ -68,6 +68,7 @@ Singleton {
         property color colOnSurfaceVariant: root.m3colors.m3onSurfaceVariant
         property color colSecondaryContainer: root.m3colors.m3secondaryContainer
         property color colOnSecondaryContainer: root.m3colors.m3onSecondaryContainer
+        property color colSubtext: root.m3colors.m3outline
         property color colError: root.m3colors.m3error
         property color colOnError: root.m3colors.m3onError
         property color colOutlineVariant: root.m3colors.m3outlineVariant
@@ -91,6 +92,7 @@ Singleton {
             })
         }
         property QtObject pixelSize: QtObject {
+            property int smaller: 12
             property int small: 15
             property int hugeass: 23
         }
