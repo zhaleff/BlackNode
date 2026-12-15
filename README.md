@@ -65,6 +65,8 @@ git clone https://github.com/zhaleff/BlackNode.git "$HOME/BlackNode" && cd "$HOM
 
 Your GTK, Qt, shell, and Zsh configuration will be replaced. Before that, everything is copied to `~/.blacknode-backup-YYYYmmdd-HHMMSS`, and every step is logged to `~/.blacknode-install.log`. If you dislike it, you go back to what you had.
 
+`jq` is required (`sudo pacman -S jq`). The installer includes it, but install it yourself if you set things up by hand.
+
 Then:
 
 1. Log out and back in.

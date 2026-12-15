@@ -23,7 +23,11 @@
     "breeze-icons",
     "qt6ct",
     "qt5ct",
-    "plasma-integration"
+    "plasma-integration",
+    "jq",
+    "python-requests",
+    "orchis-theme",
+    "ttf-material-symbols-variable"
   ],
   "aur": [
     "wlogout",
@@ -31,7 +35,8 @@
     "powerlevel10k-git",
     "darkly-bin",
     "kde-material-you-colors",
-    "breeze-plus"
+    "breeze-plus",
+    "ttf-plus-jakarta-sans"
   ],
   "optional": [
     "playerctl",
