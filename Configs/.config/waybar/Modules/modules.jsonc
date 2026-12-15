@@ -11,7 +11,6 @@
     "~/.config/waybar/Modules/mpris.jsonc",
     "~/.config/waybar/Modules/network.jsonc",
     "~/.config/waybar/Modules/usbStatus.jsonc",
-    "~/.config/waybar/Modules/firewallStatus.jsonc",
     "~/.config/waybar/Modules/noPlaying.jsonc",
     "~/.config/waybar/Modules/notDisturb.jsonc",
     "~/.config/waybar/Modules/osDistro.jsonc",
@@ -23,6 +22,7 @@
     "~/.config/waybar/Modules/recordingPrivacy.jsonc",
     "~/.config/waybar/Modules/weather.jsonc",
     "~/.config/waybar/Modules/wireplumber.jsonc",
+    "~/.config/waybar/Modules/tray.jsonc",
     "~/.config/waybar/Modules/workspaces.jsonc"
   ]
 }

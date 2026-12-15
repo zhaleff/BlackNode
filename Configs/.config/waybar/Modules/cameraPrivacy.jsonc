@@ -2,6 +2,7 @@
   "custom/cameraPrivacy": {
     "format": "{}",
     "return-type": "json",
+    "hide-empty-text": true,
     "exec": "~/.config/waybar/Scripts/Privacy/cameraModule.sh",
     "interval": 10
   }

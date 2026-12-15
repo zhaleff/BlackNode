@@ -3,6 +3,7 @@
     "exec-if": "pgrep -x 'wf-recorder|wl-screenrec|gpu-screen-recorder|obs'",
     "exec": "~/.config/waybar/Scripts/Privacy/recordingModule.sh",
     "return-type": "json",
+    "hide-empty-text": true,
     "interval": 2
   }
 }

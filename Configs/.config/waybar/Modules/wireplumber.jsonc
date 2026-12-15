@@ -1,15 +1,15 @@
 {
   "wireplumber": {
-    "format": "{icon}{volume:>3}%",
+    "format": "{icon}",
     "tooltip-format": "{icon}\n{node_name} ",
     "format-muted": "󰖁",
     "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
-    "format-bluetooth": "{icon} {volume:>2}% 󰂯",
-    "format-bluetooth-muted": "󰖁 {icon} 󰂯",
+    "format-bluetooth": "{icon}",
+    "format-bluetooth-muted": "󰖁 ",
     "format-icons": [
       "",
       "",
-      " "
+      ""
     ]
   }
 }

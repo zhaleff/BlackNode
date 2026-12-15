@@ -15,7 +15,6 @@
   "modules-right": [
     "group/hollow-right-1",
     "group/hollow-right-2",
-    "group/hollow-right-5",
     "group/hollow-right-3"
   ],
   "group/hollow-left-1": {
@@ -32,7 +31,7 @@
   },
   "group/hollow-right-1": {
     "orientation": "horizontal",
-    "modules": ["network", "custom/bluetooth", "backlight", "battery"]
+    "modules": ["network", "custom/bluetooth", "custom/cameraPrivacy", "custom/microphonePrivacy", "custom/recordingPrivacy", "custom/notDisturb", "backlight", "wireplumber", "battery", "tray"]
   },
   "group/hollow-center": {
     "orientation": "horizontal",
@@ -46,13 +45,10 @@
     "orientation": "horizontal",
     "modules": ["custom/logoutMenu"]
   },
-  "group/hollow-right-5": {
-    "orientation": "horizontal",
-    "modules": ["custom/weather"]
-  },
+
   "group/hollow-left-3": {
     "orientation": "horizontal",
-    "modules": [ "custom/cameraPrivacy", "custom/microphonePrivacy", "custom/usb",  "custom/recordingPrivacy",  "custom/firewallStatus", "custom/notDisturb", "wireplumber"]
+    "modules": ["custom/usb", "custom/weather"]
   },
   "group/hollow-left-2": {
     "orientation": "horizontal",

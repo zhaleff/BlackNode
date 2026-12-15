@@ -4,7 +4,7 @@ status() {
     if dunstctl is-paused | grep -q true; then
         printf '{"text":"󰂛","class":"dnd-active","tooltip":"Do Not Disturb: On"}\n'
     else
-        printf '{"text":"󰂚","class":"dnd-inactive","tooltip":"Do Not Disturb: Off"}\n'
+        printf '{"text":"","class":"idle","tooltip":""}\n'
     fi
 }
 

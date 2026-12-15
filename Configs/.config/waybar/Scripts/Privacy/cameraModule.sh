@@ -10,7 +10,10 @@ for dev in /dev/video*; do
     if [ -n "$pid" ]; then
         proc=$(ps -p "$pid" -o comm= 2>/dev/null)
 
-        [ -n "$proc" ] && cam_apps+=("$proc")
+        case "$proc" in
+            pipewire|wireplumber) ;;
+            *) [ -n "$proc" ] && cam_apps+=("$proc") ;;
+        esac
     fi
 done
 
@@ -21,9 +24,9 @@ if [ "$cam_count" -gt 0 ]; then
     class="cam-active"
     tooltip="Camera: $(IFS=', '; echo "${cam_apps[*]}")"
 else
-    text="󰗟"
+    text=""
     class="idle"
-    tooltip="Camera idle"
+    tooltip=""
 fi
 
 printf '{"text":"%s","class":"%s","tooltip":"%s"}\n' \
