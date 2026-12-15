@@ -47,23 +47,63 @@ Item {
             spacing: 10
 
             Item {
-                implicitWidth: 30
-                implicitHeight: 30
+                implicitWidth: 38
+                implicitHeight: 38
                 Layout.alignment: Qt.AlignVCenter
                 Layout.leftMargin: valueIndicatorLeftPadding
                 Layout.topMargin: valueIndicatorVerticalPadding
                 Layout.bottomMargin: valueIndicatorVerticalPadding
+
+                Canvas {
+                    id: cookie
+                    anchors.centerIn: parent
+                    width: 38
+                    height: 38
+                    antialiasing: true
+                    onPaint: {
+                        const ctx = getContext("2d");
+                        ctx.reset();
+                        ctx.fillStyle = Appearance.m3colors.m3primary;
+                        const cx = width / 2;
+                        const cy = height / 2;
+                        const petals = 7;
+                        const centerRadius = 8.5;
+                        const petalDistance = 11.5;
+                        const petalRadius = 7;
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, centerRadius, 0, Math.PI * 2);
+                        ctx.fill();
+                        for (let i = 0; i < petals; i++) {
+                            const angle = i * (Math.PI * 2 / petals);
+                            ctx.beginPath();
+                            ctx.arc(
+                                cx + Math.cos(angle) * petalDistance,
+                                cy + Math.sin(angle) * petalDistance,
+                                petalRadius,
+                                0,
+                                Math.PI * 2
+                            );
+                            ctx.fill();
+                        }
+                    }
+                    Connections {
+                        target: Appearance.m3colors
+                        function onM3primaryChanged() {
+                            cookie.requestPaint();
+                        }
+                    }
+                }
 
                 MaterialSymbol {
                     anchors {
                         centerIn: parent
                         alignWhenCentered: !root.rotateIcon
                     }
-                    color: Appearance.colors.colOnLayer0
+                    color: Appearance.m3colors.m3onPrimary
                     renderType: Text.QtRendering
 
                     text: root.icon
-                    iconSize: 20 + 10 * (root.scaleIcon ? value : 1)
+                    iconSize: 18 + 8 * (root.scaleIcon ? value : 1)
                     rotation: 180 * (root.rotateIcon ? value : 0)
 
                     Behavior on iconSize {

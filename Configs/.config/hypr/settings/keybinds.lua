@@ -12,6 +12,7 @@ local mainMod = "SUPER"
 local rofi = "~/.config/rofi/scripts/"
 local waybar = "~/.config/waybar/Scripts/launcher/"
 local bin = "~/BlackNode/Configs/.local/bin/system/"
+local qs = "qs -p ~/BlackNode/Configs/.config/quickshell/bn"
 local audio = bin .. "audio/"
 local display = bin .. "display/"
 local step = 40
@@ -40,7 +41,7 @@ local launchers = {
     { "SHIFT + B", "playerctl previous" }, 
     { "M", rofi .. "audio/musicPlayer.sh" },
     { "ESCAPE", "hyprlock" },
-    { "SHIFT + S", rofi .. "recording/screenshots.sh" },
+    { "SHIFT + S", qs .. " ipc call screenshot region" },
     { "SHIFT + A", "pavucontrol" },
     { "SHIFT + X", "wlogout -b 6" },
     { "CTRL + ALT + UP", waybar .. "launch.sh" },

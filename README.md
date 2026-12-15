@@ -37,7 +37,7 @@
 
 <a href="https://github.com/zhaleff/BlackNode/stargazers"><img src="https://img.shields.io/github/stars/zhaleff/BlackNode?style=for-the-badge&logo=github&logoColor=F9E2AF&label=STARS&labelColor=181825&color=F9E2AF" alt="Stars"></a>&nbsp;&nbsp;
 <a href="https://github.com/zhaleff/BlackNode/commits/main"><img src="https://img.shields.io/github/last-commit/zhaleff/BlackNode?style=for-the-badge&logo=git&logoColor=A6E3A1&label=UPDATED&labelColor=181825&color=A6E3A1" alt="Last commit"></a>&nbsp;&nbsp;
-<a href="./LICENSE"><img src="https://img.shields.io/github/license/zhaleff/BlackNode?style=for-the-badge&logo=opensourceinitiative&logoColor=CBA6F7&label=LICENSE&labelColor=181825&color=CBA6F7" alt="MIT license"></a>&nbsp;&nbsp;
+<a href="./LICENSE"><img src="https://img.shields.io/github/license/zhaleff/BlackNode?style=for-the-badge&logo=opensourceinitiative&logoColor=CBA6F7&label=LICENSE&labelColor=181825&color=CBA6F7" alt="GPL-3.0 license"></a>&nbsp;&nbsp;
 <img src="https://img.shields.io/badge/ARCH%20LINUX-HYPRLAND-89B4FA?style=for-the-badge&logo=archlinux&logoColor=89B4FA&label=BUILT%20FOR&labelColor=181825" alt="Built for Arch Linux and Hyprland">
 
 <br>
@@ -152,7 +152,7 @@ Read the log, then [loose ends](./docs/looseEnds.md). It lists what is incomplet
 
 <br>
 
-MIT license: use it, change it, make it yours. If it saves you a weekend, star the repo so the next person finds it.
+GPL-3.0 license: use it, change it, keep it free. If it saves you a weekend, star the repo so the next person finds it.
 
 </details>
 
@@ -164,6 +164,6 @@ The design rules come from Stoicism. Epictetus separated what is up to us from w
 
 <div align="center">
 
-<sub>MIT License · Made by <a href="https://github.com/zhaleff">zhaleff</a></sub>
+<sub>GPL-3.0 License · Made by <a href="https://github.com/zhaleff">zhaleff</a></sub>
 
 </div>

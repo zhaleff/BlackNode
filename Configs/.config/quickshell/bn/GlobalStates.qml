@@ -10,4 +10,5 @@ import Quickshell
 Singleton {
     id: root
     property bool osdVolumeOpen: false
+    property bool screenshotOpen: false
 }

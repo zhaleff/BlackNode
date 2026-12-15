@@ -39,7 +39,7 @@ case "$choice" in
     *"Monitor")     exec bash "$ROFI_DIR/scripts/display/monitor.sh" ;;
     *"Pomodoro")    exec bash "$ROFI_DIR/scripts/pomodoro/pomodoro.sh" ;;
     *"Record Screen") exec bash "$ROFI_DIR/scripts/recording/recordscreen.sh" ;;
-    *"Screenshots") exec bash "$ROFI_DIR/scripts/recording/screenshots.sh" ;;
+    *"Screenshots") exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call screenshot region ;;
     *"Wallpaper")   exec bash "$ROFI_DIR/scripts/appearance/wallpaper.sh" ;;
     *"Emoji Picker") exec bash "$ROFI_DIR/scripts/utilities/emoji.sh" ;;
     *"Whats New")   exec bash "$ROFI_DIR/scripts/system/whatnews.sh" ;;

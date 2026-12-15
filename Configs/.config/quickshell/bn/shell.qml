@@ -13,12 +13,14 @@ import QtQuick
 import Quickshell
 import qs.modules.bn.onScreenDisplay
 import qs.modules.bn.screenCorners
+import qs.modules.bn.screenshot
 
 ShellRoot {
     id: root
 
     OnScreenDisplay {}
     ScreenCorners {}
+    Screenshot {}
 
     Component.onCompleted: {
         MaterialThemeLoader.reapplyTheme();
