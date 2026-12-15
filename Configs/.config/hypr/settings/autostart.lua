@@ -8,7 +8,6 @@
 
 
 hl.on("hyprland.start", function () 
-  hl.exec_cmd("nm-applet")
   hl.exec_cmd("waybar")
   hl.exec_cmd("qs -p ~/BlackNode/Configs/.config/quickshell/bn -n")
   hl.exec_cmd("hypridle")  
@@ -19,7 +18,6 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("hyprctl setcursor Bibata-Modern-Classic 24")
   hl.exec_cmd("sleep 5 && ~/.local/bin/system/package.sh")
   hl.exec_cmd("~/.local/bin/blacknode/whatsnews.sh")
-  hl.exec_cmd("~/.local/bin/system/keyboard/capslock.sh")
   hl.exec_cmd("~/.local/bin/system/network/wifi-status.sh")
   hl.exec_cmd("~/.local/bin/system/audio/media.sh")
   hl.exec_cmd("~/.local/bin/system/battery/battery-low.sh")
