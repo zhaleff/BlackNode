@@ -52,10 +52,6 @@ Item {
         }
     ]
 
-    StyledRectangularShadow {
-        target: pill
-    }
-
     Rectangle {
         id: pill
         anchors.centerIn: parent

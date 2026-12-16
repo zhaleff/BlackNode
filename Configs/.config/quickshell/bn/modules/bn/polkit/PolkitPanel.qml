@@ -122,9 +122,6 @@ PanelWindow {
             }
         ]
 
-        StyledRectangularShadow {
-            target: card
-        }
 
         ParallelAnimation {
             id: intro
