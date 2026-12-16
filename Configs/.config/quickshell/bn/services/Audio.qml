@@ -46,7 +46,18 @@ Singleton {
         target: sink?.audio ?? null
         property bool lastReady: false
         property real lastVolume: 0
+
+        property int lastSinkId: -1
+
         function onVolumeChanged() {
+            if (!root.ready) return;
+            // A new sink has its own volume: never compare it against the previous one.
+            const sinkId = root.sink?.id ?? -1;
+            if (sinkId !== lastSinkId) {
+                lastSinkId = sinkId;
+                lastReady = false;
+                lastVolume = 0;
+            }
             if (!Config.options.audio.protection.enable) return;
             const newVolume = sink.audio.volume;
             if (isNaN(newVolume) || newVolume === undefined || newVolume === null) {
