@@ -4,9 +4,11 @@
 -- 88b     d88   88P?8b ,88' 
 -- `?888P'd88'   88b`?888P'  
 
-hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_SIZE", "24")
 
+hl.env("XCURSOR_THEME", "Bibata-Material-Classic")
+hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_THEME", "Bibata-Material-Classic")
+hl.env("HYPRCURSOR_SIZE", "24")
 -- Neutralize stale QT_STYLE_OVERRIDE from previous configs (Qt falls back to KDE defaults)
 hl.env("QT_STYLE_OVERRIDE", "")
 hl.env("QT_QPA_PLATFORMTHEME", "kde")
