@@ -39,6 +39,10 @@ Scope {
             id: "layout",
             sourceUrl: "indicators/LayoutIndicator.qml"
         },
+        {
+            id: "dnd",
+            sourceUrl: "indicators/DndIndicator.qml"
+        },
     ]
 
     function triggerOsd() {
@@ -59,6 +63,14 @@ Scope {
         onTriggered: {
             GlobalStates.osdVolumeOpen = false;
             root.protectionMessage = "";
+        }
+    }
+
+    Connections {
+        target: DoNotDisturb
+        function onToggled() {
+            root.currentIndicator = "dnd";
+            root.triggerOsd();
         }
     }
 
@@ -212,6 +224,19 @@ Scope {
                     }
                 }
             }
+        }
+    }
+
+    IpcHandler {
+        target: "dnd"
+
+        function toggle() {
+            DoNotDisturb.toggle();
+        }
+
+        function show() {
+            root.currentIndicator = "dnd";
+            root.triggerOsd();
         }
     }
 

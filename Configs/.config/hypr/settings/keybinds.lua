@@ -53,6 +53,9 @@ for _, l in ipairs(launchers) do
   bind(l[1], exec(l[2]))
 end
 
+-- do not disturb (Quickshell)
+bind("SHIFT + D", exec(qs .. " ipc call dnd toggle"))
+
 -- keyboard layout OSD (Quickshell)
 bind("SHIFT + SPACE", exec(qs .. " ipc call layout toggle"))
 
