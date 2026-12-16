@@ -1,69 +1,73 @@
 {
-  "core": [
-    "hyprland",
-    "waybar",
-    "rofi-wayland",
-    "kitty",
-    "neovim",
-    "dunst",
-    "hyprlock",
-    "hypridle",
-    "cliphist",
-    "fastfetch",
-    "yazi",
-    "zsh",
-    "fzf",
-    "matugen",
-    "sddm",
-    "gtk3",
-    "gtk4",
-    "ttf-jetbrains-mono",
-    "dolphin",
-    "kvantum",
-    "breeze-icons",
-    "qt6ct",
-    "qt5ct",
-    "plasma-integration",
-    "jq",
-    "python-requests",
-    "orchis-theme",
-    "ttf-material-symbols-variable"
-  ],
-  "aur": [
-    "wlogout",
-    "clipse-bin",
-    "powerlevel10k-git",
-    "darkly-bin",
-    "kde-material-you-colors",
-    "breeze-plus",
-    "ttf-plus-jakarta-sans"
-  ],
-  "optional": [
-    "playerctl",
-    "brightnessctl",
-    "wireplumber",
-    "grim",
-    "slurp",
-    "pacman-contrib",
-    "bluez",
-    "bluez-utils",
-    "blueman",
-    "pamixer",
-    "firefox"
-  ],
-  "critical": [
-    "hyprland",
-    "kitty"
-  ],
-  "nvidia": {
-    "hyprland_replacement": "hyprland-nvidia-git",
-    "drivers": [
-      "nvidia-dkms",
-      "nvidia-open-dkms"
+    "core": [
+        "hyprland",
+        "waybar",
+        "rofi-wayland",
+        "kitty",
+        "neovim",
+        "dunst",
+        "hyprlock",
+        "hypridle",
+        "cliphist",
+        "fastfetch",
+        "yazi",
+        "zsh",
+        "fzf",
+        "matugen",
+        "sddm",
+        "gtk3",
+        "gtk4",
+        "ttf-jetbrains-mono",
+        "dolphin",
+        "kvantum",
+        "breeze-icons",
+        "plasma-integration",
+        "jq",
+        "python-requests",
+        "orchis-theme",
+        "ttf-material-symbols-variable",
+        "quickshell",
+        "wl-clipboard",
+        "satty",
+        "awww"
     ],
-    "utils": [
-      "nvidia-utils",
-      "nvidia-settings"
-    ]
-  }
+    "aur": [
+        "wlogout",
+        "clipse-bin",
+        "powerlevel10k-git",
+        "darkly-bin",
+        "kde-material-you-colors",
+        "breeze-plus",
+        "ttf-plus-jakarta-sans",
+        "ttf-google-sans-flex-variable",
+        "bibata-material-cursor-theme-bin"
+    ],
+    "optional": [
+        "playerctl",
+        "brightnessctl",
+        "wireplumber",
+        "grim",
+        "slurp",
+        "pacman-contrib",
+        "bluez",
+        "bluez-utils",
+        "blueman",
+        "pamixer",
+        "firefox"
+    ],
+    "critical": [
+        "hyprland",
+        "kitty"
+    ],
+    "nvidia": {
+        "hyprland_replacement": "hyprland-nvidia-git",
+        "drivers": [
+            "nvidia-dkms",
+            "nvidia-open-dkms"
+        ],
+        "utils": [
+            "nvidia-utils",
+            "nvidia-settings"
+        ]
+    }
 }
