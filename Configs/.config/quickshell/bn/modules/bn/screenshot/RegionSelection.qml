@@ -70,6 +70,7 @@ PanelWindow {
         })
 
     property bool enableWindowRegions: true
+    property int windowRounding: 8
     property real targetedRegionX: -1
     property real targetedRegionY: -1
     property real targetedRegionWidth: 0
@@ -227,6 +228,20 @@ PanelWindow {
     }
 
     Process {
+        id: getRounding
+        running: true
+        command: ["hyprctl", "getoption", "decoration:rounding", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const value = JSON.parse(this.text).int;
+                    if (typeof value === "number" && value >= 0) root.windowRounding = value;
+                } catch (e) {}
+            }
+        }
+    }
+
+    Process {
         id: getClients
         running: true
         command: ["hyprctl", "clients", "-j"]
@@ -355,9 +370,7 @@ PanelWindow {
         }
 
         Repeater {
-            model: root.selectionMode === RegionSelection.SelectionMode.Region && root.visible
-                ? root.windowRegions
-                : []
+            model: root.visible ? root.windowRegions : []
 
             delegate: TargetRegion {
                 z: 2
@@ -367,38 +380,24 @@ PanelWindow {
                     && root.targetedRegionY === modelData.at[1]
                     && root.targetedRegionWidth === modelData.size[0]
                     && root.targetedRegionHeight === modelData.size[1]
-                opacity: root.targetRegionOpacity
+                opacity: targeted ? 1 : root.targetRegionOpacity
                 borderColor: root.windowBorderColor
                 fillColor: targeted ? root.windowFillColor : "transparent"
-                text: `${modelData.class}`
-                radius: 4
+                text: modelData.title && modelData.title.length > 0 ? modelData.title : modelData.class
+                cornerRadius: root.windowRounding
             }
         }
 
         ScreenshotBar {
             id: regionSelectionControls
             z: 10
-            property bool shown: false
             visible: root.visible
             anchors {
                 horizontalCenter: parent.horizontalCenter
                 bottom: parent.bottom
-                bottomMargin: shown ? 20 : -height
+                bottomMargin: 20
             }
-            opacity: shown ? 1 : 0
-            Connections {
-                target: root
-                function onVisibleChanged() {
-                    if (root.visible) regionSelectionControls.shown = true;
-                }
-            }
-            Behavior on opacity {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-            }
-            Behavior on anchors.bottomMargin {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-            }
-
+            shown: root.visible
             selectionMode: root.selectionMode
             onModeRequested: mode => root.requestMode(mode)
             onOutputRequested: root.captureFullscreen()

@@ -50,9 +50,9 @@ Item {
         property: "reveal"
         from: 0.88
         to: 1
-        duration: 260
-        easing.type: Easing.OutBack
-        easing.overshoot: 1.3
+        duration: 180
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Appearance.animationCurves.microBounce
     }
 
     property int margins: 10
@@ -66,7 +66,7 @@ Item {
         implicitHeight: 38
         implicitWidth: root.showDescription ? contentRow.implicitWidth + padding * 2 : 38
         clip: true
-        radius: 12
+        radius: height / 2
         scale: root.reveal
         color: Appearance.m3colors.m3surface
         border.width: 1
@@ -79,8 +79,9 @@ Item {
 
         Behavior on implicitWidth {
             NumberAnimation {
-                duration: 220
-                easing.type: Easing.OutCubic
+                duration: 130
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.snappy
             }
         }
 
@@ -109,10 +110,7 @@ Item {
                 text: root.description
 
                 Behavior on opacity {
-                    NumberAnimation {
-                        duration: 160
-                        easing.type: Easing.OutCubic
-                    }
+                    NumberAnimation { duration: 100 }
                 }
             }
         }

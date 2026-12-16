@@ -4,62 +4,98 @@
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
+import QtQuick.Layouts
 
 Rectangle {
     id: root
     required property var clientDimensions
 
-    property color colBackground: Qt.alpha("#88111111", 0.9)
-    property color colForeground: "#ddffffff"
-    property bool showLabel: false
     property bool targeted: false
     property color borderColor
     property color fillColor: "transparent"
     property string text: ""
-    property real textPadding: 10
+    property int cornerRadius: 8
+    property color idleBorderColor: Qt.rgba(1, 1, 1, 0.28)
 
-    z: 2
-    color: fillColor
-    border.color: borderColor
-    border.width: targeted ? 4 : 2
-    radius: 4
-
-    Behavior on color {
-        ColorAnimation { duration: 200 }
-    }
-
-    visible: opacity > 0
-    Behavior on opacity {
-        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
-    }
     x: clientDimensions.at[0]
     y: clientDimensions.at[1]
     width: clientDimensions.size[0]
     height: clientDimensions.size[1]
 
-    Loader {
+    z: 2
+    radius: root.cornerRadius
+    color: root.fillColor
+    border.width: root.targeted ? 3 : 1
+    border.color: root.targeted ? root.borderColor : root.idleBorderColor
+
+    Behavior on color {
+        ColorAnimation { duration: 180 }
+    }
+    Behavior on border.width {
+        NumberAnimation { duration: 180 }
+    }
+
+    Rectangle {
+        id: badge
         anchors {
             top: parent.top
             left: parent.left
-            topMargin: root.textPadding
-            leftMargin: root.textPadding
+            margins: 10
         }
-        active: root.showLabel
-        sourceComponent: Rectangle {
-            property real verticalPadding: 5
-            property real horizontalPadding: 10
-            radius: 10
-            color: root.colBackground
-            border.width: 1
-            border.color: Appearance.colors.colOutlineVariant
-            implicitWidth: label.implicitWidth + horizontalPadding * 2
-            implicitHeight: label.implicitHeight + verticalPadding * 2
+        implicitWidth: badgeRow.implicitWidth + 20
+        width: Math.min(implicitWidth, Math.max(0, root.width - 20))
+        implicitHeight: 30
+        radius: height / 2
+        color: Appearance.m3colors.m3surfaceContainerHigh
+        border.width: 1
+        border.color: Qt.rgba(
+            Appearance.colors.colOutlineVariant.r,
+            Appearance.colors.colOutlineVariant.g,
+            Appearance.colors.colOutlineVariant.b,
+            0.4
+        )
+
+        visible: opacity > 0
+        opacity: root.targeted ? 1 : 0
+        scale: root.targeted ? 1 : 0.9
+
+        Behavior on opacity {
+            NumberAnimation { duration: 160 }
+        }
+        Behavior on scale {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.OutBack
+                easing.overshoot: 1.2
+            }
+        }
+
+        RowLayout {
+            id: badgeRow
+            anchors {
+                fill: parent
+                leftMargin: 10
+                rightMargin: 10
+            }
+            spacing: 6
+
+            MaterialSymbol {
+                Layout.alignment: Qt.AlignVCenter
+                text: "web_asset"
+                iconSize: 14
+                color: Appearance.m3colors.m3primary
+            }
 
             StyledText {
-                id: label
-                anchors.centerIn: parent
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
                 text: root.text
-                color: root.colForeground
+                elide: Text.ElideRight
+                maximumLineCount: 1
+                wrapMode: Text.NoWrap
+                font.pixelSize: Appearance.font.pixelSize.smaller
+                font.weight: 500
+                color: Appearance.m3colors.m3onSurface
             }
         }
     }

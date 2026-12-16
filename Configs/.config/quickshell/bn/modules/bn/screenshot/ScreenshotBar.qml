@@ -8,27 +8,61 @@ import QtQuick
 Item {
     id: root
     property var selectionMode
+    property bool shown: false
 
     signal modeRequested(var mode)
     signal outputRequested()
     signal allRequested()
 
-    implicitWidth: background.implicitWidth
-    implicitHeight: background.implicitHeight
-    width: implicitWidth
-    height: implicitHeight
+    implicitWidth: pill.implicitWidth
+    implicitHeight: pill.implicitHeight
+
+    opacity: root.shown ? 1 : 0
+
+    property real entranceOffset: root.shown ? 0 : 40
+    property real entranceScale: root.shown ? 1 : 0.94
+
+    Behavior on opacity {
+        NumberAnimation { duration: 140 }
+    }
+    Behavior on entranceOffset {
+        NumberAnimation {
+            duration: 180
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.animationCurves.microBounce
+        }
+    }
+    Behavior on entranceScale {
+        NumberAnimation {
+            duration: 180
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.animationCurves.microBounce
+        }
+    }
+
+    transform: [
+        Translate {
+            y: root.entranceOffset
+        },
+        Scale {
+            xScale: root.entranceScale
+            yScale: root.entranceScale
+            origin.x: root.width / 2
+            origin.y: root.height
+        }
+    ]
 
     StyledRectangularShadow {
-        target: background
+        target: pill
     }
 
     Rectangle {
-        id: background
-        anchors.fill: parent
-        implicitWidth: contentRow.implicitWidth + 20
-        implicitHeight: 68
-        radius: 18
-        color: Appearance.m3colors.m3surface
+        id: pill
+        anchors.centerIn: parent
+        implicitWidth: contentRow.implicitWidth + 16
+        implicitHeight: 60
+        radius: height / 2
+        color: Appearance.colors.colLayer0
         border.width: 1
         border.color: Qt.rgba(
             Appearance.colors.colOutlineVariant.r,

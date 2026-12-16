@@ -73,9 +73,9 @@ Item {
         z: 10
         x: Math.round(root.regionX) - width / 2
         y: Math.round(root.regionY) - height / 2
-        width: 7
-        height: 7
-        radius: 1
+        width: 8
+        height: 8
+        radius: height / 2
         color: root.color
     }
     Rectangle {
@@ -83,9 +83,9 @@ Item {
         z: 10
         x: Math.round(root.regionX + root.regionWidth) - width / 2
         y: Math.round(root.regionY) - height / 2
-        width: 7
-        height: 7
-        radius: 1
+        width: 8
+        height: 8
+        radius: height / 2
         color: root.color
     }
     Rectangle {
@@ -93,9 +93,9 @@ Item {
         z: 10
         x: Math.round(root.regionX) - width / 2
         y: Math.round(root.regionY + root.regionHeight) - height / 2
-        width: 7
-        height: 7
-        radius: 1
+        width: 8
+        height: 8
+        radius: height / 2
         color: root.color
     }
     Rectangle {
@@ -103,9 +103,9 @@ Item {
         z: 10
         x: Math.round(root.regionX + root.regionWidth) - width / 2
         y: Math.round(root.regionY + root.regionHeight) - height / 2
-        width: 7
-        height: 7
-        radius: 1
+        width: 8
+        height: 8
+        radius: height / 2
         color: root.color
     }
 
@@ -117,9 +117,9 @@ Item {
             right: selectionBorder.right
             margins: 6
         }
-        implicitWidth: dimensionText.implicitWidth + 14
-        implicitHeight: 24
-        radius: 7
+        implicitWidth: dimensionText.implicitWidth + 20
+        implicitHeight: 26
+        radius: height / 2
         color: Appearance.colors.colPrimary
         border.width: 0
 
