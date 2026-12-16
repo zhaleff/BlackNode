@@ -12,6 +12,7 @@ import "services"
 import QtQuick
 import Quickshell
 import qs.modules.bn.onScreenDisplay
+import qs.modules.bn.polkit
 import qs.modules.bn.screenCorners
 import qs.modules.bn.screenshot
 
@@ -20,6 +21,7 @@ ShellRoot {
 
     OnScreenDisplay {}
     ScreenCorners {}
+    Polkit {}
     Screenshot {}
 
     Component.onCompleted: {
