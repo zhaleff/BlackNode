@@ -8,7 +8,6 @@ choice=$(printf '%s\n' \
     "󰕾  Audio" \
     "󰂚  Notification" \
     "󰑓  Reload" \
-    "  Bookmarks" \
     "  Keyboard Layout" \
     "󰎈  Music" \
     "  Clipboard" \
@@ -31,7 +30,6 @@ case "$choice" in
     *"Audio")       exec bash "$ROFI_DIR/scripts/audio/audio.sh" ;;
     *"Notification")       exec bash "$ROFI_DIR/scripts/system/notification.sh" ;;
     *"Reload")      exec bash "$ROFI_DIR/scripts/system/reload.sh" ;;
-    *"Bookmarks")   exec bash "$ROFI_DIR/scripts/utilities/bookmarks.sh" ;;
     *"Keyboard Layout") exec bash "$ROFI_DIR/scripts/keyboard/kb-layout.sh" ;;
     *"Music")       exec bash "$ROFI_DIR/scripts/audio/musicPlayer.sh" ;;
     *"Clipboard")   exec bash "$ROFI_DIR/scripts/utilities/clipboard.sh" ;;
