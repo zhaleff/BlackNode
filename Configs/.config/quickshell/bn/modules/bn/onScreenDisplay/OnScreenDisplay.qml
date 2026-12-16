@@ -16,6 +16,9 @@ import Quickshell.Hyprland
 Scope {
     id: root
     property string protectionMessage: ""
+
+    // Eagerly create the layout singleton so the first toggle has data loaded.
+    Component.onCompleted: KeyboardLayout.refresh()
     property var focusedScreen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name)
 
     property string currentIndicator: "volume"
@@ -32,11 +35,20 @@ Scope {
             id: "gamma",
             sourceUrl: "indicators/GammaIndicator.qml"
         },
+        {
+            id: "layout",
+            sourceUrl: "indicators/LayoutIndicator.qml"
+        },
     ]
 
     function triggerOsd() {
         GlobalStates.osdVolumeOpen = true;
         osdTimeout.restart();
+    }
+
+    function triggerLayout() {
+        root.currentIndicator = "layout";
+        root.triggerOsd();
     }
 
     Timer {
@@ -200,6 +212,19 @@ Scope {
                     }
                 }
             }
+        }
+    }
+
+    IpcHandler {
+        target: "layout"
+
+        function toggle() {
+            KeyboardLayout.cycle();
+            root.triggerLayout();
+        }
+
+        function show() {
+            root.triggerLayout();
         }
     }
 

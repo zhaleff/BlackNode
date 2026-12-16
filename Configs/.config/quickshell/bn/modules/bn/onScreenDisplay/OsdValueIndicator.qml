@@ -14,6 +14,7 @@ Item {
     required property string name
     property bool rotateIcon: false
     property bool scaleIcon: false
+    property bool showProgress: true
     property alias from: valueProgressBar.from
     property alias to: valueProgressBar.to
 
@@ -132,6 +133,7 @@ Item {
                     }
 
                     StyledText {
+                        visible: root.showProgress
                         color: Appearance.colors.colOnLayer0
                         font.pixelSize: Appearance.font.pixelSize.small
                         Layout.fillWidth: false
@@ -141,6 +143,7 @@ Item {
 
                 StyledProgressBar {
                     id: valueProgressBar
+                    visible: root.showProgress
                     Layout.fillWidth: true
                     value: root.value
                 }
