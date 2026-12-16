@@ -9,7 +9,6 @@ d88'     `?88P'?8b  88b`?888P'`?888P'
 
 --]]
 
-
 hl.window_rule({
   name = "windowrule-1",
   float = true,
@@ -27,7 +26,7 @@ hl.window_rule({
 
 hl.window_rule({
   name = "windowrule-3",
-  opacity = "0.98",
+  opacity = "0.97",
   match = { class = "kitty" },
 })
 
@@ -79,33 +78,32 @@ hl.window_rule({
   match = { class = "org.kde.filelight" },
 })
 
-
 hl.window_rule({
   name = "windowrule-13",
   float = true,
   size = "800 600",
   center = true,
-  match = { class = "nwg-look" }
+  match = { class = "nwg-look" },
 })
 hl.window_rule({
   name = "windowrule-15",
   float = true,
   center = true,
   size = "670 670",
-  match = { class = "xdg-desktop-portal-gtk" }
+  match = { class = "xdg-desktop-portal-gtk" },
 })
 hl.window_rule({
   name = "windowrule-16",
   float = true,
   size = "600 400",
-  match = { class = "yad-icon-browser" }
+  match = { class = "yad-icon-browser" },
 })
 hl.window_rule({
   name = "windowrule-17",
   float = true,
   size = "800 600",
   center = true,
-  match = { class = "feh" }
+  match = { class = "feh" },
 })
 
 hl.window_rule({
@@ -114,7 +112,7 @@ hl.window_rule({
   size = "600 400",
   opacity = "0.80",
   center = true,
-  match = { class = "org.gnome.clocks" }
+  match = { class = "org.gnome.clocks" },
 })
 hl.window_rule({
   name = "windowrule-20",
@@ -123,9 +121,6 @@ hl.window_rule({
   stay_focused = true,
   match = { class = "com.gabm.satty" },
 })
-
-
-
 
 -- rules layerrule
 
@@ -171,5 +166,3 @@ hl.layer_rule({
   no_anim = true,
   match = { namespace = "hyprpicker" },
 })
-
-
