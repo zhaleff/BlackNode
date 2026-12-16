@@ -18,6 +18,7 @@ Singleton {
     signal brightnessChanged()
 
     property var ddcMonitors: []
+    property string backlightDevice: ""
     readonly property list<BrightnessMonitor> monitors: Quickshell.screens.map(screen => monitorComp.createObject(root, {
         screen
     }))
@@ -62,6 +63,15 @@ Singleton {
     }
 
     Process {
+        id: backlightProc
+        running: true
+        command: ["sh", "-c", "ls /sys/class/backlight 2>/dev/null | head -1"]
+        stdout: StdioCollector {
+            onStreamFinished: root.backlightDevice = text.trim()
+        }
+    }
+
+    Process {
         id: ddcProc
         command: ["sh", "-c", "command -v ddcutil >/dev/null && ddcutil detect --brief || true"]
         stdout: SplitParser {
@@ -101,9 +111,41 @@ Singleton {
         }
 
         onMultipliedBrightnessChanged: {
+            if (monitor.externalChange) {
+                monitor.externalChange = false;
+                monitor.externalReset.stop();
+                return;
+            }
             // DDC writes are slow, debounce them. Backlight writes are cheap.
             if (monitor.isDdc) setTimer.restart();
             else syncBrightness();
+        }
+
+        property bool externalChange: false
+
+        property var externalReset: Timer {
+            interval: 150
+            onTriggered: monitor.externalChange = false
+        }
+
+        // The backlight file also changes when the firmware or another tool
+        // (e.g. the laptop Fn keys) adjusts it, so watch it instead of
+        // assuming only this shell writes the value.
+        readonly property FileView watcher: FileView {
+            path: !monitor.isDdc && root.backlightDevice.length > 0
+                ? `/sys/class/backlight/${root.backlightDevice}/brightness`
+                : ""
+            watchChanges: true
+            onTextChanged: monitor.updateFromDevice(text())
+        }
+
+        function updateFromDevice(raw) {
+            if (!monitor.ready || monitor.isDdc) return;
+            const value = parseInt(raw) / monitor.rawMaxBrightness;
+            if (isNaN(value) || Math.abs(value - monitor.brightness) < 0.002) return;
+            monitor.externalChange = true;
+            monitor.externalReset.restart();
+            monitor.brightness = value;
         }
 
         property var setTimer: Timer {
