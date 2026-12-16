@@ -7,14 +7,14 @@ configuration {
 
 window {
     width:                       50%;
-    height:                      100px;
+    height:                      13%;
     transparency:                "real";
     border-radius:               12px;
     margin:                      0px 0px 16px;
     background-color:            @surface;
     location:                    south;
     anchor:                      center;
-    padding:                     12px;
+    padding:                     8px;
 }
 
 mainbox {
