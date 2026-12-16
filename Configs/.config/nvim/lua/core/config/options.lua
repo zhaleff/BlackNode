@@ -1,6 +1,8 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 
+vim.o.termguicolors = true
+
 vim.opt.number = true
 vim.opt.relativenumber = false
 vim.opt.tabstop = 2
@@ -13,11 +15,11 @@ vim.opt.mouse = "a"
 vim.opt.clipboard = "unnamedplus"
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
-vim.opt.updatetime = 250
+vim.opt.updatetime = 150
 vim.opt.timeoutlen = 400
 vim.opt.undofile = true
 vim.opt.swapfile = false
-vim.opt.signcolumn = "yes"
+vim.opt.signcolumn = "auto"
 vim.opt.scrolloff = 8
 vim.opt.sidescrolloff = 8
 vim.opt.showmode = false
@@ -53,3 +55,9 @@ vim.opt.diffopt = {
 }
 
 vim.opt.formatoptions:remove({ "c", "o", "r" })
+
+vim.opt.jumpoptions = "view"
+vim.opt.wildmode = "longest:full,full"
+vim.opt.mousescroll = "ver:1,hor:6"
+vim.opt.shortmess:append("c")
+vim.opt.winborder = "rounded"

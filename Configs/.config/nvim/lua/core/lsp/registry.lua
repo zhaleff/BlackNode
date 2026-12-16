@@ -29,7 +29,7 @@ return {
   },
 
   html = {
-    filetypes = { "html", "javascriptreact", "typescriptreact" },
+    filetypes = { "html" },
     settings = {
       html = {
         completion = { attributeDefaultValue = "doublequotes" },
@@ -48,11 +48,7 @@ return {
     },
   },
   emmet_language_server = {
-    filetypes = {
-      "html", "css", "scss",
-      "javascript", "javascriptreact",
-      "typescript", "typescriptreact",
-    },
+    filetypes = { "html", "css", "scss" },
     init_options = {
       showExpandedAbbreviation = "always",
       showAbbreviationSuggestions = true,

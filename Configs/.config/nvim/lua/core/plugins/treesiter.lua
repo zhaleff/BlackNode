@@ -3,19 +3,32 @@ return {
     "nvim-treesitter/nvim-treesitter",
     branch = "main",
     build = ":TSUpdate",
-    event = { "BufReadPre", "BufNewFile" },
-    main = "nvim-treesitter",
-    opts = {
-      ensure_installed = {
+    lazy = false,
+    config = function()
+      local ts = require("nvim-treesitter")
+      local parsers = {
         "lua", "vim", "vimdoc", "query",
         "javascript", "typescript", "tsx",
         "html", "css", "scss",
         "json", "bash",
         "rust", "kotlin",
-      },
-      highlight = { enable = true },
-      indent = { enable = true },
-    },
+      }
+      local installed = ts.get_installed("parsers")
+      local missing = vim.tbl_filter(function(parser)
+        return not vim.tbl_contains(installed, parser)
+      end, parsers)
+      if #missing > 0 then
+        ts.install(missing)
+      end
+
+      vim.api.nvim_create_autocmd("FileType", {
+        callback = function(ev)
+          if pcall(vim.treesitter.start, ev.buf) then
+            vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+        end,
+      })
+    end,
   },
 
   {
@@ -51,7 +64,7 @@ return {
     event = "BufReadPost",
     opts = {
       max_lines = 4,
-      mode = "cursor",
+      mode = "topline",
       on_attach = function(buf)
         return vim.api.nvim_buf_line_count(buf) > 50
       end,
