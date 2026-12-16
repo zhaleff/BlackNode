@@ -128,7 +128,7 @@ local media = {
   { "XF86AudioPrev", "playerctl previous" },
   { "XF86AudioPlay", "playerctl play-pause" },
   { "XF86AudioPause", "playerctl play-pause" },
-  { "XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && " .. audio .. "audio.sh" },
+  { "XF86AudioMute", qs .. " ipc call audio mute" },
 }
 
 for _, m in ipairs(media) do
@@ -137,10 +137,10 @@ end
 
 -- volume and brightness (held)
 local held = {
-  { "XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ && " .. audio .. "audio.sh" },
-  { "XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && " .. audio .. "audio.sh" },
-  { "XF86MonBrightnessUp", "brightnessctl -e4 -n2 set 5%+ && " .. display .. "brightness.sh" },
-  { "XF86MonBrightnessDown", "brightnessctl -e4 -n2 set 5%- && " .. display .. "brightness.sh" },
+  { "XF86AudioRaiseVolume", qs .. " ipc call audio increment" },
+  { "XF86AudioLowerVolume", qs .. " ipc call audio decrement" },
+  { "XF86MonBrightnessUp", qs .. " ipc call brightness increment" },
+  { "XF86MonBrightnessDown", qs .. " ipc call brightness decrement" },
 }
 
 for _, h in ipairs(held) do

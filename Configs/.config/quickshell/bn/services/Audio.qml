@@ -7,6 +7,7 @@ pragma ComponentBehavior: Bound
 import qs.modules.common
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 
 /**
@@ -40,6 +41,22 @@ Singleton {
 
     PwObjectTracker {
         objects: [sink]
+    }
+
+    IpcHandler {
+        target: "audio"
+
+        function increment() {
+            Audio.incrementVolume()
+        }
+
+        function decrement() {
+            Audio.decrementVolume()
+        }
+
+        function mute() {
+            Audio.toggleMute()
+        }
     }
 
     Connections { // Protection against sudden volume changes
