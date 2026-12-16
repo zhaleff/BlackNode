@@ -166,7 +166,9 @@ Scope {
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
-                        onEntered: GlobalStates.osdVolumeOpen = false
+                        onEntered: osdTimeout.stop()
+                        onExited: osdTimeout.restart()
+                        onClicked: GlobalStates.osdVolumeOpen = false
                     }
 
                     Column {
