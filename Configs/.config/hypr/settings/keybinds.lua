@@ -18,39 +18,43 @@ local display = bin .. "display/"
 local step = 40
 
 local function bind(keys, action, opts)
-    hl.bind(mainMod .. " + " .. keys, action, opts)
+  hl.bind(mainMod .. " + " .. keys, action, opts)
 end
 
 local function exec(cmd)
-    return hl.dsp.exec_cmd(cmd)
+  return hl.dsp.exec_cmd(cmd)
 end
 
 -- apps and scripts
 local launchers = {
-    { "B", "firefox" },
-    { "D", "kitty" },
-    { "E", "dolphin" },
-    { "Y", "limusic-app" },
-    { "R", "rofi -show drun" },
-    { "SPACE", "bash " .. rofi .. "launcher.sh" },
-    { "X", rofi .. "system/powermenu.sh" },
-    { "G", rofi .. "recording/recordscreen.sh" },
-    { "W", rofi .. "appearance/wallselect.sh" },
-    { "V", rofi .. "utilities/clipboard.sh" },
-    { "SHIFT + N", "playerctl next" },
-    { "SHIFT + B", "playerctl previous" }, 
-    { "M", rofi .. "audio/musicPlayer.sh" },
-    { "ESCAPE", "hyprlock" },
-    { "SHIFT + S", qs .. " ipc call screenshot region" },
-    { "SHIFT + A", "pavucontrol" },
-    { "SHIFT + X", "wlogout -b 6" },
-    { "CTRL + ALT + UP", waybar .. "launch.sh" },
-    { "CTRL + ALT + DOWN", waybar .. "script.sh" },
+  { "B", "firefox" },
+  { "D", "kitty" },
+  { "E", "dolphin" },
+  { "Y", "limusic-app" },
+  { "R", "rofi -show drun" },
+  { "SPACE", "bash " .. rofi .. "launcher.sh" },
+  { "X", rofi .. "system/powermenu.sh" },
+  { "G", rofi .. "recording/recordscreen.sh" },
+  { "W", rofi .. "appearance/wallselect.sh" },
+  { "V", rofi .. "utilities/clipboard.sh" },
+  { "SHIFT + N", "playerctl next" },
+  { "SHIFT + B", "playerctl previous" },
+  { "M", rofi .. "audio/musicPlayer.sh" },
+  { "ESCAPE", "hyprlock" },
+  { "SHIFT + S", qs .. " ipc call screenshot region" },
+  { "SHIFT + A", "pavucontrol" },
+  { "SHIFT + X", "wlogout -b 6" },
+  { "SHIFT + L", "systemctl suspend" },
+  { "CTRL + ALT + UP", waybar .. "launch.sh" },
+  { "CTRL + ALT + DOWN", waybar .. "script.sh" },
 }
 
 for _, l in ipairs(launchers) do
-    bind(l[1], exec(l[2]))
+  bind(l[1], exec(l[2]))
 end
+
+-- keyboard layout OSD (Quickshell)
+bind("SHIFT + SPACE", exec(qs .. " ipc call layout toggle"))
 
 -- window
 bind("Q", hl.dsp.window.close())
@@ -60,21 +64,21 @@ bind("P", hl.dsp.window.pseudo())
 
 -- hjkl motion
 local motion = {
-    h = { name = "left",  dx = -step, dy = 0 },
-    j = { name = "down",  dx = 0,     dy = step },
-    k = { name = "up",    dx = 0,     dy = -step },
-    l = { name = "right", dx = step,  dy = 0 },
+  h = { name = "left", dx = -step, dy = 0 },
+  j = { name = "down", dx = 0, dy = step },
+  k = { name = "up", dx = 0, dy = -step },
+  l = { name = "right", dx = step, dy = 0 },
 }
 
 for key, m in pairs(motion) do
-    -- focus
-    bind(key, hl.dsp.focus({ direction = m.name }))
-    -- move tiled window
-    bind("SHIFT + " .. key, hl.dsp.window.move({ direction = m.name }))
-    -- resize floating
-    bind("ALT + " .. key, hl.dsp.window.resize({ x = m.dx, y = m.dy, relative = true }), { repeating = true })
-    -- move floating
-    bind("CTRL + " .. key, hl.dsp.window.move({ x = m.dx, y = m.dy, relative = true }), { repeating = true })
+  -- focus
+  bind(key, hl.dsp.focus({ direction = m.name }))
+  -- move tiled window
+  bind("SHIFT + " .. key, hl.dsp.window.move({ direction = m.name }))
+  -- resize floating
+  bind("ALT + " .. key, hl.dsp.window.resize({ x = m.dx, y = m.dy, relative = true }), { repeating = true })
+  -- move floating
+  bind("CTRL + " .. key, hl.dsp.window.move({ x = m.dx, y = m.dy, relative = true }), { repeating = true })
 end
 
 -- columns (scrolling)
@@ -93,8 +97,8 @@ bind("End", hl.dsp.layout("fit toend"))
 
 -- workspaces
 for i = 1, 9 do
-    bind(i, hl.dsp.focus({ workspace = i }))
-    bind("SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+  bind(i, hl.dsp.focus({ workspace = i }))
+  bind("SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
 end
 
 bind("bracketright", hl.dsp.focus({ workspace = "e+1" }))
@@ -117,25 +121,25 @@ bind("mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- media keys
 local media = {
-    { "XF86AudioNext", "playerctl next" },
-    { "XF86AudioPrev", "playerctl previous" },
-    { "XF86AudioPlay", "playerctl play-pause" },
-    { "XF86AudioPause", "playerctl play-pause" },
-    { "XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && " .. audio .. "audio.sh" },
+  { "XF86AudioNext", "playerctl next" },
+  { "XF86AudioPrev", "playerctl previous" },
+  { "XF86AudioPlay", "playerctl play-pause" },
+  { "XF86AudioPause", "playerctl play-pause" },
+  { "XF86AudioMute", "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && " .. audio .. "audio.sh" },
 }
 
 for _, m in ipairs(media) do
-    hl.bind(m[1], exec(m[2]), { locked = true })
+  hl.bind(m[1], exec(m[2]), { locked = true })
 end
 
 -- volume and brightness (held)
 local held = {
-    { "XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ && " .. audio .. "audio.sh" },
-    { "XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && " .. audio .. "audio.sh" },
-    { "XF86MonBrightnessUp", "brightnessctl -e4 -n2 set 5%+ && " .. display .. "brightness.sh" },
-    { "XF86MonBrightnessDown", "brightnessctl -e4 -n2 set 5%- && " .. display .. "brightness.sh" },
+  { "XF86AudioRaiseVolume", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+ && " .. audio .. "audio.sh" },
+  { "XF86AudioLowerVolume", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && " .. audio .. "audio.sh" },
+  { "XF86MonBrightnessUp", "brightnessctl -e4 -n2 set 5%+ && " .. display .. "brightness.sh" },
+  { "XF86MonBrightnessDown", "brightnessctl -e4 -n2 set 5%- && " .. display .. "brightness.sh" },
 }
 
 for _, h in ipairs(held) do
-    hl.bind(h[1], exec(h[2]), { locked = true, repeating = true })
+  hl.bind(h[1], exec(h[2]), { locked = true, repeating = true })
 end
