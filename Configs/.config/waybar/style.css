@@ -1,6 +1,5 @@
 @import "colors.css";
 
-
 * {
   border: none;
   border-radius: 0;
@@ -9,7 +8,7 @@
   font-size: 15px;
   font-weight: 600;
   margin: 0em 0.2em;
-  transition: all 0.25s cubic-bezier(0.3, 0.0, 0.0, 1.0);
+  transition: all 0.25s cubic-bezier(0.3, 0, 0, 1);
   min-height: 0;
 }
 
@@ -52,7 +51,7 @@ tooltip label {
 #hollow-center,
 #hollow-right-2 {
   background-color: @surface;
-  padding: 0.60em 0.93em;
+  padding: 0.55em 0.93em;
   border-radius: 0.47em;
   margin: 0em;
   border: 1px solid alpha(@outline, 0.1);
@@ -62,19 +61,17 @@ tooltip label {
   margin: 0em 0.13em;
 }
 
-
 #custom-microphonePrivacy,
 #custom-cameraPrivacy,
 #custom-notDisturb,
 #network,
 #custom-usb,
 #backlight,
-#battery, 
+#battery,
 #custom-recordingPrivacy,
 #wireplumber {
   margin: 0em 0.27em;
 }
-
 
 #hollow-right-1,
 #hollow-center-2,
@@ -108,9 +105,10 @@ tooltip label {
   color: @on-surface;
   border-radius: 0.27em;
   padding: 0 0.25em;
-  transition: background-color 0.4s cubic-bezier(.55, -0.68, .48, 1.682),
-    padding 0.4s cubic-bezier(.55, -0.68, .48, 1.682),
-    border-radius 0.4s cubic-bezier(.55, -0.68, .48, 1.682);
+  transition:
+    background-color 0.4s cubic-bezier(0.55, -0.68, 0.48, 1.682),
+    padding 0.4s cubic-bezier(0.55, -0.68, 0.48, 1.682),
+    border-radius 0.4s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 
 #workspaces button.active {
@@ -122,9 +120,10 @@ tooltip label {
 #workspaces button:hover {
   background-color: @secondary;
   color: @on-primary;
-  transition: background-color 0.3s cubic-bezier(.55, -0.68, .48, 1.682),
-    padding 0.3s cubic-bezier(.55, -0.68, .48, 1.682),
-    border-radius 0.3s cubic-bezier(.55, -0.68, .48, 1.682);
+  transition:
+    background-color 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682),
+    padding 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682),
+    border-radius 0.3s cubic-bezier(0.55, -0.68, 0.48, 1.682);
 }
 
 /* Battery */
