@@ -58,6 +58,6 @@ vim.opt.formatoptions:remove({ "c", "o", "r" })
 
 vim.opt.jumpoptions = "view"
 vim.opt.wildmode = "longest:full,full"
-vim.opt.mousescroll = "ver:1,hor:6"
+vim.opt.mousescroll = "ver:3,hor:6"
 vim.opt.shortmess:append("c")
 vim.opt.winborder = "rounded"
