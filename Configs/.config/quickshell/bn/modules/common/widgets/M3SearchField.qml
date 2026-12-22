@@ -10,6 +10,7 @@ Rectangle {
     property string placeholder: "Search"
     property alias text: input.text
     readonly property alias textInput: input
+    property var keyHandler: null
 
     signal accepted()
     signal downPressed()
@@ -50,6 +51,9 @@ Rectangle {
             onAccepted: root.accepted()
             Keys.onDownPressed: root.downPressed()
             Keys.onUpPressed: root.upPressed()
+            Keys.onPressed: event => {
+                if (root.keyHandler && root.keyHandler(event)) event.accepted = true;
+            }
 
             Accessible.role: Accessible.EditableText
             Accessible.name: root.placeholder
