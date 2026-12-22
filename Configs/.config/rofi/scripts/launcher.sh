@@ -7,6 +7,7 @@ choice=$(printf '%s\n' \
     "󰂯  Bluetooth" \
     "󰕾  Audio" \
     "󰂚  Notification" \
+    "󰗡  Tasks" \
     "󰑓  Reload" \
     "  Keyboard Layout" \
     "󰎈  Music" \
@@ -29,10 +30,11 @@ case "$choice" in
     *"Bluetooth")   exec bash "$ROFI_DIR/scripts/bluetooth/bluetooth.sh" ;;
     *"Audio")       exec bash "$ROFI_DIR/scripts/audio/audio.sh" ;;
     *"Notification")       exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call notifications toggle ;;
+    *"Tasks")       exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call tasks toggle ;;
     *"Reload")      exec bash "$ROFI_DIR/scripts/system/reload.sh" ;;
     *"Keyboard Layout") exec bash "$ROFI_DIR/scripts/keyboard/kb-layout.sh" ;;
     *"Music")       exec bash "$ROFI_DIR/scripts/audio/musicPlayer.sh" ;;
-    *"Clipboard")   exec bash "$ROFI_DIR/scripts/utilities/clipboard.sh" ;;
+    *"Clipboard")   exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call clipboard toggle ;;
     *"Shorcuts")    exec bash "$ROFI_DIR/scripts/keyboard/shortcuts.sh" ;;
     *"Monitor")     exec bash "$ROFI_DIR/scripts/display/monitor.sh" ;;
     *"Pomodoro")    exec bash "$ROFI_DIR/scripts/pomodoro/pomodoro.sh" ;;

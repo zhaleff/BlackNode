@@ -11,20 +11,24 @@ import "services"
 
 import QtQuick
 import Quickshell
+import qs.modules.bn.clipboard
 import qs.modules.bn.notifications
 import qs.modules.bn.onScreenDisplay
 import qs.modules.bn.polkit
 import qs.modules.bn.screenCorners
 import qs.modules.bn.screenshot
+import qs.modules.bn.tasks
 
 ShellRoot {
     id: root
 
     OnScreenDisplay {}
     NotificationHistory {}
+    Clipboard {}
     ScreenCorners {}
     Polkit {}
     Screenshot {}
+    Tasks {}
 
     Component.onCompleted: {
         MaterialThemeLoader.reapplyTheme();

@@ -16,7 +16,8 @@ declare -A actions=(
     ["SUPER + SHIFT + S  →  Screenshots"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call screenshot region"
     ["SUPER + G  →  Screen recorder"]="~/.config/rofi/scripts/recording/recordscreen.sh"
     ["SUPER + W  →  Wallpaper select"]="~/.config/rofi/scripts/appearance/wallselect.sh"
-    ["SUPER + V  →  Clipboard"]="~/.config/rofi/scripts/utilities/clipboard.sh"
+    ["SUPER + V  →  Clipboard"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call clipboard toggle"
+    ["SUPER + SHIFT + T  →  Tasks"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call tasks toggle"
     ["SUPER + SHIFT + A  →  Pavucontrol"]="pavucontrol"
     ["SUPER + ESCAPE  →  Lock screen"]="hyprlock"
 )
