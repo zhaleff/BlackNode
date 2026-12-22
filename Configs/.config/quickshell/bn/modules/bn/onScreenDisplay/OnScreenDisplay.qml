@@ -47,6 +47,10 @@ Scope {
             id: "battery",
             sourceUrl: "indicators/BatteryIndicator.qml"
         },
+        {
+            id: "privacy",
+            sourceUrl: "indicators/PrivacyIndicator.qml"
+        },
     ]
 
     function triggerOsd(duration) {
@@ -58,6 +62,13 @@ Scope {
     function triggerBatteryOsd() {
         root.currentIndicator = "battery";
         root.triggerOsd(8000);
+    }
+
+    function triggerPrivacyOsd(icon, text) {
+        GlobalStates.privacyIcon = icon;
+        GlobalStates.privacyText = text;
+        root.currentIndicator = "privacy";
+        root.triggerOsd(2500);
     }
 
     function triggerLayout() {
@@ -275,6 +286,20 @@ Scope {
 
         function trigger() {
             root.triggerBatteryOsd();
+        }
+    }
+
+    IpcHandler {
+        target: "privacy"
+
+        function camera(state: string) {
+            root.triggerPrivacyOsd(state === "on" ? "videocam" : "videocam_off",
+                state === "on" ? "Camera in use" : "Camera released");
+        }
+
+        function microphone(state: string) {
+            root.triggerPrivacyOsd(state === "on" ? "mic" : "mic_off",
+                state === "on" ? "Microphone in use" : "Microphone released");
         }
     }
 

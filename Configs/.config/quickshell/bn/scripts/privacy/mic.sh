@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 
-ICON_ON="/tmp/blacknode-icons/privacy/mic.svg"
-ICON_OFF="/tmp/blacknode-icons/privacy/mic-off.svg"
+QS_PATH="$(cd "$(dirname "$0")/../.." && pwd)"
 
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/mic-watch.lock"
 flock -n 9 || exit 0
@@ -15,19 +14,15 @@ apps() {
         | .properties["application.name"] // "Unknown app"' | sort -u
 }
 
-notify() {
-    notify-send -a "Privacy" -i "$1" -h "string:x-dunst-stack-tag:mic" "$2" "$3"
-}
-
 check() {
     local now
     now=$(apps)
     [[ $now == "$prev" ]] && return
 
     if [[ -n $now ]]; then
-        notify "$ICON_ON" "Microphone in use" "$now"
+        qs -p "$QS_PATH" ipc call privacy microphone on
     else
-        notify "$ICON_OFF" "Microphone released" "$prev"
+        qs -p "$QS_PATH" ipc call privacy microphone off
     fi
     prev=$now
 }

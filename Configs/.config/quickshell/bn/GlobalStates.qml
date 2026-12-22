@@ -11,4 +11,6 @@ Singleton {
     id: root
     property bool osdVolumeOpen: false
     property bool screenshotOpen: false
+    property string privacyIcon: ""
+    property string privacyText: ""
 }

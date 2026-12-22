@@ -28,6 +28,6 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("~/.local/bin/system/bluetooth/bluetooth.sh")
 
 
-  hl.exec_cmd("~/.local/bin/system/privacy/cam.sh")
-  hl.exec_cmd("~/.local/bin/system/privacy/mic.sh")
+  hl.exec_cmd("~/BlackNode/Configs/.config/quickshell/bn/scripts/privacy/cam.sh")
+  hl.exec_cmd("~/BlackNode/Configs/.config/quickshell/bn/scripts/privacy/mic.sh")
 end)
