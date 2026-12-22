@@ -39,7 +39,7 @@ local launchers = {
   { "V", qs .. " ipc call clipboard toggle" },
   { "SHIFT + N", "playerctl next" },
   { "SHIFT + B", "playerctl previous" },
-  { "M", rofi .. "audio/musicPlayer.sh" },
+  { "M", qs .. " ipc call music toggle" },
   { "ESCAPE", "hyprlock" },
   { "SHIFT + S", qs .. " ipc call screenshot region" },
   { "SHIFT + T", qs .. " ipc call tasks toggle" },

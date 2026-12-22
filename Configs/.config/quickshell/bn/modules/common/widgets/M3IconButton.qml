@@ -10,17 +10,25 @@ Rectangle {
     property string variant: "standard"
     property real iconSize: 20
     property real iconRotation: 0
+    // Optional per-corner shape for connected M3E button groups (-1 = pill).
+    property real cornerTopLeft: -1
+    property real cornerTopRight: -1
+    property real cornerBottomLeft: -1
+    property real cornerBottomRight: -1
     signal clicked()
 
     readonly property bool hovered: buttonHover.hovered
     readonly property color foreground: {
         if (root.variant === "filled") return Appearance.m3colors.m3onPrimary;
+        if (root.variant === "tertiary") return Appearance.m3colors.m3onTertiaryContainer;
         if (root.variant === "tonal") return Appearance.m3colors.m3onSecondaryContainer;
         return Appearance.m3colors.m3onSurfaceVariant;
     }
     readonly property color containerColor: {
         if (root.variant === "filled") return Appearance.m3colors.m3primary;
+        if (root.variant === "tertiary") return Appearance.m3colors.m3tertiaryContainer;
         if (root.variant === "tonal") return Appearance.m3colors.m3secondaryContainer;
+        if (root.variant === "surface") return Appearance.m3colors.m3surfaceContainerHigh;
         return "transparent";
     }
     readonly property color outlineColor: {
@@ -32,6 +40,10 @@ Rectangle {
     implicitWidth: 40
     implicitHeight: 40
     radius: width / 2
+    topLeftRadius: root.cornerTopLeft >= 0 ? root.cornerTopLeft : root.radius
+    topRightRadius: root.cornerTopRight >= 0 ? root.cornerTopRight : root.radius
+    bottomLeftRadius: root.cornerBottomLeft >= 0 ? root.cornerBottomLeft : root.radius
+    bottomRightRadius: root.cornerBottomRight >= 0 ? root.cornerBottomRight : root.radius
     color: root.containerColor
     border.width: root.variant === "outlined" ? 1 : 0
     border.color: root.outlineColor
@@ -54,7 +66,10 @@ Rectangle {
 
     Rectangle {
         anchors.fill: parent
-        radius: parent.radius
+        topLeftRadius: parent.topLeftRadius
+        topRightRadius: parent.topRightRadius
+        bottomLeftRadius: parent.bottomLeftRadius
+        bottomRightRadius: parent.bottomRightRadius
         color: root.foreground
         opacity: root.enabled
             ? buttonMouse.pressed

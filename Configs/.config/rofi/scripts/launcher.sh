@@ -33,7 +33,7 @@ case "$choice" in
     *"Tasks")       exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call tasks toggle ;;
     *"Reload")      exec bash "$ROFI_DIR/scripts/system/reload.sh" ;;
     *"Keyboard Layout") exec bash "$ROFI_DIR/scripts/keyboard/kb-layout.sh" ;;
-    *"Music")       exec bash "$ROFI_DIR/scripts/audio/musicPlayer.sh" ;;
+    *"Music")       exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call music toggle ;;
     *"Clipboard")   exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call clipboard toggle ;;
     *"Shorcuts")    exec bash "$ROFI_DIR/scripts/keyboard/shortcuts.sh" ;;
     *"Monitor")     exec bash "$ROFI_DIR/scripts/display/monitor.sh" ;;

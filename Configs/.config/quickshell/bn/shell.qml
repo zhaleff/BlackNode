@@ -12,6 +12,7 @@ import "services"
 import QtQuick
 import Quickshell
 import qs.modules.bn.clipboard
+import qs.modules.bn.music
 import qs.modules.bn.notifications
 import qs.modules.bn.onScreenDisplay
 import qs.modules.bn.polkit
@@ -24,6 +25,7 @@ ShellRoot {
 
     OnScreenDisplay {}
     NotificationHistory {}
+    Music {}
     Clipboard {}
     ScreenCorners {}
     Polkit {}
