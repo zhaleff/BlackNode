@@ -15,6 +15,7 @@ Item {
     property bool rotateIcon: false
     property bool scaleIcon: false
     property bool showProgress: true
+    property bool fitContent: false
     property alias from: valueProgressBar.from
     property alias to: valueProgressBar.to
 
@@ -22,7 +23,7 @@ Item {
     property real valueIndicatorLeftPadding: 10
     property real valueIndicatorRightPadding: 20
 
-    implicitWidth: Appearance.sizes.osdWidth + 2 * Appearance.sizes.elevationMargin
+    implicitWidth: (fitContent ? valueRow.implicitWidth : Appearance.sizes.osdWidth) + 2 * Appearance.sizes.elevationMargin
     implicitHeight: valueIndicator.implicitHeight + 2 * Appearance.sizes.elevationMargin
 
     Rectangle {

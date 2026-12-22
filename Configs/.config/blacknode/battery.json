@@ -1,0 +1,5 @@
+{
+  "warnAt": 20,
+  "criticalAt": 10,
+  "sound": true
+}

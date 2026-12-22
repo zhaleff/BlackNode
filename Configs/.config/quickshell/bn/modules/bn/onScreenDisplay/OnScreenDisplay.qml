@@ -43,11 +43,21 @@ Scope {
             id: "dnd",
             sourceUrl: "indicators/DndIndicator.qml"
         },
+        {
+            id: "battery",
+            sourceUrl: "indicators/BatteryIndicator.qml"
+        },
     ]
 
-    function triggerOsd() {
+    function triggerOsd(duration) {
         GlobalStates.osdVolumeOpen = true;
+        osdTimeout.interval = duration ?? Config.options.osd.timeout;
         osdTimeout.restart();
+    }
+
+    function triggerBatteryOsd() {
+        root.currentIndicator = "battery";
+        root.triggerOsd(8000);
     }
 
     function triggerLayout() {
@@ -105,6 +115,14 @@ Scope {
                 return;
             root.currentIndicator = "volume";
             root.triggerOsd();
+        }
+    }
+
+    Connections {
+        target: Battery
+        function onBatteryAlert(kind) {
+            root.protectionMessage = "";
+            root.triggerBatteryOsd();
         }
     }
 
@@ -249,6 +267,14 @@ Scope {
 
         function show() {
             root.triggerLayout();
+        }
+    }
+
+    IpcHandler {
+        target: "battery"
+
+        function trigger() {
+            root.triggerBatteryOsd();
         }
     }
 
