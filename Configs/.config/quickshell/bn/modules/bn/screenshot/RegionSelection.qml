@@ -69,7 +69,6 @@ PanelWindow {
             };
         })
 
-    property bool enableWindowRegions: true
     property int windowRounding: 8
     property real targetedRegionX: -1
     property real targetedRegionY: -1
@@ -80,9 +79,6 @@ PanelWindow {
     property real dragStartY: 0
     property real draggingX: 0
     property real draggingY: 0
-    property real dragDiffX: 0
-    property real dragDiffY: 0
-    property bool draggedAway: (dragDiffX !== 0 || dragDiffY !== 0)
     property bool dragging: false
     property var mouseButton: null
 
@@ -337,8 +333,6 @@ PanelWindow {
             if (!root.dragging) return;
             root.draggingX = mouse.x;
             root.draggingY = mouse.y;
-            root.dragDiffX = mouse.x - root.dragStartX;
-            root.dragDiffY = mouse.y - root.dragStartY;
         }
         onExited: {
             if (!root.dragging) root.updateTargetedRegion(-1, -1);

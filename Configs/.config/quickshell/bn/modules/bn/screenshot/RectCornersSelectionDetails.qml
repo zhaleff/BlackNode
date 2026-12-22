@@ -68,45 +68,25 @@ Item {
         border.color: root.color
     }
 
-    Rectangle {
-        visible: root.hasRegion
-        z: 10
-        x: Math.round(root.regionX) - width / 2
-        y: Math.round(root.regionY) - height / 2
-        width: 8
-        height: 8
-        radius: height / 2
-        color: root.color
-    }
-    Rectangle {
-        visible: root.hasRegion
-        z: 10
-        x: Math.round(root.regionX + root.regionWidth) - width / 2
-        y: Math.round(root.regionY) - height / 2
-        width: 8
-        height: 8
-        radius: height / 2
-        color: root.color
-    }
-    Rectangle {
-        visible: root.hasRegion
-        z: 10
-        x: Math.round(root.regionX) - width / 2
-        y: Math.round(root.regionY + root.regionHeight) - height / 2
-        width: 8
-        height: 8
-        radius: height / 2
-        color: root.color
-    }
-    Rectangle {
-        visible: root.hasRegion
-        z: 10
-        x: Math.round(root.regionX + root.regionWidth) - width / 2
-        y: Math.round(root.regionY + root.regionHeight) - height / 2
-        width: 8
-        height: 8
-        radius: height / 2
-        color: root.color
+    Repeater {
+        model: [
+            [root.regionX, root.regionY],
+            [root.regionX + root.regionWidth, root.regionY],
+            [root.regionX, root.regionY + root.regionHeight],
+            [root.regionX + root.regionWidth, root.regionY + root.regionHeight]
+        ]
+
+        delegate: Rectangle {
+            required property var modelData
+            visible: root.hasRegion
+            z: 10
+            width: 8
+            height: 8
+            radius: width / 2
+            x: Math.round(modelData[0]) - width / 2
+            y: Math.round(modelData[1]) - height / 2
+            color: root.color
+        }
     }
 
     Rectangle {

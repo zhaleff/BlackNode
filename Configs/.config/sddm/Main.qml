@@ -22,7 +22,6 @@ Rectangle {
     
     // UI States
     property real ui1: 0
-    property real ui2: 0
     property string errorMessage: ""
 
     // Fonts
@@ -93,7 +92,6 @@ Rectangle {
         PauseAnimation { duration: 500 }
         ParallelAnimation {
             NumberAnimation { target: root; property: "ui1"; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
-            NumberAnimation { target: root; property: "ui2"; from: 0; to: 1; duration: 900; easing.type: Easing.OutCubic }
         }
     }
 
