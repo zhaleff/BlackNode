@@ -57,6 +57,33 @@ PanelWindow {
         list.contentY = Math.max(0, Math.min(limit, list.contentY + direction * 72));
     }
 
+    onFilterIndexChanged: navigation.clamp()
+    onFilteredEntriesChanged: navigation.clamp()
+    onFilteredPinsChanged: navigation.clamp()
+
+    PanelNavigation {
+        id: navigation
+        list: root.pinMode ? pinList : historyList
+        searchField: searchField
+        tabs: filterTabs
+        tabCount: 4
+
+        onActivated: index => {
+            if (root.pinMode) {
+                const pin = root.filteredPins[index];
+                if (!pin) return;
+                Cliphist.copyPin(pin);
+            } else {
+                const entry = root.filteredEntries[index];
+                if (!entry) return;
+                Cliphist.copy(entry);
+            }
+            root.requestClose();
+        }
+        onCloseRequested: root.requestClose()
+        onTabRequested: index => root.filterIndex = index
+    }
+
     visible: true
     color: "transparent"
     WlrLayershell.namespace: "quickshell:clipboard"
@@ -76,7 +103,10 @@ PanelWindow {
     Timer {
         id: readyTimer
         interval: 16
-        onTriggered: root.ready = true
+        onTriggered: {
+            root.ready = true;
+            navigation.clamp();
+        }
     }
 
     Timer {
@@ -116,11 +146,11 @@ PanelWindow {
             }
 
             M3SearchField {
+                id: searchField
                 Layout.fillWidth: true
                 placeholder: "Search clipboard"
+                keyHandler: event => navigation.handleKey(event)
                 onTextChanged: root.query = text
-                onDownPressed: root.scrollActive(1)
-                onUpPressed: root.scrollActive(-1)
             }
 
             RowLayout {
@@ -128,6 +158,7 @@ PanelWindow {
                 spacing: 8
 
                 M3SegmentedButton {
+                    id: filterTabs
                     items: root.filterItems
                     currentIndex: root.filterIndex
                     onSelected: index => root.filterIndex = index
@@ -168,8 +199,34 @@ PanelWindow {
                     spacing: 10
                     boundsBehavior: Flickable.StopAtBounds
                     model: root.filteredEntries
-                    delegate: EntryCard {
+                    delegate: Item {
+                        id: entryWrapper
+                        required property int index
+                        required property var modelData
+
                         width: ListView.view.width
+                        implicitHeight: entryCard.implicitHeight
+
+                        ClipEntryCard {
+                            id: entryCard
+                            width: parent.width
+                            entry: entryWrapper.modelData
+                            selected: navigation.selectedIndex === entryWrapper.index
+                            onHovered: navigation.hover(entryWrapper.index)
+                            onSelectRequested: navigation.select(entryWrapper.index)
+                            onCopyRequested: {
+                                Cliphist.copy(entryCard.entry);
+                                root.requestClose();
+                            }
+                            onPinRequested: {
+                                Cliphist.pin(entryCard.entry);
+                                root.flash("Pinned");
+                            }
+                            onDeleteRequested: {
+                                Cliphist.deleteEntry(entryCard.entry);
+                                root.flash("Deleted");
+                            }
+                        }
                     }
                 }
 
@@ -181,8 +238,30 @@ PanelWindow {
                     spacing: 10
                     boundsBehavior: Flickable.StopAtBounds
                     model: root.pinMode ? root.filteredPins : []
-                    delegate: PinCard {
+                    delegate: Item {
+                        id: pinWrapper
+                        required property int index
+                        required property var modelData
+
                         width: ListView.view.width
+                        implicitHeight: pinCardItem.implicitHeight
+
+                        ClipPinCard {
+                            id: pinCardItem
+                            width: parent.width
+                            pin: pinWrapper.modelData
+                            selected: navigation.selectedIndex === pinWrapper.index
+                            onHovered: navigation.hover(pinWrapper.index)
+                            onSelectRequested: navigation.select(pinWrapper.index)
+                            onCopyRequested: {
+                                Cliphist.copyPin(pinCardItem.pin);
+                                root.requestClose();
+                            }
+                            onUnpinRequested: {
+                                Cliphist.unpin(pinCardItem.pin);
+                                root.flash("Unpinned");
+                            }
+                        }
                     }
                 }
 
@@ -248,226 +327,6 @@ PanelWindow {
                 font.pixelSize: 12
                 font.weight: 600
                 color: Appearance.m3colors.m3inverseOnSurface
-            }
-        }
-    }
-
-    component EntryCard: M3Card {
-        id: card
-        required property string modelData
-
-        readonly property bool isImage: Cliphist.entryIsImage(card.modelData)
-        readonly property var dimensions: Cliphist.entryDimensions(card.modelData)
-
-        ColumnLayout {
-            id: cardContent
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-            }
-            spacing: 10
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                MaterialSymbol {
-                    text: card.isImage ? "image" : "text_fields"
-                    iconSize: 16
-                    color: Appearance.m3colors.m3primary
-                }
-
-                StyledText {
-                    Layout.fillWidth: true
-                    text: card.isImage
-                        ? `Image · ${card.dimensions[0]}×${card.dimensions[1]}`
-                        : "Text"
-                    font.pixelSize: 11
-                    font.weight: 600
-                    elide: Text.ElideRight
-                    color: Appearance.m3colors.m3onSurfaceVariant
-                }
-
-                StyledText {
-                    text: `#${Cliphist.entryId(card.modelData)}`
-                    font.pixelSize: 10
-                    color: Appearance.m3colors.m3onSurfaceVariant
-                    opacity: 0.5
-                }
-            }
-
-            CliphistImage {
-                visible: card.isImage
-                Layout.fillWidth: true
-                entry: card.modelData
-                active: card.isImage
-                maxWidth: historyList.width - 32
-                maxHeight: 340
-            }
-
-            StyledText {
-                visible: !card.isImage
-                Layout.fillWidth: true
-                text: Cliphist.entryText(card.modelData)
-                textFormat: Text.PlainText
-                font.pixelSize: 13
-                lineHeight: 1.35
-                wrapMode: Text.Wrap
-                maximumLineCount: 6
-                elide: Text.ElideRight
-                color: Appearance.m3colors.m3onSurface
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                M3Button {
-                    label: "Copy"
-                    icon: "content_copy"
-                    variant: "filled"
-                    buttonHeight: 36
-                    iconSize: 16
-                    labelSize: 12
-                    onClicked: {
-                        Cliphist.copy(card.modelData);
-                        root.requestClose();
-                    }
-                }
-
-                M3IconButton {
-                    implicitWidth: 36
-                    implicitHeight: 36
-                    iconSize: 18
-                    variant: "tonal"
-                    icon: "push_pin"
-                    label: "Pin item"
-                    onClicked: {
-                        Cliphist.pin(card.modelData);
-                        root.flash("Pinned");
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                M3IconButton {
-                    implicitWidth: 36
-                    implicitHeight: 36
-                    iconSize: 18
-                    icon: "delete"
-                    label: "Delete item"
-                    onClicked: {
-                        Cliphist.deleteEntry(card.modelData);
-                        root.flash("Deleted");
-                    }
-                }
-            }
-        }
-    }
-
-    component PinCard: M3Card {
-        id: pinCard
-        required property var modelData
-
-        readonly property bool isImage: (pinCard.modelData.mime ?? "").startsWith("image/")
-
-        ColumnLayout {
-            id: pinContent
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: parent.top
-            }
-            spacing: 10
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                MaterialSymbol {
-                    text: pinCard.isImage ? "image" : "text_fields"
-                    iconSize: 16
-                    color: Appearance.m3colors.m3primary
-                }
-
-                StyledText {
-                    Layout.fillWidth: true
-                    text: pinCard.isImage ? "Pinned image" : "Pinned text"
-                    font.pixelSize: 11
-                    font.weight: 600
-                    elide: Text.ElideRight
-                    color: Appearance.m3colors.m3onSurfaceVariant
-                }
-
-                MaterialSymbol {
-                    text: "push_pin"
-                    iconSize: 14
-                    color: Appearance.m3colors.m3primary
-                }
-            }
-
-            Rectangle {
-                visible: pinCard.isImage
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(340, width * pinImage.implicitHeight / Math.max(1, pinImage.implicitWidth))
-                radius: 16
-                color: Appearance.m3colors.m3surfaceContainerHighest
-                clip: true
-
-                Image {
-                    id: pinImage
-                    anchors.fill: parent
-                    source: "file://" + pinCard.modelData.path
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                }
-            }
-
-            StyledText {
-                visible: !pinCard.isImage
-                Layout.fillWidth: true
-                text: pinCard.modelData.preview
-                textFormat: Text.PlainText
-                font.pixelSize: 13
-                lineHeight: 1.35
-                wrapMode: Text.Wrap
-                maximumLineCount: 6
-                elide: Text.ElideRight
-                color: Appearance.m3colors.m3onSurface
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                M3Button {
-                    label: "Copy"
-                    icon: "content_copy"
-                    variant: "filled"
-                    buttonHeight: 36
-                    iconSize: 16
-                    labelSize: 12
-                    onClicked: {
-                        Cliphist.copyPin(pinCard.modelData);
-                        root.requestClose();
-                    }
-                }
-
-                M3IconButton {
-                    implicitWidth: 36
-                    implicitHeight: 36
-                    iconSize: 18
-                    variant: "tonal"
-                    icon: "keep_off"
-                    label: "Unpin item"
-                    onClicked: {
-                        Cliphist.unpin(pinCard.modelData);
-                        root.flash("Unpinned");
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
             }
         }
     }
