@@ -56,6 +56,9 @@ end
 -- do not disturb (Quickshell)
 bind("SHIFT + D", exec(qs .. " ipc call dnd toggle"))
 
+-- notification history (Quickshell)
+bind("N", exec(qs .. " ipc call notifications toggle"))
+
 -- keyboard layout OSD (Quickshell)
 bind("SHIFT + SPACE", exec(qs .. " ipc call layout toggle"))
 

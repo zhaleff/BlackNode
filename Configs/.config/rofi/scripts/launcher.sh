@@ -28,7 +28,7 @@ case "$choice" in
     *"WiFi")        exec bash "$ROFI_DIR/scripts/network/wifi.sh" ;;
     *"Bluetooth")   exec bash "$ROFI_DIR/scripts/bluetooth/bluetooth.sh" ;;
     *"Audio")       exec bash "$ROFI_DIR/scripts/audio/audio.sh" ;;
-    *"Notification")       exec bash "$ROFI_DIR/scripts/system/notification.sh" ;;
+    *"Notification")       exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call notifications toggle ;;
     *"Reload")      exec bash "$ROFI_DIR/scripts/system/reload.sh" ;;
     *"Keyboard Layout") exec bash "$ROFI_DIR/scripts/keyboard/kb-layout.sh" ;;
     *"Music")       exec bash "$ROFI_DIR/scripts/audio/musicPlayer.sh" ;;
