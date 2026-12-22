@@ -2,6 +2,7 @@
 // Original code licensed under GPL-3.0.
 
 import qs.modules.bn.notifications
+import qs.services
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -37,6 +38,10 @@ Scope {
         root.show();
     }
 
+    function refresh() {
+        if (!historyProcess.running) historyProcess.running = true;
+    }
+
     function close() {
         root.pendingOpen = false;
         if (panelLoader.item) panelLoader.item.requestClose();
@@ -51,6 +56,33 @@ Scope {
     function remove(id) {
         root.items = root.items.filter(item => item.id !== id);
         Quickshell.execDetached(["dunstctl", "history-rm", String(id)]);
+    }
+
+    function removeIds(ids) {
+        if (ids.length === 0) return;
+        root.items = root.items.filter(item => !ids.includes(item.id));
+        for (const id of ids)
+            Quickshell.execDetached(["dunstctl", "history-rm", String(id)]);
+    }
+
+    function removeGroup(appname) {
+        root.removeIds(root.items
+            .filter(item => (item.appname || "Notification") === appname)
+            .map(item => item.id));
+    }
+
+    function clearOlder(minutes) {
+        if (!root.bootEpoch) return;
+        const nowSinceBoot = Date.now() / 1000 - root.bootEpoch;
+        root.removeIds(root.items
+            .filter(item => nowSinceBoot - Number(item.timestamp) / 1000000 > minutes * 60)
+            .map(item => item.id));
+    }
+
+    function clearNonUrgent() {
+        root.removeIds(root.items
+            .filter(item => (item.urgency || "NORMAL").toUpperCase() !== "CRITICAL")
+            .map(item => item.id));
     }
 
     function applyHistory(raw) {
@@ -108,7 +140,12 @@ Scope {
             bootEpoch: root.bootEpoch
             onCloseFinished: root.open = false
             onRemoveRequested: id => root.remove(id)
+            onGroupRemoveRequested: appname => root.removeGroup(appname)
             onClearRequested: root.clear()
+            onDndToggleRequested: DoNotDisturb.toggle()
+            onRefreshRequested: root.refresh()
+            onClearOlderRequested: root.clearOlder(5)
+            onClearNonUrgentRequested: root.clearNonUrgent()
         }
     }
 

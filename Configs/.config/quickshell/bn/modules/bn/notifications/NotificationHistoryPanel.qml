@@ -3,6 +3,7 @@
 
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.bn.common
 import qs.services
 import QtQuick
 import QtQuick.Layouts
@@ -15,28 +16,54 @@ PanelWindow {
     property var items: []
     property real bootEpoch: 0
     property bool ready: false
-    property bool expanded: false
     property bool closing: false
+    property int filterIndex: 0
+    property string query: ""
 
-    readonly property int headerHeight: 64
-    readonly property real collapsedWidth: 248
-    readonly property real expandedWidth: Math.max(320, Math.min((root.screen?.width ?? 1280) - 48, 540))
-    readonly property real maxListHeight: Math.max(220, Math.min(540, (root.screen?.height ?? 800) - 52 - 32 - root.headerHeight))
-    readonly property real bodyHeight: root.items.length === 0
-        ? emptyState.height
-        : Math.min(Math.max(contentColumn.implicitHeight + 20, 80), root.maxListHeight)
-    readonly property real expandedHeight: root.headerHeight + root.bodyHeight
+    readonly property var filterItems: [
+        { label: "All" },
+        { label: "Critical" }
+    ]
+    readonly property var filteredItems: {
+        const needle = root.query.trim().toLowerCase();
+        return root.items.filter(item => {
+            if (root.filterIndex === 1 && (item.urgency ?? "").toUpperCase() !== "CRITICAL") return false;
+            if (needle.length === 0) return true;
+            return `${item.appname} ${item.summary} ${item.body}`.toLowerCase().includes(needle);
+        });
+    }
+    readonly property var groups: {
+        const groups = [];
+        const index = {};
+        for (const item of root.filteredItems) {
+            const name = item.appname || "Notification";
+            if (!(name in index)) {
+                index[name] = groups.length;
+                groups.push({ name: name, items: [] });
+            }
+            groups[index[name]].items.push(item);
+        }
+        return groups;
+    }
     readonly property int itemCount: root.items.length
+    readonly property int visibleCount: {
+        let count = 0;
+        for (const group of root.groups) count += group.items.length;
+        return count;
+    }
 
     signal closeFinished()
     signal removeRequested(int id)
     signal clearRequested()
+    signal dndToggleRequested()
+    signal refreshRequested()
+    signal clearOlderRequested()
+    signal clearNonUrgentRequested()
+    signal groupRemoveRequested(string appname)
 
     function requestClose() {
         if (root.closing) return;
         root.closing = true;
-        root.expanded = false;
-        closeTimer.restart();
     }
 
     function formatAge(timestampUs) {
@@ -47,6 +74,11 @@ PanelWindow {
         if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
         if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
         return `${Math.floor(seconds / 86400)} d ago`;
+    }
+
+    function scrollList(direction) {
+        const limit = Math.max(0, groupList.contentHeight - groupList.height);
+        groupList.contentY = Math.max(0, Math.min(limit, groupList.contentY + direction * 72));
     }
 
     visible: true
@@ -63,384 +95,233 @@ PanelWindow {
         right: true
     }
 
-    Component.onCompleted: introTimer.start()
+    Component.onCompleted: readyTimer.start()
 
     Timer {
-        id: introTimer
+        id: readyTimer
         interval: 16
-        onTriggered: {
-            root.ready = true;
-            expandTimer.restart();
-        }
+        onTriggered: root.ready = true
     }
 
-    Timer {
-        id: expandTimer
-        interval: 60
-        onTriggered: root.expanded = true
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 300
-        onTriggered: root.closeFinished()
-    }
-
-    Item {
-        id: keyCatcher
+    PanelSurface {
         anchors.fill: parent
-        focus: true
+        opened: root.ready && !root.closing
+        surfaceWidth: Math.min(parent.width - 64, 820)
+        surfaceHeight: Math.min(parent.height - 100, 680)
+        onCloseRequested: root.requestClose()
+        onClosed: root.closeFinished()
 
-        Component.onCompleted: forceActiveFocus()
-
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Escape) {
-                root.requestClose();
-                event.accepted = true;
-            }
-        }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        color: Qt.rgba(Appearance.m3colors.m3scrim.r, Appearance.m3colors.m3scrim.g, Appearance.m3colors.m3scrim.b, 0.18)
-        opacity: root.ready && !root.closing ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation { duration: 180 }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: root.requestClose()
-        }
-    }
-
-    Rectangle {
-        id: surface
-        z: 1
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 52
-
-        width: root.expanded && !root.closing ? root.expandedWidth : root.collapsedWidth
-        height: root.expanded && !root.closing ? root.expandedHeight : root.headerHeight
-        radius: root.expanded && !root.closing ? 28 : height / 2
-        clip: true
-
-        color: Appearance.m3colors.m3surface
-        border.width: 1
-        border.color: Qt.rgba(
-            Appearance.m3colors.m3outlineVariant.r,
-            Appearance.m3colors.m3outlineVariant.g,
-            Appearance.m3colors.m3outlineVariant.b,
-            0.55
-        )
-        opacity: root.ready && !root.closing ? 1 : 0
-
-        Behavior on width {
-            NumberAnimation {
-                duration: 300
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
-            }
-        }
-        Behavior on height {
-            NumberAnimation {
-                duration: 300
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
-            }
-        }
-        Behavior on radius {
-            NumberAnimation {
-                duration: 300
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation { duration: 160 }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
-            onClicked: {}
-        }
-
-        Item {
-            id: header
+        ColumnLayout {
             anchors {
-                top: parent.top
-                left: parent.left
-                right: parent.right
+                fill: parent
+                margins: 20
             }
-            height: root.headerHeight
+            spacing: 12
 
-            Row {
-                id: titleRow
-                anchors {
-                    left: parent.left
-                    leftMargin: 22
-                    verticalCenter: parent.verticalCenter
-                }
-                spacing: 12
+            PanelHeader {
+                title: "Notifications"
+                subtitle: `${root.visibleCount} in history`
+                icon: DoNotDisturb.paused ? "notifications_off" : "notifications"
+                iconPoints: 6 // M3E Cookie6Sided
 
-                Item {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 48
-                    height: 48
-
-                    CookieShape {
-                        anchors.fill: parent
-                        points: 6 // The shapes within the icons. M3E NAME: Cookie6Sided
-                        color: DoNotDisturb.paused
-                            ? Appearance.m3colors.m3surfaceContainerHigh
-                            : Appearance.m3colors.m3primaryContainer
-                    }
-
-                    MaterialSymbol {
-                        anchors.centerIn: parent
-                        text: DoNotDisturb.paused ? "notifications_off" : "notifications"
-                        iconSize: 24
-                        color: DoNotDisturb.paused
-                            ? Appearance.m3colors.m3onSurfaceVariant
-                            : Appearance.m3colors.m3onPrimaryContainer
-                    }
-                }
-
-                Column {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 1
-
-                    StyledText {
-                        text: "Notifications"
-                        font.pixelSize: 20
-                        font.weight: 800
-                        color: Appearance.m3colors.m3onSurface
-                    }
-
-                    StyledText {
-                        text: root.itemCount === 0
-                            ? "No notifications"
-                            : `${root.itemCount} in history`
-                        font.pixelSize: 12
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                    }
-                }
-            }
-
-            Row {
-                id: actionsRow
-                anchors {
-                    right: parent.right
-                    rightMargin: 12
-                    verticalCenter: parent.verticalCenter
-                }
-                spacing: 8
-                opacity: root.expanded && !root.closing ? 1 : 0
-                enabled: root.expanded && !root.closing
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 160 }
-                }
-
-                MaterialSplitButton {
+                M3SplitButton {
+                    Layout.alignment: Qt.AlignVCenter
                     text: "Clear"
                     icon: "delete_sweep"
                     variant: "tonal"
                     destructive: true
                     primaryEnabled: root.itemCount > 0
-                    menuItems: root.itemCount > 0
-                        ? [
-                            { text: "Close", icon: "close", action: "close" },
-
-                            { text: "Clear and close", icon: "delete_sweep", destructive: true, action: "clearAndClose" }
-                        ]
-                        : [
-                            { text: "Close", icon: "close", action: "close" },
-                            { text: "Test 1", icon: "close", action: "test1" },
-                            { text: "Test 2", icon: "close", action: "test2"}
-                        ]
+                    menuItems: [
+                        { text: "Clear older than 5 min", icon: "history", action: "older" },
+                        { text: "Clear non-urgent", icon: "mark_chat_unread", action: "nonurgent" },
+                        {
+                            text: DoNotDisturb.paused ? "Resume notifications" : "Pause notifications",
+                            icon: DoNotDisturb.paused ? "notifications" : "notifications_off",
+                            action: "dnd"
+                        },
+                        { text: "Refresh history", icon: "refresh", action: "refresh" }
+                    ]
                     onClicked: root.clearRequested()
                     onActionTriggered: action => {
-                        if (action === "close") {
-                            root.requestClose();
-                        } else if (action === "clearAndClose") {
-                            root.clearRequested();
-                            root.requestClose();
+                        if (action === "older") {
+                            root.clearOlderRequested();
+                        } else if (action === "nonurgent") {
+                            root.clearNonUrgentRequested();
+                        } else if (action === "dnd") {
+                            root.dndToggleRequested();
+                        } else if (action === "refresh") {
+                            root.refreshRequested();
                         }
                     }
                 }
-            }
-        }
 
-        Item {
-            id: body
-            anchors {
-                top: header.bottom
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
             }
-            clip: true
-            opacity: root.expanded && !root.closing ? 1 : 0
 
-            Behavior on opacity {
-                NumberAnimation { duration: 160 }
+            M3SearchField {
+                Layout.fillWidth: true
+                placeholder: "Search notifications"
+                onTextChanged: root.query = text
+                onDownPressed: root.scrollList(1)
+                onUpPressed: root.scrollList(-1)
+            }
+
+            M3SegmentedButton {
+                items: root.filterItems
+                currentIndex: root.filterIndex
+                onSelected: index => root.filterIndex = index
             }
 
             Item {
-                id: emptyState
-                anchors {
-                    top: parent.top
-                    left: parent.left
-                    right: parent.right
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                ListView {
+                    id: groupList
+                    anchors.fill: parent
+                    clip: true
+                    spacing: 14
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: root.groups
+                    delegate: NotificationGroup {
+                        width: ListView.view.width
+                    }
                 }
-                height: 152
-                visible: root.items.length === 0
 
-                Column {
+                ColumnLayout {
                     anchors.centerIn: parent
-                    spacing: 10
+                    width: parent.width
+                    visible: root.visibleCount === 0
+                    spacing: 12
 
-                    Item {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 56
-                        height: 56
-
-                        CookieShape {
-                            anchors.fill: parent
-                            points: 6
-                            color: Appearance.m3colors.m3primaryContainer
-                        }
-
-                        MaterialSymbol {
-                            anchors.centerIn: parent
-                            text: "notifications_none"
-                            iconSize: 24
-                            color: Appearance.m3colors.m3onPrimaryContainer
-                        }
+                    M3CookieBadge {
+                        Layout.alignment: Qt.AlignHCenter
+                        size: 64
+                        points: 6
+                        icon: root.query.trim().length > 0 ? "search_off" : "notifications_none"
                     }
 
                     StyledText {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "Nothing here yet"
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.query.trim().length > 0
+                            ? "No matches"
+                            : root.filterIndex === 1 ? "No critical notifications" : "Nothing here yet"
                         font.pixelSize: 15
                         font.weight: 600
                         color: Appearance.m3colors.m3onSurface
                     }
 
                     StyledText {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: "Past notifications will show up here"
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.query.trim().length > 0
+                            ? `Nothing matches “${root.query.trim()}”`
+                            : "Past notifications will show up here"
                         font.pixelSize: 12
                         color: Appearance.m3colors.m3onSurfaceVariant
                     }
                 }
             }
+        }
+    }
 
-            Flickable {
-                id: flick
-                anchors {
-                    top: parent.top
-                    topMargin: 8
-                    left: parent.left
-                    leftMargin: 16
-                    right: parent.right
-                    rightMargin: 28
-                    bottom: parent.bottom
-                    bottomMargin: 12
-                }
-                visible: root.items.length > 0
-                contentWidth: width
-                contentHeight: contentColumn.implicitHeight
-                boundsBehavior: Flickable.StopAtBounds
-                clip: true
-                interactive: contentHeight > height
+    // Based on end4's notification grouping: app header + expandable entries.
+    component NotificationGroup: ColumnLayout {
+        id: group
+        required property var modelData
+        spacing: 6
 
-                ColumnLayout {
-                    id: contentColumn
-                    width: flick.width
-                    spacing: 12
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 4
+            Layout.rightMargin: 4
+            spacing: 8
 
-                    Repeater {
-                        model: root.items
-                        delegate: NotificationCard {
-                            Layout.fillWidth: true
-                        }
-                    }
-                }
+            StyledText {
+                Layout.fillWidth: true
+                text: group.modelData.name
+                font.pixelSize: 12
+                font.weight: 600
+                elide: Text.ElideRight
+                color: Appearance.m3colors.m3onSurfaceVariant
             }
 
-            Rectangle {
-                anchors {
-                    top: flick.top
-                    left: flick.left
-                    right: flick.right
-                }
-                height: 20
-                visible: flick.visible && flick.contentY > 1
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Appearance.m3colors.m3surface }
-                    GradientStop { position: 1.0; color: "transparent" }
-                }
+            StyledText {
+                text: group.modelData.items.length
+                font.pixelSize: 11
+                opacity: 0.6
+                color: Appearance.m3colors.m3onSurfaceVariant
             }
 
-            Rectangle {
-                anchors {
-                    bottom: flick.bottom
-                    left: flick.left
-                    right: flick.right
-                }
-                height: 24
-                visible: flick.visible && flick.contentY + flick.height < flick.contentHeight - 1
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
-                }
+            M3IconButton {
+                implicitWidth: 28
+                implicitHeight: 28
+                iconSize: 18
+                icon: "close"
+                label: "Dismiss group"
+                onClicked: root.groupRemoveRequested(group.modelData.name)
             }
+        }
 
-            Rectangle {
-                id: scrollIndicator
-                visible: flick.visible && flick.contentHeight > flick.height
-                anchors {
-                    right: parent.right
-                    rightMargin: 12
-                    top: flick.top
-                    bottom: flick.bottom
-                }
-                width: 3
-                radius: 1.5
-                color: "transparent"
-
-                Rectangle {
-                    width: parent.width
-                    height: Math.max(28, scrollIndicator.height * flick.height / flick.contentHeight)
-                    y: (scrollIndicator.height - height) * flick.contentY / Math.max(1, flick.contentHeight - flick.height)
-                    radius: width / 2
-                    color: Qt.rgba(
-                        Appearance.m3colors.m3outline.r,
-                        Appearance.m3colors.m3outline.g,
-                        Appearance.m3colors.m3outline.b,
-                        0.85
-                    )
-                }
+        Repeater {
+            model: group.modelData.items
+            delegate: NotificationCard {
+                Layout.fillWidth: true
             }
         }
     }
 
-    component NotificationCard: Rectangle {
+    component NotificationCard: M3Card {
         id: card
         required property var modelData
         readonly property bool critical: (card.modelData.urgency ?? "").toUpperCase() === "CRITICAL"
         readonly property string summaryText: card.modelData.summary ?? ""
         readonly property string bodyText: card.modelData.body ?? ""
         readonly property string iconPath: card.modelData.icon ?? ""
+        readonly property bool expandable: card.bodyText.length > 0 && card.bodyText !== card.summaryText
+        property bool expanded: false
+        // Icon rides the app-name line on tall cards, stays centered on compact ones.
+        readonly property bool multiline: card.expanded || summaryLabel.lineCount + bodyLabel.lineCount > 2
 
-        radius: 20
-        color: Appearance.m3colors.m3surfaceContainerHigh
-        implicitHeight: cardRow.implicitHeight + 32
+        opacity: 0
+        property real entrance: 8
+        transform: Translate { y: card.entrance }
+
+        Component.onCompleted: appear.start()
+
+        ParallelAnimation {
+            id: appear
+            NumberAnimation {
+                target: card
+                property: "opacity"
+                to: 1
+                duration: 220
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.snappy
+            }
+            NumberAnimation {
+                target: card
+                property: "entrance"
+                to: 0
+                duration: 260
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.microBounce
+            }
+        }
+
+        Behavior on implicitHeight {
+            NumberAnimation {
+                duration: 240
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.snappy
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: card.expandable ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: {
+                if (card.expandable) card.expanded = !card.expanded;
+            }
+        }
 
         RowLayout {
             id: cardRow
@@ -448,32 +329,31 @@ PanelWindow {
                 top: parent.top
                 left: parent.left
                 right: parent.right
-                margins: 16
             }
             spacing: 12
 
             Item {
-                Layout.alignment: Qt.AlignTop
-                implicitWidth: 40
-                implicitHeight: 40
+                Layout.alignment: card.multiline ? Qt.AlignTop : Qt.AlignVCenter
+                implicitWidth: 52
+                implicitHeight: 52
 
                 CookieShape {
                     anchors.fill: parent
-                    points: 4
+                    points: 9 // M3E Cookie9Sided
                     alignToCorners: true
                     color: card.critical
                         ? Appearance.m3colors.m3errorContainer
-                        : Appearance.m3colors.m3secondaryContainer
+                        : Appearance.m3colors.m3primaryContainer
                 }
 
                 Image {
                     id: iconImage
                     anchors.centerIn: parent
-                    width: 22
-                    height: 22
+                    width: 26
+                    height: 26
                     source: card.iconPath.length > 0 ? "file://" + card.iconPath : ""
-                    sourceSize.width: 44
-                    sourceSize.height: 44
+                    sourceSize.width: 52
+                    sourceSize.height: 52
                     fillMode: Image.PreserveAspectFit
                     visible: status === Image.Ready
                     asynchronous: true
@@ -486,14 +366,14 @@ PanelWindow {
                     iconSize: 20
                     color: card.critical
                         ? Appearance.m3colors.m3onErrorContainer
-                        : Appearance.m3colors.m3onSecondaryContainer
+                        : Appearance.m3colors.m3onPrimaryContainer
                 }
             }
 
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
-                spacing: 3
+                spacing: 2
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -501,26 +381,40 @@ PanelWindow {
 
                     StyledText {
                         Layout.fillWidth: true
-                        text: card.modelData.appname || "Notification"
+                        text: root.formatAge(card.modelData.timestamp)
                         font.pixelSize: 11
-                        font.weight: 600
-                        font.letterSpacing: 0.3
                         elide: Text.ElideRight
                         color: card.critical
                             ? Appearance.m3colors.m3error
                             : Appearance.m3colors.m3onSurfaceVariant
+                        opacity: 0.8
                     }
 
-                    StyledText {
-                        text: root.formatAge(card.modelData.timestamp)
-                        font.pixelSize: 11
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                        opacity: 0.85
+                    M3IconButton {
+                        visible: card.expandable
+                        implicitWidth: 28
+                        implicitHeight: 28
+                        iconSize: 18
+                        icon: "expand_more"
+                        iconRotation: card.expanded ? 180 : 0
+                        label: card.expanded ? "Collapse notification" : "Expand notification"
+                        onClicked: card.expanded = !card.expanded
+                    }
+
+                    M3IconButton {
+                        implicitWidth: 32
+                        implicitHeight: 32
+                        iconSize: 20
+                        icon: "close"
+                        label: "Remove notification"
+                        onClicked: root.removeRequested(card.modelData.id)
                     }
                 }
 
                 StyledText {
+                    id: summaryLabel
                     Layout.fillWidth: true
+                    Layout.topMargin: 2
                     visible: card.summaryText.length > 0
                     text: card.summaryText
                     font.pixelSize: 15
@@ -530,26 +424,17 @@ PanelWindow {
                 }
 
                 StyledText {
+                    id: bodyLabel
                     Layout.fillWidth: true
                     visible: card.bodyText.length > 0 && card.bodyText !== card.summaryText
                     text: card.bodyText
                     font.pixelSize: 13
-                    lineHeight: 1.2
+                    lineHeight: 1.35
                     wrapMode: Text.Wrap
-                    color: Qt.rgba(
-                        Appearance.m3colors.m3onSurfaceVariant.r,
-                        Appearance.m3colors.m3onSurfaceVariant.g,
-                        Appearance.m3colors.m3onSurfaceVariant.b,
-                        0.92
-                    )
+                    maximumLineCount: card.expanded ? 100 : 1
+                    elide: Text.ElideRight
+                    color: Appearance.m3colors.m3onSurfaceVariant
                 }
-            }
-
-            MaterialIconButton {
-                Layout.alignment: Qt.AlignTop
-                icon: "close"
-                label: "Remove notification"
-                onClicked: root.removeRequested(card.modelData.id)
             }
         }
     }
