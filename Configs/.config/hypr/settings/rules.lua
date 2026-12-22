@@ -166,3 +166,12 @@ hl.layer_rule({
   no_anim = true,
   match = { namespace = "hyprpicker" },
 })
+
+hl.layer_rule({
+  name = "layerrule-8",
+  no_anim = true,
+  ignore_alpha = 0.1,
+  match = { namespace = "quickshell" },
+})
+
+-- layerrule = ignorealpha 0.1, quickshell
