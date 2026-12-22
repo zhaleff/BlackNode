@@ -29,7 +29,7 @@
     line_height = 4
     notification_limit = 3
     idle_threshold = 120
-    history_length = 50
+    history_length = 15
     show_age_threshold = 60
     markup = full
     font = "JetBrains Mono Nerd Font Medium 10"
