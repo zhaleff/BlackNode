@@ -15,6 +15,10 @@ import qs.modules.common
 Singleton {
     id: root
 
+    function withAlpha(color, alpha) {
+        return Qt.rgba(color.r, color.g, color.b, alpha);
+    }
+
     property QtObject m3colors: QtObject {
         property bool darkmode: true
         property color m3background: "#141313"

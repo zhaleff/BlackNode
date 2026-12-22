@@ -3,7 +3,9 @@ import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Controls
 
-Rectangle {
+// M3E split button: two 40dp segments separated by a 2dp gap.
+// Outer corners are 20dp; inner corners morph 4dp -> 10dp on hover/press.
+Item {
     id: root
 
     property string text: ""
@@ -27,49 +29,59 @@ Rectangle {
             return root.destructive ? Appearance.m3colors.m3error : Appearance.m3colors.m3primary;
         if (root.variant === "tonal")
             return root.destructive ? Appearance.m3colors.m3errorContainer : Appearance.m3colors.m3secondaryContainer;
-        return "transparent";
+        return Appearance.m3colors.m3surfaceContainerHigh;
     }
     readonly property color outlineColor: {
         if (root.variant !== "outlined") return "transparent";
         const color = root.destructive ? Appearance.m3colors.m3error : Appearance.m3colors.m3outline;
         return Qt.rgba(color.r, color.g, color.b, 0.7);
     }
+    readonly property bool hovered: primaryHover.hovered || trailingHover.hovered
+    readonly property bool pressed: primaryMouse.pressed || trailingMouse.pressed
+    property real innerRadius: root.hovered || root.pressed ? 10 : 4
 
     implicitHeight: 40
     implicitWidth: segments.implicitWidth
-    radius: height / 2
-    color: root.containerColor
-    border.width: root.variant === "outlined" ? 1 : 0
-    border.color: root.outlineColor
     opacity: root.enabled ? 1 : 0.38
-    scale: (primaryMouse.pressed || trailingMouse.pressed) && root.enabled ? 0.96 : 1
+    scale: root.pressed && root.enabled ? 0.97 : 1
 
     Behavior on scale {
         NumberAnimation { duration: 100 }
     }
+    Behavior on innerRadius {
+        NumberAnimation {
+            duration: 180
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.animationCurves.snappy
+        }
+    }
 
     Row {
         id: segments
-        anchors.fill: parent
+        spacing: 2
 
         Rectangle {
             id: primarySegment
-            width: contentRow.implicitWidth + 32
-            height: parent.height
-            radius: root.radius
-            color: "transparent"
+            height: 40
+            width: primaryContent.implicitWidth + 16 + 12
+            color: root.containerColor
+            topLeftRadius: 20
+            bottomLeftRadius: 20
+            topRightRadius: root.innerRadius
+            bottomRightRadius: root.innerRadius
+            border.width: root.variant === "outlined" ? 1 : 0
+            border.color: root.outlineColor
             opacity: root.primaryEnabled ? 1 : 0.4
 
             Rectangle {
                 anchors.fill: parent
-                radius: parent.radius
+                topLeftRadius: parent.topLeftRadius
+                bottomLeftRadius: parent.bottomLeftRadius
+                topRightRadius: parent.topRightRadius
+                bottomRightRadius: parent.bottomRightRadius
                 color: root.foreground
                 opacity: root.enabled && root.primaryEnabled
-                    ? primaryMouse.pressed
-                        ? 0.12
-                        : primaryHover.hovered
-                            ? 0.08
-                            : 0
+                    ? primaryMouse.pressed ? 0.12 : primaryHover.hovered ? 0.08 : 0
                     : 0
 
                 Behavior on opacity {
@@ -78,8 +90,14 @@ Rectangle {
             }
 
             Row {
-                id: contentRow
-                anchors.centerIn: parent
+                id: primaryContent
+                anchors {
+                    left: parent.left
+                    leftMargin: 16
+                    right: parent.right
+                    rightMargin: 12
+                    verticalCenter: parent.verticalCenter
+                }
                 spacing: 8
 
                 MaterialSymbol {
@@ -94,7 +112,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.text.length > 0
                     text: root.text
-                    font.pixelSize: 13
+                    font.pixelSize: 14
                     font.weight: 600
                     color: root.foreground
                 }
@@ -118,28 +136,26 @@ Rectangle {
         }
 
         Rectangle {
-            width: 1
-            height: parent.height
-            color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.35)
-        }
-
-        Rectangle {
             id: trailingSegment
-            width: 38
-            height: parent.height
-            radius: root.radius
-            color: "transparent"
+            width: 40
+            height: 40
+            color: root.containerColor
+            topLeftRadius: root.innerRadius
+            bottomLeftRadius: root.innerRadius
+            topRightRadius: 20
+            bottomRightRadius: 20
+            border.width: root.variant === "outlined" ? 1 : 0
+            border.color: root.outlineColor
 
             Rectangle {
                 anchors.fill: parent
-                radius: parent.radius
+                topLeftRadius: parent.topLeftRadius
+                bottomLeftRadius: parent.bottomLeftRadius
+                topRightRadius: parent.topRightRadius
+                bottomRightRadius: parent.bottomRightRadius
                 color: root.foreground
                 opacity: root.enabled
-                    ? trailingMouse.pressed
-                        ? 0.12
-                        : trailingHover.hovered
-                            ? 0.08
-                            : 0
+                    ? trailingMouse.pressed ? 0.12 : trailingHover.hovered ? 0.08 : 0
                     : 0
 
                 Behavior on opacity {
@@ -150,15 +166,15 @@ Rectangle {
             MaterialSymbol {
                 anchors.centerIn: parent
                 text: "expand_more"
-                iconSize: 20
+                iconSize: 18
                 color: root.foreground
                 rotation: menu.opened ? 180 : 0
 
                 Behavior on rotation {
                     NumberAnimation {
-                        duration: 180
+                        duration: 250
                         easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
+                        easing.bezierCurve: Appearance.animationCurves.microBounce
                     }
                 }
             }
@@ -195,12 +211,7 @@ Rectangle {
             color: Appearance.m3colors.m3surfaceContainerHighest
             radius: 16
             border.width: 1
-            border.color: Qt.rgba(
-                Appearance.m3colors.m3outlineVariant.r,
-                Appearance.m3colors.m3outlineVariant.g,
-                Appearance.m3colors.m3outlineVariant.b,
-                0.65
-            )
+            border.color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.65)
         }
 
         contentItem: Column {

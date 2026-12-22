@@ -8,6 +8,8 @@ Rectangle {
     property string icon: ""
     property string label: ""
     property string variant: "standard"
+    property real iconSize: 20
+    property real iconRotation: 0
     signal clicked()
 
     readonly property bool hovered: buttonHover.hovered
@@ -42,6 +44,13 @@ Rectangle {
     Behavior on scale {
         NumberAnimation { duration: 100 }
     }
+    Behavior on iconRotation {
+        NumberAnimation {
+            duration: 220
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.animationCurves.microBounce
+        }
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -63,7 +72,8 @@ Rectangle {
     MaterialSymbol {
         anchors.centerIn: parent
         text: root.icon
-        iconSize: 20
+        iconSize: root.iconSize
+        rotation: root.iconRotation
         color: root.foreground
     }
 
