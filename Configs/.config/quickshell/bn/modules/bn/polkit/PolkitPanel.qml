@@ -1,3 +1,9 @@
+// M3 Expressive notes for this dialog:
+// - Container: surfaceContainerHigh, 28 shape, no outline.
+// - Hero: CookieShape points 7 (M3E Cookie7Sided) + Material Symbol.
+// - Field: filled text field (surfaceContainerHighest), 20 shape, 2dp focus/error.
+// - Actions: text button (Cancel) + filled button (Authenticate).
+
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
@@ -24,20 +30,22 @@ PanelWindow {
     required property var flow
     signal dismiss()
 
-    readonly property string cleanMessage: {
-        const message = root.flow?.message ?? "";
-        return message.endsWith(".") ? message.slice(0, -1) : message;
-    }
     readonly property string prompt: {
-        const raw = (root.flow?.inputPrompt ?? "").trim();
-        const cleaned = raw.endsWith(":") ? raw.slice(0, -1) : raw;
-        return cleaned.length > 0 ? cleaned : (root.passwordVisible ? "Password" : "Response");
+        const raw = (root.flow?.inputPrompt ?? "").trim().replace(/:$/, "");
+        return raw.length > 0 ? raw : (root.passwordVisible ? "Password" : "Response");
+    }
+    readonly property string message: {
+        const raw = root.flow?.message ?? "";
+        return raw.endsWith(".") ? raw.slice(0, -1) : raw;
     }
     readonly property bool responseRequired: root.flow?.isResponseRequired ?? true
-    property bool passwordVisible: false
     readonly property string polkitError: root.flow?.supplementaryIsError
         ? (root.flow?.supplementaryMessage ?? "")
         : ""
+    readonly property bool hasError: root.localError.length > 0 || root.polkitError.length > 0
+    readonly property string errorText: root.polkitError.length > 0 ? root.polkitError : root.localError
+
+    property bool passwordVisible: false
     property string localError: ""
     property bool closing: false
 
@@ -80,35 +88,16 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.5)
-    }
-
-    Item {
-        id: keyCatcher
-        anchors.fill: parent
-
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Escape) {
-                root.requestClose();
-                event.accepted = true;
-            }
-        }
+        color: Appearance.withAlpha(Appearance.m3colors.m3scrim, 0.45)
     }
 
     Rectangle {
         id: card
         anchors.centerIn: parent
         width: Math.min(parent.width - 48, 420)
-        height: content.implicitHeight + 48
+        implicitHeight: content.implicitHeight + 48
         radius: 28
-        color: Appearance.m3colors.m3surface
-        border.width: 1
-        border.color: Qt.rgba(
-            Appearance.colors.colOutlineVariant.r,
-            Appearance.colors.colOutlineVariant.g,
-            Appearance.colors.colOutlineVariant.b,
-            0.4
-        )
+        color: Appearance.m3colors.m3surfaceContainerHigh
         opacity: 0
         scale: 0.92
         transform: [
@@ -122,6 +111,10 @@ PanelWindow {
             }
         ]
 
+        Shortcut {
+            sequence: "Escape"
+            onActivated: root.requestClose()
+        }
 
         ParallelAnimation {
             id: intro
@@ -135,7 +128,7 @@ PanelWindow {
                 target: card
                 property: "scale"
                 to: 1
-                duration: 200
+                duration: 220
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.animationCurves.microBounce
             }
@@ -143,7 +136,7 @@ PanelWindow {
                 target: cardShift
                 property: "y"
                 to: 0
-                duration: 200
+                duration: 220
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.animationCurves.microBounce
             }
@@ -184,41 +177,47 @@ PanelWindow {
                 top: parent.top
                 margins: 24
             }
-            spacing: 16
+            spacing: 20
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 14
+                spacing: 16
 
-                Rectangle {
-                    implicitWidth: 52
-                    implicitHeight: 52
-                    radius: height / 2
-                    color: Appearance.m3colors.m3primaryContainer
+                Item {
+                    implicitWidth: 64
+                    implicitHeight: 64
+
+                    CookieShape {
+                        anchors.fill: parent
+                        points: 7 // M3E Cookie7Sided
+                        color: Appearance.m3colors.m3primaryContainer
+                    }
 
                     MaterialSymbol {
                         anchors.centerIn: parent
                         text: "lock"
-                        iconSize: 24
+                        iconSize: 28
                         color: Appearance.m3colors.m3onPrimaryContainer
                     }
                 }
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 1
+                    spacing: 2
 
                     StyledText {
+                        Layout.fillWidth: true
                         text: "Authentication required"
-                        font.pixelSize: 21
+                        font.pixelSize: 24
                         font.weight: Font.DemiBold
+                        wrapMode: Text.Wrap
                         color: Appearance.m3colors.m3onSurface
                     }
 
                     StyledText {
                         Layout.fillWidth: true
                         text: "Administrator privileges"
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         color: Appearance.m3colors.m3onSurfaceVariant
                     }
                 }
@@ -226,117 +225,95 @@ PanelWindow {
 
             StyledText {
                 Layout.fillWidth: true
-                text: root.cleanMessage
-                font.pixelSize: 14
-                lineHeight: 1.15
+                visible: root.message.length > 0
+                text: root.message
+                font.pixelSize: 15
+                lineHeight: 1.2
                 wrapMode: Text.Wrap
-                color: Qt.rgba(
-                    Appearance.m3colors.m3onSurfaceVariant.r,
-                    Appearance.m3colors.m3onSurfaceVariant.g,
-                    Appearance.m3colors.m3onSurfaceVariant.b,
-                    0.92
-                )
+                color: Appearance.m3colors.m3onSurfaceVariant
             }
 
-            Rectangle {
+            ColumnLayout {
                 Layout.fillWidth: true
-                implicitHeight: 56
-                radius: 16
-                color: Appearance.m3colors.m3surfaceContainerHigh
-                border.width: inputField.activeFocus ? 2 : 1
-                border.color: root.localError.length > 0 || root.polkitError.length > 0
-                    ? Appearance.m3colors.m3error
-                    : inputField.activeFocus
-                        ? Appearance.m3colors.m3primary
-                        : Qt.rgba(
-                            Appearance.colors.colOutlineVariant.r,
-                            Appearance.colors.colOutlineVariant.g,
-                            Appearance.colors.colOutlineVariant.b,
-                            0.5
-                        )
+                spacing: 8
 
-                Behavior on border.color {
-                    ColorAnimation { duration: 120 }
+                StyledText {
+                    text: root.prompt
+                    font.pixelSize: 12
+                    font.weight: 600
+                    font.letterSpacing: 0.4
+                    color: root.hasError
+                        ? Appearance.m3colors.m3error
+                        : Appearance.m3colors.m3onSurfaceVariant
                 }
 
-                RowLayout {
-                    anchors {
-                        fill: parent
-                        leftMargin: 16
-                        rightMargin: 6
+                Rectangle {
+                    id: field
+                    Layout.fillWidth: true
+                    implicitHeight: 58
+                    radius: 20
+                    color: Appearance.m3colors.m3surfaceContainerHighest
+                    border.width: inputField.activeFocus || root.hasError ? 2 : 0
+                    border.color: root.hasError
+                        ? Appearance.m3colors.m3error
+                        : Appearance.m3colors.m3primary
+
+                    Behavior on border.color {
+                        ColorAnimation { duration: 120 }
                     }
-                    spacing: 10
 
-                    MaterialSymbol {
-                        Layout.alignment: Qt.AlignVCenter
-                        text: "key"
-                        iconSize: 20
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                    }
-
-                    TextInput {
-                        id: inputField
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignVCenter
-                        enabled: root.responseRequired
-                        clip: true
-                        font.family: Appearance.font.family.main
-                        font.pixelSize: 15
-                        color: Appearance.m3colors.m3onSurface
-                        selectionColor: Appearance.m3colors.m3primary
-                        selectedTextColor: Appearance.m3colors.m3onPrimary
-                        echoMode: root.passwordVisible ? TextInput.Normal : TextInput.Password
-                        passwordCharacter: "•"
-                        passwordMaskDelay: 400
-                        onAccepted: root.submit()
-                        Keys.onEscapePressed: root.requestClose()
-
-                        StyledText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: inputField.text.length === 0
-                            text: root.prompt
-                            font: inputField.font
-                            color: Qt.rgba(
-                                Appearance.m3colors.m3onSurfaceVariant.r,
-                                Appearance.m3colors.m3onSurfaceVariant.g,
-                                Appearance.m3colors.m3onSurfaceVariant.b,
-                                0.6
-                            )
+                    RowLayout {
+                        anchors {
+                            fill: parent
+                            leftMargin: 16
+                            rightMargin: 8
                         }
-                    }
-
-                    Rectangle {
-                        Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: 36
-                        implicitHeight: 36
-                        radius: height / 2
-                        color: eyeHover.hovered
-                            ? Qt.rgba(
-                                Appearance.m3colors.m3primary.r,
-                                Appearance.m3colors.m3primary.g,
-                                Appearance.m3colors.m3primary.b,
-                                0.1
-                            )
-                            : "transparent"
-
-                        Behavior on color {
-                            ColorAnimation { duration: 120 }
-                        }
+                        spacing: 10
 
                         MaterialSymbol {
-                            anchors.centerIn: parent
-                            text: root.passwordVisible ? "visibility_off" : "visibility"
-                            iconSize: 18
-                            color: Appearance.m3colors.m3onSurfaceVariant
+                            Layout.alignment: Qt.AlignVCenter
+                            text: "key"
+                            iconSize: 20
+                            color: root.hasError
+                                ? Appearance.m3colors.m3error
+                                : Appearance.m3colors.m3onSurfaceVariant
                         }
 
-                        HoverHandler {
-                            id: eyeHover
+                        TextInput {
+                            id: inputField
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            enabled: root.responseRequired
+                            clip: true
+                            focus: true
+                            font.family: Appearance.font.family.main
+                            font.pixelSize: 16
+                            color: Appearance.m3colors.m3onSurface
+                            selectionColor: Appearance.m3colors.m3primary
+                            selectedTextColor: Appearance.m3colors.m3onPrimary
+                            echoMode: root.passwordVisible ? TextInput.Normal : TextInput.Password
+                            passwordCharacter: "•"
+                            passwordMaskDelay: 400
+                            onAccepted: root.submit()
+
+                            Accessible.role: Accessible.EditableText
+                            Accessible.name: root.prompt
+
+                            StyledText {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: inputField.text.length === 0
+                                text: `Enter ${root.prompt.toLowerCase()}`
+                                font: inputField.font
+                                color: Appearance.withAlpha(Appearance.m3colors.m3onSurfaceVariant, 0.6)
+                            }
                         }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
+                        M3IconButton {
+                            Layout.alignment: Qt.AlignVCenter
+                            implicitWidth: 40
+                            implicitHeight: 40
+                            icon: root.passwordVisible ? "visibility_off" : "visibility"
+                            label: root.passwordVisible ? "Hide password" : "Show password"
                             onClicked: {
                                 root.passwordVisible = !root.passwordVisible;
                                 inputField.forceActiveFocus();
@@ -344,25 +321,25 @@ PanelWindow {
                         }
                     }
                 }
-            }
 
-            RowLayout {
-                Layout.fillWidth: true
-                visible: root.localError.length > 0 || root.polkitError.length > 0
-                spacing: 6
-
-                MaterialSymbol {
-                    text: "error"
-                    iconSize: 16
-                    color: Appearance.m3colors.m3error
-                }
-
-                StyledText {
+                RowLayout {
                     Layout.fillWidth: true
-                    text: root.polkitError.length > 0 ? root.polkitError : root.localError
-                    font.pixelSize: 12
-                    wrapMode: Text.Wrap
-                    color: Appearance.m3colors.m3error
+                    visible: root.hasError
+                    spacing: 6
+
+                    MaterialSymbol {
+                        text: "error"
+                        iconSize: 16
+                        color: Appearance.m3colors.m3error
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: root.errorText
+                        font.pixelSize: 12
+                        wrapMode: Text.Wrap
+                        color: Appearance.m3colors.m3error
+                    }
                 }
             }
 
@@ -372,15 +349,22 @@ PanelWindow {
 
                 Item { Layout.fillWidth: true }
 
-                DialogButton {
+                M3Button {
                     label: "Cancel"
+                    variant: "text"
+                    buttonHeight: 48
+                    iconSize: 18
+                    labelSize: 14
                     onClicked: root.requestClose()
                 }
 
-                DialogButton {
+                M3Button {
                     label: "Authenticate"
                     icon: "lock_open"
-                    filled: true
+                    variant: "filled"
+                    buttonHeight: 48
+                    iconSize: 18
+                    labelSize: 14
                     enabled: root.responseRequired
                     onClicked: root.submit()
                 }
@@ -388,76 +372,5 @@ PanelWindow {
         }
     }
 
-    component DialogButton: Rectangle {
-        id: button
-        property string label
-        property string icon
-        property bool filled: false
-        enabled: true
-        signal clicked()
 
-        implicitWidth: buttonRow.implicitWidth + 40
-        implicitHeight: 44
-        radius: height / 2
-        opacity: enabled ? 1 : 0.45
-        color: filled
-            ? Appearance.m3colors.m3primary
-            : buttonHover.hovered
-                ? Appearance.m3colors.m3surfaceContainerHigh
-                : "transparent"
-        border.width: filled ? 0 : 1
-        border.color: Qt.rgba(
-            Appearance.colors.colOutlineVariant.r,
-            Appearance.colors.colOutlineVariant.g,
-            Appearance.colors.colOutlineVariant.b,
-            0.55
-        )
-        scale: buttonMouse.pressed ? 0.96 : 1
-
-        Behavior on color {
-            ColorAnimation { duration: 120 }
-        }
-        Behavior on scale {
-            NumberAnimation { duration: 100 }
-        }
-
-        Row {
-            id: buttonRow
-            anchors.centerIn: parent
-            spacing: 7
-
-            MaterialSymbol {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: button.icon && button.icon.length > 0
-                text: button.icon
-                iconSize: 17
-                color: button.filled
-                    ? Appearance.m3colors.m3onPrimary
-                    : Appearance.m3colors.m3onSurface
-            }
-
-            StyledText {
-                anchors.verticalCenter: parent.verticalCenter
-                text: button.label
-                font.pixelSize: 13
-                font.weight: 600
-                color: button.filled
-                    ? Appearance.m3colors.m3onPrimary
-                    : Appearance.m3colors.m3onSurface
-            }
-        }
-
-        HoverHandler {
-            id: buttonHover
-        }
-
-        MouseArea {
-            id: buttonMouse
-            anchors.fill: parent
-            cursorShape: button.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: {
-                if (button.enabled) button.clicked();
-            }
-        }
-    }
 }
