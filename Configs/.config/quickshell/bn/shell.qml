@@ -11,6 +11,7 @@ import "services"
 
 import QtQuick
 import Quickshell
+import qs.modules.bn.notifications
 import qs.modules.bn.onScreenDisplay
 import qs.modules.bn.polkit
 import qs.modules.bn.screenCorners
@@ -20,6 +21,7 @@ ShellRoot {
     id: root
 
     OnScreenDisplay {}
+    NotificationHistory {}
     ScreenCorners {}
     Polkit {}
     Screenshot {}
