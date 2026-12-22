@@ -25,7 +25,6 @@ hl.on("hyprland.start", function ()
   hl.exec_cmd("sleep 5 && ~/.local/bin/system/weather/script.sh")
   hl.exec_cmd("~/.local/bin/system/network/wifi.sh")
   hl.exec_cmd("~/.local/bin/system/service-failed.sh")
-  hl.exec_cmd("~/.local/bin/system/bluetooth/bluetooth.sh")
 
 
   hl.exec_cmd("~/BlackNode/Configs/.config/quickshell/bn/scripts/privacy/cam.sh")

@@ -16,6 +16,7 @@ Item {
     property bool scaleIcon: false
     property bool showProgress: true
     property bool fitContent: false
+    property real nameMaxWidth: 0
     property alias from: valueProgressBar.from
     property alias to: valueProgressBar.to
 
@@ -64,7 +65,7 @@ Item {
                         ctx.fillStyle = Appearance.m3colors.m3primary;
                         const cx = width / 2;
                         const cy = height / 2;
-                        const petals = 8;
+                        const petals = 7; // ShapeCookies7
                         const centerRadius = 8.5;
                         const petalDistance = 11.5;
                         const petalRadius = 7;
@@ -126,6 +127,8 @@ Item {
                         color: Appearance.colors.colOnLayer0
                         font.pixelSize: Appearance.font.pixelSize.small
                         Layout.fillWidth: true
+                        Layout.maximumWidth: root.nameMaxWidth > 0 ? root.nameMaxWidth : Number.POSITIVE_INFINITY
+                        elide: root.nameMaxWidth > 0 ? Text.ElideRight : Text.ElideNone
                         text: root.name
                     }
 

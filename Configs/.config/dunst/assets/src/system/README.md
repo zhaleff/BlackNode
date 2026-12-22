@@ -9,7 +9,6 @@ without a copy.
 ```
 icons/
 ├── appearance/     visual style (wallpaper)
-├── bluetooth/      adapter and connection state
 ├── device/         connected hardware (usb)
 ├── network/        connectivity (wifi)
 ├── pomodoro/       timer
@@ -21,8 +20,8 @@ icons/
 
 1. One icon belongs to one domain. If an icon fits two, put it in the domain of
    the concept, not the script that calls it.
-2. The filename names the state, not the action: `wifi-disconnected`,
-   `bluetooth-off`. Drop the domain prefix because the path already carries it.
+2. The filename names the state, not the action: `wifi-disconnected`.
+   Drop the domain prefix because the path already carries it.
 3. Add subdirectories only when a domain grows. `network/vpn/…` earns its place
    when several VPN icons exist, not for one file.
 4. No redundant prefixes. `network/wifi-strong.svg` could become
@@ -34,7 +33,7 @@ Domains are grouped by how often they change, not by importance.
 
 | Level | Domains | Change rate |
 | --- | --- | --- |
-| Medium | `network`, `bluetooth` | On connect or disconnect |
+| Medium | `network` | On connect or disconnect |
 | Low | `system`, `appearance`, `device`, `recording`, `pomodoro` | One-off events |
 
 ## Notification text

@@ -51,6 +51,10 @@ Scope {
             id: "privacy",
             sourceUrl: "indicators/PrivacyIndicator.qml"
         },
+        {
+            id: "bluetooth",
+            sourceUrl: "indicators/BluetoothIndicator.qml"
+        },
     ]
 
     function triggerOsd(duration) {
@@ -74,6 +78,11 @@ Scope {
     function triggerLayout() {
         root.currentIndicator = "layout";
         root.triggerOsd();
+    }
+
+    function triggerBluetoothOsd() {
+        root.currentIndicator = "bluetooth";
+        root.triggerOsd(3000);
     }
 
     Timer {
@@ -126,6 +135,13 @@ Scope {
                 return;
             root.currentIndicator = "volume";
             root.triggerOsd();
+        }
+    }
+
+    Connections {
+        target: Bluetooth
+        function onNotified() {
+            root.triggerBluetoothOsd();
         }
     }
 
