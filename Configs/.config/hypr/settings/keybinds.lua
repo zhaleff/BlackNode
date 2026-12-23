@@ -37,6 +37,8 @@ local launchers = {
   { "G", qs .. " ipc call recorder toggle" },
   { "W", qs .. " ipc call wallpaper toggle" },
   { "V", qs .. " ipc call clipboard toggle" },
+  { "SHIFT + P", qs .. " ipc call pomodoro toggle" },
+  { "C", qs .. " ipc call calendar toggle" },
   { "SHIFT + N", "playerctl next" },
   { "SHIFT + B", "playerctl previous" },
   { "M", qs .. " ipc call music toggle" },
