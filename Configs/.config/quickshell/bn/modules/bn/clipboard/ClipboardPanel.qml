@@ -16,12 +16,17 @@ PanelWindow {
     property string query: ""
     property string toast: ""
     property var detailEntry: null
+    readonly property bool detailIsPin: root.detailEntry !== null
+        && root.detailEntry.path !== undefined
     readonly property bool detailReady: root.detailEntry !== null
-        && Cliphist.decodedId === Cliphist.entryId(root.detailEntry)
+        && (root.detailIsPin
+            ? Cliphist.decodedPath === root.detailEntry.path
+            : Cliphist.decodedId === Cliphist.entryId(root.detailEntry))
 
     onDetailEntryChanged: {
         if (root.detailEntry !== null) {
-            Cliphist.decodeText(root.detailEntry);
+            if (root.detailIsPin) Cliphist.decodePin(root.detailEntry);
+            else Cliphist.decodeText(root.detailEntry);
             detailLayer.active = true;
             detailIntro.start();
             detailLayer.forceActiveFocus();
@@ -32,6 +37,7 @@ PanelWindow {
     }
     property bool closing: false
     property bool ready: false
+    property bool refreshing: false
 
     readonly property bool pinMode: root.filterIndex === 3
     readonly property var filterItems: [
@@ -68,6 +74,13 @@ PanelWindow {
     function flash(message) {
         root.toast = message;
         toastTimer.restart();
+    }
+
+    function triggerRefresh() {
+        if (root.refreshing) return;
+        root.refreshing = true;
+        refreshTimer.restart();
+        Cliphist.refresh();
     }
 
     function scrollActive(direction) {
@@ -135,6 +148,12 @@ PanelWindow {
         onTriggered: root.toast = ""
     }
 
+    Timer {
+        id: refreshTimer
+        interval: 1200
+        onTriggered: root.refreshing = false
+    }
+
     PanelSurface {
         anchors.fill: parent
         opened: root.ready && !root.closing
@@ -186,12 +205,10 @@ PanelWindow {
 
                 Item { Layout.fillWidth: true }
 
-                M3IconButton {
-                    implicitWidth: 40
-                    implicitHeight: 40
-                    icon: "refresh"
+                M3RefreshButton {
                     label: "Refresh clipboard"
-                    onClicked: Cliphist.refresh()
+                    refreshing: root.refreshing
+                    onClicked: root.triggerRefresh()
                 }
 
                 M3IconButton {
@@ -286,6 +303,7 @@ PanelWindow {
                                 Cliphist.unpin(pinCardItem.pin);
                                 root.flash("Unpinned");
                             }
+                            onViewRequested: root.detailEntry = pinCardItem.pin
                         }
                     }
                 }
@@ -439,7 +457,7 @@ PanelWindow {
                             spacing: 1
 
                             StyledText {
-                                text: "Text"
+                                text: root.detailIsPin ? "Pinned text" : "Text"
                                 font.pixelSize: 16
                                 font.weight: 600
                                 color: Appearance.m3colors.m3onSurface
@@ -529,8 +547,10 @@ PanelWindow {
                             buttonHeight: 40
                             onClicked: {
                                 const entry = root.detailEntry;
+                                const isPin = root.detailIsPin;
                                 root.detailEntry = null;
-                                Cliphist.copy(entry);
+                                if (isPin) Cliphist.copyPin(entry);
+                                else Cliphist.copy(entry);
                                 root.requestClose();
                             }
                         }

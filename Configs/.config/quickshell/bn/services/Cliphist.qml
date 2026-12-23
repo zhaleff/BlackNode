@@ -20,6 +20,7 @@ Singleton {
     property var pins: []
     property string decodedText: ""
     property int decodedId: -1
+    property string decodedPath: ""
     property int _pendingId: -1
 
     readonly property string pinsCommand: {
@@ -72,8 +73,19 @@ Singleton {
     function decodeText(entry) {
         root._pendingId = root.entryId(entry);
         root.decodedId = -1;
+        root.decodedPath = "";
         root.decodedText = "";
         decodeProc.command = ["bash", "-c", `cliphist decode ${root._pendingId}`];
+        decodeProc.running = true;
+    }
+
+    // Pins are plain files, not cliphist ids, so they need their own read.
+    function decodePin(pin) {
+        root._pendingId = -1;
+        root.decodedId = -1;
+        root.decodedPath = pin.path;
+        root.decodedText = "";
+        decodeProc.command = ["bash", "-c", `head -c 200000 ${root.shellQuote(pin.path)}`];
         decodeProc.running = true;
     }
 

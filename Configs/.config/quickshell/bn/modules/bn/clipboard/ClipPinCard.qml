@@ -15,6 +15,7 @@ M3Card {
     signal hovered(real sceneX, real sceneY)
     signal selectRequested()
     signal copyRequested()
+    signal viewRequested()
     signal unpinRequested()
 
     MouseArea {
@@ -115,6 +116,16 @@ M3Card {
                 icon: "keep_off"
                 label: "Unpin item"
                 onClicked: pinCard.unpinRequested()
+            }
+
+            M3IconButton {
+                visible: !pinCard.isImage
+                implicitWidth: 36
+                implicitHeight: 36
+                iconSize: 18
+                icon: "open_in_full"
+                label: "View full text"
+                onClicked: pinCard.viewRequested()
             }
 
             Item { Layout.fillWidth: true }
