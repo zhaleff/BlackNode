@@ -1,4 +1,5 @@
 import qs.modules.common
+import qs.modules.bn.common
 import qs.modules.common.widgets
 import qs.services
 import QtQuick
@@ -33,12 +34,32 @@ PanelWindow {
         item: pill
     }
 
-    Shortcut {
-        sequence: "Escape"
-        onActivated: {
-            if (!root.recording) root.dismiss();
+    PanelNavigation {
+        id: navigation
+        keyActions: ({
+            [Qt.Key_Space]: () => RecorderService.isRecording
+                ? RecorderService.stopRecording()
+                : RecorderService.startRecording(),
+            [Qt.Key_A]: () => RecorderService.mode = "area",
+            [Qt.Key_S]: () => RecorderService.mode = "screen",
+            [Qt.Key_M]: () => RecorderService.recordMic = !RecorderService.recordMic,
+            [Qt.Key_V]: () => RecorderService.recordAudio = !RecorderService.recordAudio
+        })
+        onCloseRequested: {
+            if (!RecorderService.isRecording) root.dismiss();
         }
     }
+
+    Item {
+        id: keyCatcher
+        anchors.fill: parent
+        focus: true
+        Keys.onPressed: event => {
+            if (navigation.handleKey(event)) event.accepted = true;
+        }
+    }
+
+    Component.onCompleted: keyCatcher.forceActiveFocus()
 
     Rectangle {
         id: pill
