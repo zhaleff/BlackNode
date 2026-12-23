@@ -18,6 +18,9 @@ Singleton {
 
     property var entries: []
     property var pins: []
+    property string decodedText: ""
+    property int decodedId: -1
+    property int _pendingId: -1
 
     readonly property string pinsCommand: {
         const dir = root.shellQuote(root.pinsDir);
@@ -66,6 +69,14 @@ Singleton {
         if (!pinsProc.running) pinsProc.running = true;
     }
 
+    function decodeText(entry) {
+        root._pendingId = root.entryId(entry);
+        root.decodedId = -1;
+        root.decodedText = "";
+        decodeProc.command = ["bash", "-c", `cliphist decode ${root._pendingId}`];
+        decodeProc.running = true;
+    }
+
     function copy(entry) {
         Quickshell.execDetached(["bash", "-c", `cliphist decode ${root.entryId(entry)} | wl-copy`]);
     }
@@ -74,10 +85,25 @@ Singleton {
         Quickshell.execDetached(["bash", "-c", `wl-copy < ${root.shellQuote(pin.path)}`]);
     }
 
+    function isPinned(entry) {
+        const prefix = `pin_${root.entryId(entry)}_`;
+        for (const pin of root.pins) {
+            if (pin.path.split("/").pop().startsWith(prefix)) return true;
+        }
+        return false;
+    }
+
     function pin(entry) {
+        const id = root.entryId(entry);
+        if (root.isPinned(entry)) {
+            unpinProc.command = ["bash", "-c",
+                `rm -f ${root.shellQuote(root.pinsDir)}/pin_${id}_*`];
+            unpinProc.running = true;
+            return;
+        }
         pinProc.command = ["bash", "-c",
             `mkdir -p ${root.shellQuote(root.pinsDir)}`
-            + ` && cliphist decode ${root.entryId(entry)} > ${root.shellQuote(root.pinsDir + "/pin_")}$(date +%s%N)`];
+            + ` && cliphist decode ${id} > ${root.shellQuote(root.pinsDir + `/pin_${id}_`)}$(date +%s%N)`];
         pinProc.running = true;
     }
 
@@ -95,6 +121,17 @@ Singleton {
 
     function wipe() {
         wipeProc.running = true;
+    }
+
+    Process {
+        id: decodeProc
+        stdout: StdioCollector {
+            id: decodeOutput
+        }
+        onExited: {
+            root.decodedText = decodeOutput.text;
+            root.decodedId = root._pendingId;
+        }
     }
 
     Process {

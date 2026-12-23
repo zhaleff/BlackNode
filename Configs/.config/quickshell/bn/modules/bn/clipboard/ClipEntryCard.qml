@@ -9,6 +9,7 @@ M3Card {
     id: card
 
     required property string entry
+    property bool pinned: false
 
     readonly property bool isImage: Cliphist.entryIsImage(card.entry)
     readonly property var dimensions: Cliphist.entryDimensions(card.entry)
@@ -17,6 +18,7 @@ M3Card {
     signal selectRequested()
     signal copyRequested()
     signal pinRequested()
+    signal viewRequested()
     signal deleteRequested()
 
     MouseArea {
@@ -25,7 +27,10 @@ M3Card {
         z: -1
         hoverEnabled: true
         onPositionChanged: card.hovered()
-        onClicked: card.selectRequested()
+        onClicked: {
+            card.selectRequested();
+            card.copyRequested();
+        }
     }
 
     ColumnLayout {
@@ -105,10 +110,20 @@ M3Card {
                 implicitWidth: 36
                 implicitHeight: 36
                 iconSize: 18
-                variant: "tonal"
-                icon: "push_pin"
-                label: "Pin item"
+                variant: card.pinned ? "tonal" : "standard"
+                icon: card.pinned ? "keep" : "push_pin"
+                label: card.pinned ? "Unpin item" : "Pin item"
                 onClicked: card.pinRequested()
+            }
+
+            M3IconButton {
+                visible: !card.isImage
+                implicitWidth: 36
+                implicitHeight: 36
+                iconSize: 18
+                icon: "open_in_full"
+                label: "View full text"
+                onClicked: card.viewRequested()
             }
 
             Item { Layout.fillWidth: true }

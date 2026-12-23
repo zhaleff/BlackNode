@@ -15,6 +15,21 @@ PanelWindow {
     property int filterIndex: 0
     property string query: ""
     property string toast: ""
+    property var detailEntry: null
+    readonly property bool detailReady: root.detailEntry !== null
+        && Cliphist.decodedId === Cliphist.entryId(root.detailEntry)
+
+    onDetailEntryChanged: {
+        if (root.detailEntry !== null) {
+            Cliphist.decodeText(root.detailEntry);
+            detailLayer.active = true;
+            detailIntro.start();
+            detailLayer.forceActiveFocus();
+        } else {
+            if (detailLayer.active) detailExit.start();
+            searchField.forceFocus();
+        }
+    }
     property bool closing: false
     property bool ready: false
 
@@ -42,6 +57,10 @@ PanelWindow {
     readonly property int visibleCount: root.pinMode ? root.filteredPins.length : root.filteredEntries.length
 
     function requestClose() {
+        if (root.detailEntry !== null) {
+            root.detailEntry = null;
+            return;
+        }
         if (root.closing) return;
         root.closing = true;
     }
@@ -218,10 +237,13 @@ PanelWindow {
                                 Cliphist.copy(entryCard.entry);
                                 root.requestClose();
                             }
+                            pinned: Cliphist.isPinned(entryCard.entry)
                             onPinRequested: {
+                                const wasPinned = Cliphist.isPinned(entryCard.entry);
                                 Cliphist.pin(entryCard.entry);
-                                root.flash("Pinned");
+                                root.flash(wasPinned ? "Unpinned" : "Pinned");
                             }
+                            onViewRequested: root.detailEntry = entryCard.entry
                             onDeleteRequested: {
                                 Cliphist.deleteEntry(entryCard.entry);
                                 root.flash("Deleted");
@@ -327,6 +349,238 @@ PanelWindow {
                 font.pixelSize: 12
                 font.weight: 600
                 color: Appearance.m3colors.m3inverseOnSurface
+            }
+        }
+
+        Item {
+            id: detailLayer
+            anchors.fill: parent
+            visible: detailLayer.active
+            z: 100
+            focus: true
+
+            property bool active: false
+
+            Rectangle {
+                anchors.fill: parent
+                color: Appearance.withAlpha(Appearance.m3colors.m3scrim, 0.45)
+                opacity: detailLayer.active ? 1 : 0
+
+                Behavior on opacity {
+                    NumberAnimation { duration: 160 }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.detailEntry = null
+                    onWheel: wheel => wheel.accepted = true
+                }
+            }
+
+            M3Card {
+                id: detailCard
+                anchors.centerIn: parent
+                width: Math.min(560, parent.width - 64)
+                height: Math.min(parent.height - 120, detailColumn.implicitHeight + 44)
+                radius: root.detailEntry !== null ? 28 : 20
+                opacity: 0
+                scale: 0.94
+
+                Behavior on radius {
+                    NumberAnimation {
+                        duration: 240
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.microBounce
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
+                    onClicked: {}
+                    onWheel: wheel => wheel.accepted = true
+                }
+
+                ColumnLayout {
+                    id: detailColumn
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        margins: 20
+                    }
+                    spacing: 12
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.rightMargin: 36
+                        spacing: 10
+
+                        M3CookieBadge {
+                            size: 40
+                            points: 4
+                            icon: "subject"
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            StyledText {
+                                text: "Text"
+                                font.pixelSize: 16
+                                font.weight: 600
+                                color: Appearance.m3colors.m3onSurface
+                            }
+
+                            StyledText {
+                                text: root.detailReady
+                                    ? `${Cliphist.decodedText.length} characters`
+                                    : "Loading…"
+                                font.pixelSize: 10
+                                color: Appearance.m3colors.m3onSurfaceVariant
+                                opacity: 0.7
+                            }
+                        }
+
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.min(340, Math.max(96, detailText.implicitHeight + 24))
+                        radius: 16
+                        color: Appearance.withAlpha(Appearance.m3colors.m3surfaceContainerHighest, 0.55)
+                        clip: true
+
+                        Flickable {
+                            id: detailFlick
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            clip: true
+                            contentWidth: width
+                            contentHeight: detailText.implicitHeight
+                            boundsBehavior: Flickable.StopAtBounds
+
+                            StyledText {
+                                id: detailText
+                                width: detailFlick.width - 8
+                                text: root.detailReady
+                                    ? Cliphist.decodedText
+                                    : root.detailEntry ? "Loading…" : ""
+                                textFormat: Text.PlainText
+                                wrapMode: Text.Wrap
+                                font.pixelSize: 13
+                                lineHeight: 1.4
+                                color: Appearance.m3colors.m3onSurface
+                            }
+                        }
+
+                        Rectangle {
+                            anchors {
+                                top: detailFlick.top
+                                bottom: detailFlick.bottom
+                                right: parent.right
+                                rightMargin: 4
+                            }
+                            width: 3
+                            color: "transparent"
+                            visible: detailFlick.contentHeight > detailFlick.height
+
+                            Rectangle {
+                                width: parent.width
+                                radius: width / 2
+                                height: Math.max(24, parent.height * detailFlick.height
+                                    / Math.max(1, detailFlick.contentHeight))
+                                y: (parent.height - height) * detailFlick.contentY
+                                    / Math.max(1, detailFlick.contentHeight - detailFlick.height)
+                                color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.9)
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.alignment: Qt.AlignRight
+                        Layout.bottomMargin: 8
+                        spacing: 12
+
+                        M3Button {
+                            label: "Close"
+                            variant: "text"
+                            buttonHeight: 40
+                            onClicked: root.detailEntry = null
+                        }
+
+                        M3Button {
+                            label: "Copy"
+                            icon: "content_copy"
+                            variant: "filled"
+                            buttonHeight: 40
+                            onClicked: {
+                                const entry = root.detailEntry;
+                                root.detailEntry = null;
+                                Cliphist.copy(entry);
+                                root.requestClose();
+                            }
+                        }
+                    }
+                }
+
+                M3IconButton {
+                    anchors {
+                        top: parent.top
+                        right: parent.right
+                        topMargin: 16
+                        rightMargin: 16
+                    }
+                    z: 2
+                    implicitWidth: 32
+                    implicitHeight: 32
+                    iconSize: 18
+                    icon: "close"
+                    label: "Close text"
+                    onClicked: root.detailEntry = null
+                }
+            }
+
+            ParallelAnimation {
+                id: detailIntro
+                NumberAnimation {
+                    target: detailCard
+                    property: "opacity"
+                    to: 1
+                    duration: 180
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.snappy
+                }
+                NumberAnimation {
+                    target: detailCard
+                    property: "scale"
+                    to: 1
+                    duration: 260
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.microBounce
+                }
+            }
+
+            ParallelAnimation {
+                id: detailExit
+                NumberAnimation {
+                    target: detailCard
+                    property: "opacity"
+                    to: 0
+                    duration: 140
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.snappy
+                }
+                NumberAnimation {
+                    target: detailCard
+                    property: "scale"
+                    to: 0.94
+                    duration: 160
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.snappy
+                }
+                onFinished: detailLayer.active = false
             }
         }
     }
