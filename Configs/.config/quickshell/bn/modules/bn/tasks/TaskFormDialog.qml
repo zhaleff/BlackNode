@@ -76,6 +76,16 @@ Item {
         titleField.forceFocus();
     }
 
+    function openAt(timestamp) {
+        root.openNew();
+        if (!timestamp) return;
+        const preset = root.presetFor(timestamp);
+        root.reminderMode = preset.mode;
+        root.customTime = preset.time;
+        root.customDate = preset.date;
+        customField.text = preset.time;
+    }
+
     function close() {
         if (!root.opened) return;
         root.opened = false;
