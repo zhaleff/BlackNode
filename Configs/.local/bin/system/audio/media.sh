@@ -50,13 +50,17 @@ notify_track() {
     title=$(truncate_text "$title" "$MAX_TITLE")
     artist=$(truncate_text "$artist" "$MAX_ARTIST")
 
-    local tmp cover=""
+    local tmp cover="" ext key
     tmp=$(mktemp "${COVER_BASE}.XXXXXX")
     if download_cover "$art_url" "$tmp"; then
-        local ext
         ext=$(file -b --mime-type "$tmp" | sed -e 's|image/||' -e 's|jpeg|jpg|')
-        cover="${COVER_BASE}.${ext}"
+        # One file per track: a shared path made every notification show the
+        # latest cover once the file was overwritten.
+        key=$(printf '%s|%s' "$title" "$artist" | md5sum | cut -c1-10)
+        cover="${COVER_BASE}-${key}.${ext}"
         mv -f "$tmp" "$cover"
+        # Keep the cache bounded; old notifications may still point at files.
+        ls -t "${COVER_BASE}"-* 2>/dev/null | tail -n +41 | xargs -r rm -f
     else
         rm -f "$tmp"
     fi
