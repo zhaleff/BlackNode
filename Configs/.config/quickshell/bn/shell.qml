@@ -24,6 +24,7 @@ import qs.modules.bn.screenCorners
 import qs.modules.bn.screenshot
 import qs.modules.bn.tasks
 import qs.modules.bn.wallpaper
+import qs.modules.bn.whatsnew
 import qs.modules.bn.workspaces
 
 ShellRoot {
@@ -42,6 +43,7 @@ ShellRoot {
     Screenshot {}
     Tasks {}
     Wallpaper {}
+    WhatsNew {}
     Workspaces {}
 
     Component.onCompleted: {
