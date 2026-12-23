@@ -3,7 +3,7 @@ import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Layouts
 
-// App group header plus its expandable notification cards.
+// App group header plus its tightly grouped notification rows.
 ColumnLayout {
     id: group
 
@@ -23,19 +23,20 @@ ColumnLayout {
 
     Item {
         Layout.fillWidth: true
-        implicitHeight: groupHeader.implicitHeight
+        implicitHeight: 34
 
         Rectangle {
             anchors.fill: parent
-            radius: 12
+            radius: 10
             color: group.selected
-                ? Appearance.withAlpha(Appearance.m3colors.m3primary, 0.08)
+                ? Appearance.m3colors.m3surfaceContainerHigh
                 : "transparent"
-            border.width: group.selected ? 1 : 0
-            border.color: Appearance.withAlpha(Appearance.m3colors.m3primary, 0.5)
 
             Behavior on color {
-                ColorAnimation { duration: 160 }
+                ColorAnimation {
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
             }
         }
 
@@ -52,24 +53,31 @@ ColumnLayout {
         RowLayout {
             id: groupHeader
             anchors.fill: parent
-            anchors.leftMargin: 4
-            anchors.rightMargin: 4
+            anchors.leftMargin: 10
+            anchors.rightMargin: 2
             spacing: 8
 
             StyledText {
                 Layout.fillWidth: true
                 text: group.groupData.name
                 font.pixelSize: 12
-                font.weight: 600
+                font.weight: 700
                 elide: Text.ElideRight
-                color: Appearance.m3colors.m3onSurfaceVariant
+                color: group.selected
+                    ? Appearance.m3colors.m3onSurface
+                    : Appearance.m3colors.m3onSurfaceVariant
+
+                Behavior on color {
+                    ColorAnimation { duration: 140 }
+                }
             }
 
             StyledText {
                 text: group.groupData.items.length
                 font.pixelSize: 11
-                opacity: 0.6
+                font.weight: 600
                 color: Appearance.m3colors.m3onSurfaceVariant
+                opacity: group.selected ? 0.85 : 0.6
             }
 
             M3IconButton {
@@ -78,31 +86,40 @@ ColumnLayout {
                 iconSize: 18
                 icon: "close"
                 label: "Dismiss group"
+                opacity: 0.7
                 onClicked: group.dismissRequested(group.groupData.name)
             }
         }
     }
 
-    Repeater {
-        model: group.groupData.items
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 2
 
-        delegate: Item {
-            id: notificationWrapper
-            required property var modelData
+        Repeater {
+            model: group.groupData.items
 
-            Layout.fillWidth: true
-            implicitHeight: notificationCard.implicitHeight
+            delegate: Item {
+                id: notificationWrapper
+                required property var modelData
+                required property int index
 
-            NotificationCard {
-                id: notificationCard
-                width: parent.width
-                notification: notificationWrapper.modelData
-                expanded: group.expandedId === notificationWrapper.modelData.id
-                timeLabel: group.ageFormatter
-                    ? group.ageFormatter(notificationWrapper.modelData.timestamp)
-                    : ""
-                onExpandRequested: group.expandRequested(notificationWrapper.modelData.id)
-                onRemoveRequested: group.removeRequested(notificationWrapper.modelData.id)
+                Layout.fillWidth: true
+                implicitHeight: notificationCard.implicitHeight
+
+                NotificationCard {
+                    id: notificationCard
+                    width: parent.width
+                    notification: notificationWrapper.modelData
+                    index: notificationWrapper.index
+                    count: group.groupData.items.length
+                    expanded: group.expandedId === notificationWrapper.modelData.id
+                    timeLabel: group.ageFormatter
+                        ? group.ageFormatter(notificationWrapper.modelData.timestamp)
+                        : ""
+                    onExpandRequested: group.expandRequested(notificationWrapper.modelData.id)
+                    onRemoveRequested: group.removeRequested(notificationWrapper.modelData.id)
+                }
             }
         }
     }

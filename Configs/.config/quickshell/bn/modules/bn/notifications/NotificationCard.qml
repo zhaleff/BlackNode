@@ -1,22 +1,31 @@
 import qs.modules.common
 import qs.modules.common.widgets
+import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Layouts
 
-// One notification card: icon, time, summary, expandable body and dismiss.
-M3Card {
+// One notification row: app icon or cover image, time, summary, expandable
+// body and dismiss. Rows group into a connected M3E list.
+ExpressiveListItem {
     id: card
 
     required property var notification
 
     property bool expanded: false
     property string timeLabel: ""
+    padding: 14
 
     readonly property bool critical: (card.notification.urgency ?? "").toUpperCase() === "CRITICAL"
     readonly property string summaryText: card.notification.summary ?? ""
     readonly property string bodyText: card.notification.body ?? ""
     readonly property string iconPath: card.notification.icon ?? ""
     readonly property bool expandable: card.bodyText.length > 0 && card.bodyText !== card.summaryText
+    readonly property bool hasImagePath: card.iconPath.startsWith("/") || card.iconPath.startsWith("file://")
+    readonly property string iconSource: card.iconPath.length === 0
+        ? ""
+        : card.iconPath.startsWith("file://")
+            ? card.iconPath
+            : "file://" + card.iconPath
     // Icon rides the app-name line on tall cards, stays centered on compact ones.
     readonly property bool multiline: card.expanded || summaryLabel.lineCount + bodyLabel.lineCount > 2
 
@@ -28,6 +37,10 @@ M3Card {
     transform: Translate { y: card.entrance }
 
     Component.onCompleted: appear.start()
+
+    onClicked: {
+        if (card.expandable) card.expandRequested();
+    }
 
     ParallelAnimation {
         id: appear
@@ -57,16 +70,6 @@ M3Card {
         }
     }
 
-    MouseArea {
-        parent: card
-        anchors.fill: parent
-        z: -1
-        cursorShape: card.expandable ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: {
-            if (card.expandable) card.expandRequested();
-        }
-    }
-
     RowLayout {
         id: cardRow
         anchors {
@@ -77,13 +80,15 @@ M3Card {
         spacing: 12
 
         Item {
+            id: leading
             Layout.alignment: card.multiline ? Qt.AlignTop : Qt.AlignVCenter
-            implicitWidth: 52
-            implicitHeight: 52
+            implicitWidth: 60
+            implicitHeight: 60
 
+            // M3E Cookie7Sided badge: app symbol, or cover art clipped to it.
             CookieShape {
                 anchors.fill: parent
-                points: 9 // M3E Cookie9Sided
+                points: 7 // M3E Cookie7Sided
                 alignToCorners: true
                 color: card.critical
                     ? Appearance.m3colors.m3errorContainer
@@ -92,25 +97,35 @@ M3Card {
 
             Image {
                 id: iconImage
-                anchors.centerIn: parent
-                width: 26
-                height: 26
-                source: card.iconPath.length > 0 ? "file://" + card.iconPath : ""
-                sourceSize.width: 52
-                sourceSize.height: 52
-                fillMode: Image.PreserveAspectFit
-                visible: status === Image.Ready
+                anchors.fill: parent
+                source: card.iconSource
+                sourceSize.width: 120
+                sourceSize.height: 120
+                fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                visible: card.hasImagePath && status === Image.Ready
+                layer.enabled: visible
+                layer.effect: OpacityMask {
+                    maskSource: CookieShape {
+                        width: iconImage.width
+                        height: iconImage.height
+                        points: 7 // M3E Cookie7Sided
+                        alignToCorners: true
+                        color: "black"
+                    }
+                }
             }
 
             MaterialSymbol {
                 anchors.centerIn: parent
                 visible: !iconImage.visible
-                text: card.critical ? "error" : "notifications"
-                iconSize: 20
-                color: card.critical
-                    ? Appearance.m3colors.m3onErrorContainer
-                    : Appearance.m3colors.m3onPrimaryContainer
+                text: card.hasImagePath ? "image" : card.critical ? "error" : "notifications"
+                iconSize: card.hasImagePath ? 24 : 22
+                color: card.hasImagePath
+                    ? Appearance.m3colors.m3onSurfaceVariant
+                    : card.critical
+                        ? Appearance.m3colors.m3onErrorContainer
+                        : Appearance.m3colors.m3onPrimaryContainer
             }
         }
 
