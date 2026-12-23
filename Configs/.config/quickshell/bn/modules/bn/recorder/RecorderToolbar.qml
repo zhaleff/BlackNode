@@ -7,8 +7,9 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
-// Floating recorder pill. Pre-recording it shows mode, audio toggles and
-// Record; while recording it contracts to a timer + Stop.
+// Floating recorder bar. Before recording it shows cookie toggles for mode
+// and audio plus an expressive Record button; while recording it contracts to
+// a live badge, waveform, timer and a cookie Stop.
 PanelWindow {
     id: root
 
@@ -28,7 +29,7 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: 112
+    implicitHeight: 132
 
     mask: Region {
         item: pill
@@ -59,20 +60,55 @@ PanelWindow {
         }
     }
 
-    Component.onCompleted: keyCatcher.forceActiveFocus()
+    Component.onCompleted: {
+        // Area selection is not reliable in this session, so only offer screen.
+        RecorderService.mode = "screen";
+        keyCatcher.forceActiveFocus();
+        intro.start();
+    }
+
+    ParallelAnimation {
+        id: intro
+        NumberAnimation {
+            target: pill
+            property: "opacity"
+            to: 1
+            duration: 240
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: pill
+            property: "scale"
+            to: 1
+            duration: 340
+            easing.type: Easing.OutBack
+        }
+    }
+
+    NumberAnimation {
+        id: timerPop
+        target: timerText
+        property: "scale"
+        to: 1
+        duration: 220
+        easing.type: Easing.OutCubic
+    }
 
     Rectangle {
         id: pill
-        y: 48
+        y: 68
         x: root.recording ? parent.width - width - 24 : (parent.width - width) / 2
         width: root.recording
-            ? miniRow.implicitWidth + 28
-            : fullRow.implicitWidth + 28
-        height: root.recording ? 48 : 56
+            ? miniRow.implicitWidth + 24
+            : fullRow.implicitWidth + 24
+        height: root.recording ? 52 : 60
         radius: height / 2
-        color: Appearance.m3colors.m3surface
-        border.width: 1
-        border.color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.4)
+        color: Appearance.withAlpha(Appearance.m3colors.m3surfaceContainerHigh,
+            root.recording ? 0.97 : 0.95)
+        border.width: root.recording ? 0 : 1
+        border.color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.55)
+        opacity: 0
+        scale: 0.96
 
         Behavior on x {
             NumberAnimation {
@@ -95,6 +131,9 @@ PanelWindow {
                 easing.bezierCurve: Appearance.animationCurves.snappy
             }
         }
+        Behavior on border.color {
+            ColorAnimation { duration: 240 }
+        }
 
         RowLayout {
             id: fullRow
@@ -107,68 +146,135 @@ PanelWindow {
                 NumberAnimation { duration: 160 }
             }
 
-            M3IconButton {
+            RecorderCookieButton {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 38
-                implicitHeight: 38
-                iconSize: 18
-                icon: "crop_free"
-                variant: RecorderService.mode === "area" ? "tonal" : "surface"
-                label: "Record an area"
-                onClicked: RecorderService.mode = "area"
-            }
-
-            M3IconButton {
-                Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 38
-                implicitHeight: 38
-                iconSize: 18
                 icon: "monitor"
-                variant: RecorderService.mode === "screen" ? "tonal" : "surface"
                 label: "Record the screen"
+                points: 6
+                active: true
                 onClicked: RecorderService.mode = "screen"
             }
 
             Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 implicitWidth: 1
-                implicitHeight: 24
+                implicitHeight: 22
                 color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.6)
             }
 
-            M3IconButton {
+            RecorderCookieButton {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 38
-                implicitHeight: 38
-                iconSize: 18
                 icon: "volume_up"
-                variant: RecorderService.recordAudio ? "tonal" : "surface"
                 label: RecorderService.recordAudio ? "Disable system audio" : "Record system audio"
+                points: 5
+                active: RecorderService.recordAudio
+                activeContainer: Appearance.m3colors.m3secondary
+                activeForeground: Appearance.m3colors.m3onSecondary
                 onClicked: RecorderService.recordAudio = !RecorderService.recordAudio
             }
 
-            M3IconButton {
+            RecorderCookieButton {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: 38
-                implicitHeight: 38
-                iconSize: 18
                 icon: "mic"
-                variant: RecorderService.recordMic ? "tonal" : "surface"
                 label: RecorderService.recordMic ? "Disable microphone" : "Record microphone"
+                points: 5
+                active: RecorderService.recordMic
+                activeContainer: Appearance.m3colors.m3secondary
+                activeForeground: Appearance.m3colors.m3onSecondary
                 onClicked: RecorderService.recordMic = !RecorderService.recordMic
             }
 
-            M3Button {
+            Rectangle {
                 Layout.alignment: Qt.AlignVCenter
-                label: "Record"
-                icon: "radio_button_checked"
-                variant: "filled"
-                destructive: true
-                buttonHeight: 40
-                iconSize: 18
-                labelSize: 12
-                enabled: !RecorderService.selecting
-                onClicked: RecorderService.startRecording()
+                implicitWidth: 1
+                implicitHeight: 22
+                color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.6)
+            }
+
+            RecorderCookieButton {
+                Layout.alignment: Qt.AlignVCenter
+                icon: RecorderService.fps >= 60 ? "60fps_select" : "30fps_select"
+                label: RecorderService.fps >= 60 ? "60 FPS" : "30 FPS"
+                points: 4
+                active: RecorderService.fps >= 60
+                activeContainer: Appearance.m3colors.m3tertiaryContainer
+                activeForeground: Appearance.m3colors.m3onTertiaryContainer
+                onClicked: RecorderService.fps = RecorderService.fps >= 60 ? 30 : 60
+            }
+
+            RecorderCookieButton {
+                Layout.alignment: Qt.AlignVCenter
+                icon: RecorderService.showCursor ? "mouse" : "mouse"
+                label: RecorderService.showCursor ? "Hide cursor" : "Show cursor"
+                points: 4
+                active: RecorderService.showCursor
+                activeContainer: Appearance.m3colors.m3tertiaryContainer
+                activeForeground: Appearance.m3colors.m3onTertiaryContainer
+                onClicked: RecorderService.showCursor = !RecorderService.showCursor
+            }
+
+            Rectangle {
+                id: recordButton
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: recordRow.implicitWidth + 28
+                implicitHeight: 40
+                radius: 20
+                color: Appearance.m3colors.m3error
+                opacity: RecorderService.selecting ? 0.5 : 1
+                scale: recordPointer.pressed ? 0.95 : recordHover.hovered ? 1.04 : 1
+
+                Behavior on scale {
+                    SpringAnimation { spring: 4.2; damping: 0.55 }
+                }
+                Behavior on opacity {
+                    NumberAnimation { duration: 160 }
+                }
+
+                Row {
+                    id: recordRow
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    MaterialSymbol {
+                        id: recordDot
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "radio_button_checked"
+                        iconSize: 18
+                        color: Appearance.m3colors.m3onError
+
+                        SequentialAnimation on opacity {
+                            running: recordHover.hovered
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 0.4; duration: 600 }
+                            NumberAnimation { to: 1; duration: 600 }
+                            onRunningChanged: if (!running) recordDot.opacity = 1
+                        }
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Record"
+                        font.pixelSize: 12
+                        font.weight: 600
+                        color: Appearance.m3colors.m3onError
+                    }
+                }
+
+                HoverHandler {
+                    id: recordHover
+                    enabled: !RecorderService.selecting
+                }
+
+                MouseArea {
+                    id: recordPointer
+                    anchors.fill: parent
+                    enabled: !RecorderService.selecting
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: RecorderService.startRecording()
+                }
+
+                Accessible.role: Accessible.Button
+                Accessible.name: "Start recording"
             }
 
             M3IconButton {
@@ -185,7 +291,7 @@ PanelWindow {
         RowLayout {
             id: miniRow
             anchors.centerIn: parent
-            spacing: 8
+            spacing: 10
             opacity: root.recording ? 1 : 0
             visible: opacity > 0
 
@@ -193,37 +299,69 @@ PanelWindow {
                 NumberAnimation { duration: 160 }
             }
 
-            Rectangle {
+            Item {
                 Layout.alignment: Qt.AlignVCenter
-                width: 10
-                height: 10
-                radius: 5
-                color: Appearance.m3colors.m3error
+                implicitWidth: 20
+                implicitHeight: 20
 
-                SequentialAnimation on opacity {
-                    loops: Animation.Infinite
-                    running: root.recording
-                    NumberAnimation { to: 0.25; duration: 600 }
-                    NumberAnimation { to: 1; duration: 600 }
+                CookieShape {
+                    anchors.fill: parent
+                    points: 4
+                    color: Appearance.m3colors.m3error
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 7
+                    height: 7
+                    radius: 3.5
+                    color: Appearance.m3colors.m3onError
+
+                    SequentialAnimation on opacity {
+                        running: root.recording
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.25; duration: 600 }
+                        NumberAnimation { to: 1; duration: 600 }
+                    }
                 }
             }
 
             StyledText {
+                Layout.alignment: Qt.AlignVCenter
+                text: "REC"
+                font.pixelSize: 10
+                font.weight: 700
+                font.family: Appearance.font.family.numbers
+                color: Appearance.m3colors.m3error
+            }
+
+            RecorderWaveform {
+                Layout.alignment: Qt.AlignVCenter
+                running: root.recording
+            }
+
+            StyledText {
+                id: timerText
                 Layout.alignment: Qt.AlignVCenter
                 text: RecorderService.elapsedLabel
                 font.pixelSize: 14
                 font.weight: 600
                 font.family: Appearance.font.family.numbers
                 color: Appearance.m3colors.m3onSurface
+
+                onTextChanged: {
+                    timerText.scale = 1.08;
+                    timerPop.restart();
+                }
             }
 
             M3Button {
                 Layout.alignment: Qt.AlignVCenter
                 label: "Stop"
                 icon: "stop"
-                variant: "tonal"
+                variant: "filled"
                 destructive: true
-                buttonHeight: 36
+                buttonHeight: 34
                 iconSize: 16
                 labelSize: 12
                 onClicked: RecorderService.stopRecording()

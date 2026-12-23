@@ -18,9 +18,11 @@ Singleton {
     readonly property string elapsedLabel: `${root.pad(Math.floor(root.elapsedSeconds / 60))}:${root.pad(root.elapsedSeconds % 60)}`
 
     property string state: "idle"
-    property string mode: "area"
+    property string mode: "screen"
     property bool recordAudio: true
     property bool recordMic: false
+    property int fps: 60
+    property bool showCursor: true
     property bool selecting: false
     property int elapsedSeconds: 0
     property string lastRecording: ""
@@ -56,7 +58,8 @@ Singleton {
         const stamp = Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH.mm.ss");
         root.lastRecording = `${root.saveDir}/recording-${stamp}.mp4`;
 
-        const args = ["gpu-screen-recorder", "-f", "60", "-ac", "aac", "-o", root.lastRecording];
+        const args = ["gpu-screen-recorder", "-f", String(root.fps), "-ac", "aac", "-o", root.lastRecording];
+        args.push("-cursor", root.showCursor ? "yes" : "no");
         if (geometry.length > 0) {
             const match = geometry.match(/^(\d+),(\d+) (\d+)x(\d+)$/);
             if (!match) {
