@@ -239,14 +239,14 @@ PanelWindow {
                             MaterialSymbol {
                                 Layout.alignment: Qt.AlignVCenter
                                 text: "lyrics"
-                                iconSize: 15
+                                iconSize: 18
                                 color: Appearance.m3colors.m3primary
                             }
 
                             StyledText {
                                 Layout.alignment: Qt.AlignVCenter
                                 text: "Lyrics"
-                                font.pixelSize: 11
+                                font.pixelSize: 14
                                 font.weight: 600
                                 color: Appearance.m3colors.m3onSurfaceVariant
                             }

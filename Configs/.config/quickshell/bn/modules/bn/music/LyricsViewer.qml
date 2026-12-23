@@ -26,6 +26,8 @@ Item {
             anchors {
                 left: parent.left
                 right: parent.right
+                leftMargin: 10
+                rightMargin: 10
             }
             visible: slot.valid
             text: slot.valid ? Music.lyrics[slot.lineIndex].text : ""
@@ -38,7 +40,11 @@ Item {
             color: slot.active
                 ? Appearance.m3colors.m3primary
                 : Appearance.m3colors.m3onSurfaceVariant
-            opacity: slot.active ? 1 : Math.abs(slot.offset) === 1 ? 0.45 : 0.15
+            opacity: slot.active
+                ? 1
+                : Math.abs(slot.offset) === 1
+                    ? 0.45
+                    : Math.abs(slot.offset) === 2 ? 0.15 : 0.07
         }
 
         MouseArea {
@@ -66,16 +72,17 @@ Item {
 
         LyricSlot {
             id: previousOne
-            offset: -8
+            offset: -1
             anchors {
                 left: parent.left
                 right: parent.right
                 bottom: activeSlot.top
-                bottomMargin: 6
+                bottomMargin: 4
             }
         }
 
         LyricSlot {
+            id: previousTwo
             offset: -2
             anchors {
                 left: parent.left
@@ -86,17 +93,30 @@ Item {
         }
 
         LyricSlot {
+            id: previousThree
+            offset: -3
+            anchors {
+                left: parent.left
+                right: parent.right
+                bottom: previousTwo.top
+                bottomMargin: 2
+            }
+        }
+
+
+        LyricSlot {
             id: nextOne
             offset: 1
             anchors {
                 left: parent.left
                 right: parent.right
                 top: activeSlot.bottom
-                topMargin: 2
+                topMargin: 4
             }
         }
 
         LyricSlot {
+            id: nextTwo
             offset: 2
             anchors {
                 left: parent.left
@@ -105,6 +125,18 @@ Item {
                 topMargin: 2
             }
         }
+
+        LyricSlot {
+            id: nextThree
+            offset: 3
+            anchors {
+                left: parent.left
+                right: parent.right
+                top: nextTwo.bottom
+                topMargin: 2
+            }
+        }
+
     }
 
     ListView {
@@ -117,7 +149,8 @@ Item {
 
         delegate: StyledText {
             required property var modelData
-            width: ListView.view.width
+            x: 10
+            width: ListView.view.width - 20
             text: modelData.text
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
@@ -162,7 +195,7 @@ Item {
         MaterialSymbol {
             Layout.alignment: Qt.AlignHCenter
             text: "lyrics"
-            iconSize: 32
+            iconSize: 35
             color: Appearance.m3colors.m3onSurfaceVariant
             opacity: 0.6
         }
@@ -170,7 +203,7 @@ Item {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: Music.lyricsState === "loading" ? "Looking for lyrics..." : "No lyrics found"
-            font.pixelSize: 13
+            font.pixelSize: 15
             color: Appearance.m3colors.m3onSurfaceVariant
             opacity: 0.7
         }

@@ -24,7 +24,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 24
 
-            readonly property real handleX: 4 + value * (width - 8)
+            readonly property real handleX: 4 + Math.max(0, Math.min(1, value)) * (width - 8)
 
             Rectangle {
                 x: 0
