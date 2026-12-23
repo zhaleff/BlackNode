@@ -97,7 +97,7 @@ PanelWindow {
         width: Math.min(parent.width - 48, 420)
         implicitHeight: content.implicitHeight + 48
         radius: 28
-        color: Appearance.m3colors.m3surfaceContainerHigh
+        color: Appearance.m3colors.m3surface
         opacity: 0
         scale: 0.92
         transform: [
@@ -252,11 +252,11 @@ PanelWindow {
                     Layout.fillWidth: true
                     implicitHeight: 58
                     radius: 20
-                    color: Appearance.m3colors.m3surfaceContainerHighest
+                    color: Appearance.m3colors.m3surfaceContainerHigh
                     border.width: inputField.activeFocus || root.hasError ? 2 : 0
                     border.color: root.hasError
                         ? Appearance.m3colors.m3error
-                        : Appearance.m3colors.m3primary
+                        : Appearance.m3colors.m3outlineVariant
 
                     Behavior on border.color {
                         ColorAnimation { duration: 120 }
