@@ -24,6 +24,7 @@ import qs.modules.bn.screenCorners
 import qs.modules.bn.screenshot
 import qs.modules.bn.tasks
 import qs.modules.bn.wallpaper
+import qs.modules.bn.workspaces
 
 ShellRoot {
     id: root
@@ -41,6 +42,7 @@ ShellRoot {
     Screenshot {}
     Tasks {}
     Wallpaper {}
+    Workspaces {}
 
     Component.onCompleted: {
         MaterialThemeLoader.reapplyTheme();
