@@ -44,7 +44,7 @@ There are three weather paths, and they do not share a source:
 | Lock screen | `open-meteo.com` | fixed to `13.67, -89.28` in `hypr/scripts/weather.sh` |
 | Notification | `ip-api.com`, `open-meteo.com` | `system/weather/script.sh`, cached in `/tmp` |
 
-News has its own split. `whatsnews.sh` fetches `https://raw.githubusercontent.com/zhaleff/BlackNode/main/whatnews.json`, shows unseen entries with `notify-send`, and stores seen IDs in `~/.local/share/blacknode/whatsnew_seen`. The local `whatnews.json` must be pushed to GitHub before the notification sees it. The menu's What's New entry opens the Quickshell panel, which reads the local `~/BlackNode/whatnews.json` directly; the legacy Rofi `whatnews.sh` still offers the update check and a remote news list when run manually.
+News has its own split. `whatsnews.sh` fetches `https://raw.githubusercontent.com/zhaleff/BlackNode/main/whatnews.json`, shows unseen entries with `notify-send`, and stores seen IDs in `~/.local/share/blacknode/whatsnew_seen`. The local `whatnews.json` must be pushed to GitHub before the notification sees it. The menu's What's New entry opens the Quickshell panel, which reads the local `~/BlackNode/whatnews.json` directly and ignores entries older than ten days; the legacy Rofi `whatnews.sh` still offers the update check and a remote news list when run manually.
 
 ## Clipboard
 

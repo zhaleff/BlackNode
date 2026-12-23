@@ -23,7 +23,16 @@ PanelWindow {
     property var entries: []
     property string expandedId: ""
 
+    readonly property int maxAgeDays: 10
     readonly property string newsPath: `${Directories.home}/BlackNode/whatnews.json`
+
+    function cutoffDate() {
+        const cutoff = new Date();
+        cutoff.setDate(cutoff.getDate() - root.maxAgeDays);
+        const month = String(cutoff.getMonth() + 1).padStart(2, "0");
+        const day = String(cutoff.getDate()).padStart(2, "0");
+        return `${cutoff.getFullYear()}-${month}-${day}`;
+    }
 
     function requestClose() {
         if (root.closing) return;
@@ -33,9 +42,11 @@ PanelWindow {
     function applyNews(raw) {
         try {
             const parsed = JSON.parse(raw);
+            const cutoff = root.cutoffDate();
             const list = Array.isArray(parsed?.entries) ? parsed.entries : [];
             root.entries = list
-                .filter(entry => entry)
+                .filter(entry => entry
+                    && (String(entry.date ?? "").length === 0 || String(entry.date) >= cutoff))
                 .slice()
                 .sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")))
                 .map((entry, index) => {

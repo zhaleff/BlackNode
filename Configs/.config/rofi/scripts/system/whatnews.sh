@@ -22,9 +22,11 @@ check_updates() {
 }
 
 whats_new() {
-    local json sel
+    local json sel cutoff
+    cutoff=$(date -d "10 days ago" +%F)
     json=$(curl -fsS --max-time 8 "$RAW_URL/whatnews.json" \
-        | jq -c '[.entries | sort_by(.date) | reverse | .[:10][]]' 2>/dev/null)
+        | jq -c --arg cutoff "$cutoff" \
+            '[.entries[] | select((.date // "") == "" or (.date // "") >= $cutoff)] | sort_by(.date) | reverse | .[:10]' 2>/dev/null)
 
     if [[ -z "$json" || "$json" == "[]" ]]; then
         notify-send "BlackNode" "Could not load What's New"

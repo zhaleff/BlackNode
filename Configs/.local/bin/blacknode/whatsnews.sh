@@ -10,7 +10,9 @@ touch "$SEEN_FILE"
 entries=$(curl -s "$REMOTE_URL")
 [[ -z "$entries" ]] && exit 0
 
-echo "$entries" | jq -c '.entries[]' | while read -r entry; do
+cutoff=$(date -d "10 days ago" +%F)
+echo "$entries" | jq -c --arg cutoff "$cutoff" \
+    '.entries[] | select((.date // "") == "" or (.date // "") >= $cutoff)' | while read -r entry; do
     id=$(echo "$entry" | jq -r '.id')
     grep -qx "$id" "$SEEN_FILE" && continue
 
