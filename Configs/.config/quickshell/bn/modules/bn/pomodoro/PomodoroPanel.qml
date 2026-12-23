@@ -15,11 +15,13 @@ PanelWindow {
     property bool ready: false
     property bool closing: false
 
-    readonly property color phaseColor: Pomodoro.phase === "focus"
-        ? Appearance.m3colors.m3primary
-        : Pomodoro.phase === "short"
-            ? Appearance.m3colors.m3tertiary
-            : Appearance.m3colors.m3secondary
+    readonly property color phaseColor: Pomodoro.endingSoon
+        ? Appearance.m3colors.m3error
+        : Pomodoro.phase === "focus"
+            ? Appearance.m3colors.m3primary
+            : Pomodoro.phase === "short"
+                ? Appearance.m3colors.m3tertiary
+                : Appearance.m3colors.m3secondary
     readonly property string phaseIcon: Pomodoro.phase === "focus"
         ? "local_fire_department"
         : Pomodoro.phase === "short" ? "coffee" : "self_improvement"
@@ -131,12 +133,27 @@ PanelWindow {
                     }
 
                     StyledText {
+                        id: timerText
                         Layout.alignment: Qt.AlignHCenter
                         text: Pomodoro.timeLabel
                         font.family: Appearance.font.family.numbers
                         font.pixelSize: 48
                         font.weight: 700
-                        color: Appearance.m3colors.m3onSurface
+                        color: Pomodoro.endingSoon
+                            ? Appearance.m3colors.m3error
+                            : Appearance.m3colors.m3onSurface
+
+                        Behavior on color {
+                            ColorAnimation { duration: 220 }
+                        }
+
+                        SequentialAnimation on scale {
+                            running: Pomodoro.endingSoon
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 1.08; duration: 260; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 1.0; duration: 260; easing.type: Easing.InOutSine }
+                            onRunningChanged: if (!running) timerText.scale = 1
+                        }
                     }
 
                     StyledText {

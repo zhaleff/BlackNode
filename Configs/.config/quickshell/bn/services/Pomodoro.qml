@@ -27,6 +27,9 @@ Singleton {
         ? "Focus"
         : root.phase === "short" ? "Short break" : "Long break"
 
+    readonly property bool endingSoon: root.running
+        && root.remainingSeconds > 0 && root.remainingSeconds <= 5
+
     property string phase: "focus"
     property bool running: false
     property int remainingSeconds: root.focusDuration
@@ -95,6 +98,7 @@ Singleton {
         root.remainingSeconds = root.durationFor(root.phase);
 
         if (!completed) return;
+        root.playSound("alarm-clock-elapsed");
         if (wasFocus) {
             root.notify("Focus complete",
                 root.phase === "long" ? "Take a long break" : "Take a short break");
@@ -105,9 +109,18 @@ Singleton {
 
     function notify(title, body) {
         Quickshell.execDetached([
-            "notify-send", "-a", "Pomodoro", "-u", "normal",
+            "notify-send", "-a", "Pomodoro", "-u", "critical",
             "-i", "appointment-soon", title, body
         ]);
+    }
+
+    // Short cue from the freedesktop sound theme; degrades to silence.
+    function playSound(name) {
+        const file = `/usr/share/sounds/freedesktop/stereo/${name}.oga`;
+        Quickshell.execDetached(["bash", "-c",
+            `if command -v canberra-gtk-play >/dev/null 2>&1; then canberra-gtk-play -i ${name};`
+            + ` elif command -v paplay >/dev/null 2>&1; then paplay ${file};`
+            + ` elif command -v pw-play >/dev/null 2>&1; then pw-play ${file}; fi`]);
     }
 
     function tick() {
@@ -115,6 +128,7 @@ Singleton {
         const left = Math.max(0, Math.ceil((root.endTimestamp - Date.now()) / 1000));
         if (left === root.remainingSeconds) return;
         root.remainingSeconds = left;
+        if (left > 0 && left <= 5) root.playSound("bell");
         if (left <= 0) root.advance(true);
     }
 
