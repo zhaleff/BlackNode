@@ -43,6 +43,30 @@ PanelWindow {
         right: true
     }
 
+    PanelNavigation {
+        id: navigation
+        keyActions: ({
+            [Qt.Key_Space]: () => Music.playPause(),
+            [Qt.Key_Left]: () => Music.seekByTime(-5),
+            [Qt.Key_Right]: () => Music.seekByTime(5),
+            [Qt.Key_Up]: () => Music.changeVolume(0.05),
+            [Qt.Key_Down]: () => Music.changeVolume(-0.05),
+            [Qt.Key_M]: () => Music.toggleMute(),
+            [Qt.Key_S]: () => Music.toggleShuffle(),
+            [Qt.Key_R]: () => Music.cycleLoop()
+        })
+        onCloseRequested: root.requestClose()
+    }
+
+    Item {
+        id: keyCatcher
+        anchors.fill: parent
+        focus: true
+        Keys.onPressed: event => {
+            if (navigation.handleKey(event)) event.accepted = true;
+        }
+    }
+
     Component.onCompleted: {
         Music.active = true;
         readyTimer.start();
@@ -53,7 +77,10 @@ PanelWindow {
     Timer {
         id: readyTimer
         interval: 16
-        onTriggered: root.ready = true
+        onTriggered: {
+            root.ready = true;
+            keyCatcher.forceActiveFocus();
+        }
     }
 
     PanelSurface {

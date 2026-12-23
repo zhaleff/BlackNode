@@ -10,10 +10,10 @@ Item {
 
     property bool followCurrent: true
 
-    Component.onCompleted: Qt.callLater(() => {
+    Component.onCompleted: {
         if (Music.lyricIndex >= 0) list.follow();
         else list.followY = list.contentY;
-    })
+    }
 
     ListView {
         id: list
@@ -131,7 +131,7 @@ Item {
             maximumLineCount: row.active ? 2 : 1
             elide: Text.ElideRight
             font.pixelSize: row.active ? 24 : 14
-            font.weight: row.active ? 700 : 400
+            font.weight: row.active ? 900 : 400
             font.letterSpacing: row.active ? -0.3 : 0
             color: row.active
                 ? Appearance.m3colors.m3primary
@@ -156,10 +156,8 @@ Item {
 
         function onLyricsChanged() {
             root.followCurrent = true;
-            Qt.callLater(() => {
-                list.followY = list.contentY;
-                list.follow();
-            });
+            list.followY = list.contentY;
+            list.follow();
         }
     }
 

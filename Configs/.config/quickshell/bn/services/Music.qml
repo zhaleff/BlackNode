@@ -37,6 +37,7 @@ Singleton {
     readonly property int loopState: root.player?.loopState ?? MprisLoopState.None
     readonly property bool looping: root.loopState !== MprisLoopState.None
     readonly property bool loopTrack: root.loopState === MprisLoopState.Track
+    readonly property real volume: root.player?.volume ?? 0
 
     property real elapsed: 0
     readonly property real progress: root.length > 0
@@ -61,6 +62,7 @@ Singleton {
         return line ? line.text : "";
     }
 
+    property real _lastVolume: 0.5
     property string _trackKey: ""
     property string _trackBase: ""
     property int _providerIndex: 0
@@ -262,6 +264,27 @@ Singleton {
 
     function seekToTime(seconds) {
         if (root.length > 0) root.seekTo(seconds / root.length);
+    }
+
+    function seekByTime(seconds) {
+        root.seekToTime(root.elapsed + seconds);
+    }
+
+    function changeVolume(delta) {
+        if (!root.player) return;
+        const next = Math.max(0, Math.min(1, root.player.volume + delta));
+        if (next > 0) root._lastVolume = next;
+        root.player.volume = next;
+    }
+
+    function toggleMute() {
+        if (!root.player) return;
+        if (root.player.volume > 0) {
+            root._lastVolume = root.player.volume;
+            root.player.volume = 0;
+        } else {
+            root.player.volume = root._lastVolume > 0 ? root._lastVolume : 0.5;
+        }
     }
 
     function toggleShuffle() {
