@@ -14,6 +14,7 @@ import Quickshell
 import qs.modules.bn.calendar
 import qs.modules.bn.clipboard
 import qs.modules.bn.displays
+import qs.modules.bn.idleGuard
 import qs.modules.bn.music
 import qs.modules.bn.notifications
 import qs.modules.bn.onScreenDisplay
@@ -37,6 +38,7 @@ ShellRoot {
     Clipboard {}
     Calendar {}
     Displays {}
+    IdleGuard {}
     ScreenCorners {}
     Polkit {}
     Pomodoro {}
