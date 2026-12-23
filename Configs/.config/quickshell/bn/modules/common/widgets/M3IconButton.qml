@@ -15,10 +15,13 @@ Rectangle {
     property real cornerTopRight: -1
     property real cornerBottomLeft: -1
     property real cornerBottomRight: -1
+    // Optional foreground override; transparent keeps the variant color.
+    property color foregroundColor: "transparent"
     signal clicked()
 
     readonly property bool hovered: buttonHover.hovered
     readonly property color foreground: {
+        if (root.foregroundColor.a > 0) return root.foregroundColor;
         if (root.variant === "filled") return Appearance.m3colors.m3onPrimary;
         if (root.variant === "tertiary") return Appearance.m3colors.m3onTertiaryContainer;
         if (root.variant === "tonal") return Appearance.m3colors.m3onSecondaryContainer;

@@ -198,7 +198,7 @@ PanelWindow {
             PanelWheelHandler { flickable: taskList }
                     anchors.fill: parent
                     clip: true
-                    spacing: 8
+                    spacing: 2
                     boundsBehavior: Flickable.StopAtBounds
                     model: root.visibleTasks
                     delegate: Item {
@@ -213,6 +213,8 @@ PanelWindow {
                             id: taskCardItem
                             width: parent.width
                             task: taskWrapper.modelData
+                            index: taskWrapper.index
+                            count: root.visibleTasks.length
                             selected: navigation.selectedIndex === taskWrapper.index
                             dueLabel: root.formatDue(taskWrapper.modelData.dueTimestamp)
                             overdue: root.isOverdue(taskWrapper.modelData.dueTimestamp)

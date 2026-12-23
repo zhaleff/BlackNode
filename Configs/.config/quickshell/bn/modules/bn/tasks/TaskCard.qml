@@ -1,37 +1,31 @@
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.services
 import QtQuick
 import QtQuick.Layouts
 
-// One task card: completion, title, notes, due badge and row actions.
-M3Card {
+// One task row: completion, title, notes, due badge and row actions.
+ExpressiveListItem {
     id: card
 
     required property var task
 
-    property bool selected: false
     property string dueLabel: ""
     property bool overdue: false
     property bool soon: false
 
     readonly property bool alarm: !card.task.done && !card.task.notified && (card.overdue || card.soon)
+    readonly property color titleColor: card.task.done
+        ? Appearance.m3colors.m3onSurfaceVariant
+        : card.selected
+            ? Appearance.m3colors.m3onSecondaryContainer
+            : Appearance.m3colors.m3onSurface
 
-    signal hovered(real sceneX, real sceneY)
     signal selectRequested()
     signal editRequested()
     signal deleteRequested()
 
-    MouseArea {
-        parent: card
-        anchors.fill: parent
-        z: -1
-        hoverEnabled: true
-        onPositionChanged: mouse => {
-            const scene = mapToItem(null, mouse.x, mouse.y);
-            card.hovered(scene.x, scene.y);
-        }
-        onClicked: card.selectRequested()
-    }
+    onClicked: card.selectRequested()
 
     RowLayout {
         anchors {
@@ -48,6 +42,7 @@ M3Card {
             iconSize: 20
             icon: card.task.done ? "check_circle" : "radio_button_unchecked"
             variant: card.task.done ? "tonal" : "standard"
+            foregroundColor: card.selected ? Appearance.m3colors.m3onSecondaryContainer : "transparent"
             label: card.task.done ? "Mark as pending" : "Mark as done"
             onClicked: Tasks.toggle(card.task.id)
         }
@@ -64,9 +59,7 @@ M3Card {
                 font.weight: 600
                 font.strikeout: card.task.done
                 wrapMode: Text.Wrap
-                color: card.task.done
-                    ? Appearance.m3colors.m3onSurfaceVariant
-                    : Appearance.m3colors.m3onSurface
+                color: card.titleColor
                 opacity: card.task.done ? 0.7 : 1
             }
 
@@ -78,7 +71,10 @@ M3Card {
                 wrapMode: Text.Wrap
                 maximumLineCount: 3
                 elide: Text.ElideRight
-                color: Appearance.m3colors.m3onSurfaceVariant
+                color: card.selected
+                    ? Appearance.m3colors.m3onSecondaryContainer
+                    : Appearance.m3colors.m3onSurfaceVariant
+                opacity: card.selected ? 0.78 : 1
             }
 
             Rectangle {
@@ -131,7 +127,16 @@ M3Card {
             iconSize: 18
             icon: "edit"
             label: "Edit task"
+            foregroundColor: card.selected ? Appearance.m3colors.m3onSecondaryContainer : "transparent"
+            opacity: card.active || card.selected ? 1 : 0.55
             onClicked: card.editRequested()
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
         M3IconButton {
@@ -141,7 +146,16 @@ M3Card {
             iconSize: 20
             icon: "delete"
             label: "Delete task"
+            foregroundColor: card.selected ? Appearance.m3colors.m3onSecondaryContainer : "transparent"
+            opacity: card.active || card.selected ? 1 : 0.55
             onClicked: card.deleteRequested()
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
     }
 }
