@@ -25,20 +25,33 @@ The roles used most often are `background`, `surface`, `on_surface`, `on_surface
 
 ## How the theme is triggered
 
-`wallselect.sh` does three things: applies the wallpaper, copies it to `~/.config/hypr/hyprlock.png`, and runs `matugen` with the mode stored in `~/.local/share/blacknode/theme_mode`.
+`wallpaper-apply.sh` is the single apply path. It sets the wallpaper with `awww`, copies it to `~/.config/hypr/hyprlock.png`, and runs `matugen` with the mode passed by the caller or stored in `~/.local/share/blacknode/theme_mode`.
 
-The mode is chosen in `wallpaper.sh` (Dark Mode or Light Mode) and written to `theme_mode`. It is not applied at that moment. It is used the next time you pick a wallpaper. If you switch modes and see no difference, pick the image again.
+The Quickshell wallpaper picker calls that script and exposes the light/dark toggle. There is no separate rofi wallpaper picker anymore.
 
 After `matugen`, the script restarts Dunst, sends `SIGUSR1` to Cava, and runs `killall -USR1 kitty`. Waybar reloads its CSS because `reload_style_on_change` is enabled. Hyprland reads `themes/colors.lua` at startup, so window borders do not change until you run `hyprctl reload` or restart the session.
 
+## Template layout
+
+Templates are grouped by domain:
+
+```
+templates/
+├── desktop/    Hyprland, Waybar, Dunst, Rofi, Wlogout
+├── terminal/   Kitty, Alacritty, Btop, Cava
+├── editor/     Neovim, VSCode
+├── system/     Icons, KDE
+└── shell/      Quickshell
+```
+
 ## Adding an app to the theme
 
-1. Create a template in `Configs/.config/matugen/templates/` using placeholders such as `{{colors.primary.default.hex}}`.
+1. Create a template in the matching domain under `Configs/.config/matugen/templates/` using placeholders such as `{{colors.primary.default.hex}}`.
 2. Add a block to `Configs/.config/matugen/config.toml`:
 
 ```toml
 [templates.myapp]
-input_path = '~/.config/matugen/templates/myapp.conf'
+input_path = '~/.config/matugen/templates/desktop/myapp.conf'
 output_path = '~/.config/myapp/colors.conf'
 post_hook = 'pkill -SIGUSR1 myapp'
 ```

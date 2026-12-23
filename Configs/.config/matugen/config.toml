@@ -2,76 +2,76 @@
 reload_apps = true
 
 [templates.hyprlang]
-input_path = '~/.config/matugen/templates/hyprlang.conf'
+input_path = '~/.config/matugen/templates/desktop/hyprlang.conf'
 output_path = '~/.config/hypr/themes/hyprlang.conf'
 
 [templates.kitty]
-input_path = '~/.config/matugen/templates/kitty.conf'
+input_path = '~/.config/matugen/templates/terminal/kitty.conf'
 output_path = '~/.config/kitty/colors.conf'
 
 [templates.waybar]
-input_path = '~/.config/matugen/templates/waybar.css'
+input_path = '~/.config/matugen/templates/desktop/waybar.css'
 output_path = '~/.config/waybar/colors.css'
 
 [templates.rofi]
-input_path = '~/.config/matugen/templates/rofi.rasi'
+input_path = '~/.config/matugen/templates/desktop/rofi.rasi'
 output_path = '~/.config/rofi/colors.rasi'
 
 [templates.dunst]
-input_path = '~/.config/matugen/templates/dunstrc'
+input_path = '~/.config/matugen/templates/desktop/dunstrc'
 output_path = '~/.config/dunst/dunstrc'
 
 [templates.hyprland]
-input_path = '~/.config/matugen/templates/hyprland.lua'
+input_path = '~/.config/matugen/templates/desktop/hyprland.lua'
 output_path = '~/.config/hypr/themes/colors.lua'
 
 [templates.wlogout]
-input_path = '~/.config/matugen/templates/wlogout.css'
+input_path = '~/.config/matugen/templates/desktop/wlogout.css'
 output_path = '~/.config/wlogout/colors.css'
 
 [templates.cava]
-input_path = '~/.config/matugen/templates/cava'
+input_path = '~/.config/matugen/templates/terminal/cava'
 output_path = '~/.config/cava/config'
 
 
 [templates.neovim]
-input_path = '~/.config/matugen/templates/nvim.lua'
+input_path = '~/.config/matugen/templates/editor/nvim.lua'
 output_path = '~/.config/nvim/lua/core/highlights/colors.lua'
 post_hook = 'pkill -SIGUSR1 nvim'
 
 
 [templates.btop]
-input_path = '~/.config/matugen/templates/btop'
+input_path = '~/.config/matugen/templates/terminal/btop'
 output_path = '~/.config/btop/themes/colors.theme'
 
 [templates.vscode-raw]
-input_path = './templates/vscode-colors'
+input_path = './templates/editor/vscode-colors'
 output_path = '~/.cache/matugen/vscode-colors'
 
 [templates.vscode-json]
-input_path = './templates/vscode-colors.json'
+input_path = './templates/editor/vscode-colors.json'
 output_path = '~/.cache/matugen/vscode-colors.json'
 
 [templates.icons]
-input_path = '~/.config/matugen/templates/icons.json'
+input_path = '~/.config/matugen/templates/system/icons.json'
 output_path = '~/.cache/matugen/icons.json'
 post_hook = '~/BlackNode/Configs/.local/bin/blacknode/recolor-icons.sh'
 
 [templates.alacritty]
-input_path = '~/.config/matugen/templates/alacritty.toml'
+input_path = '~/.config/matugen/templates/terminal/alacritty.toml'
 output_path = '~/.config/alacritty/alacritty.toml'
 post_hook = 'pkill -SIGUSR1 alacritty'
 
 [templates.kdeglobals]
-input_path = '~/.config/matugen/templates/kde/kdeglobals'
+input_path = '~/.config/matugen/templates/system/kde/kdeglobals'
 output_path = '~/.config/kdeglobals'
 post_hook = '~/.local/bin/blacknode/kde-icons.sh'
 
 [templates.kdeglobals-scheme]
-input_path = '~/.config/matugen/templates/kde/kdeglobals'
+input_path = '~/.config/matugen/templates/system/kde/kdeglobals'
 output_path = '~/.local/share/color-schemes/BlackNodeM3.colors'
 
 # Based on end4's dots-hyprland (https://github.com/end-4/dots-hyprland), GPL-3.0.
 [templates.quickshell]
-input_path = '~/.config/matugen/templates/quickshell-colors.json'
+input_path = '~/.config/matugen/templates/shell/quickshell-colors.json'
 output_path = '~/.local/state/quickshell/user/generated/colors.json'
