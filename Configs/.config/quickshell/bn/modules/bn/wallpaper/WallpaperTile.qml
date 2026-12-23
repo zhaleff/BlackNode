@@ -11,7 +11,7 @@ ClippingRectangle {
     property bool selected: false
     property bool isFolder: false
 
-    signal hovered()
+    signal hovered(real sceneX, real sceneY)
     signal activated()
 
     radius: 16
@@ -75,7 +75,10 @@ ClippingRectangle {
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
-        onEntered: root.hovered()
+        onPositionChanged: mouse => {
+            const scene = mapToItem(null, mouse.x, mouse.y);
+            root.hovered(scene.x, scene.y);
+        }
         onClicked: root.activated()
     }
 }

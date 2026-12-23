@@ -13,8 +13,6 @@ Rectangle {
     property var keyHandler: null
 
     signal accepted()
-    signal downPressed()
-    signal upPressed()
 
     implicitHeight: 48
     radius: 24
@@ -43,14 +41,15 @@ Rectangle {
             id: input
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
+            focus: false
             font.family: Appearance.font.family.main
             font.pixelSize: 14
             color: Appearance.m3colors.m3onSurface
             selectionColor: Appearance.m3colors.m3primary
             selectedTextColor: Appearance.m3colors.m3onPrimary
             onAccepted: root.accepted()
-            Keys.onDownPressed: root.downPressed()
-            Keys.onUpPressed: root.upPressed()
+            // Only the generic handler: specific Keys.onDownPressed/onUpPressed
+            // would swallow arrows before the panel keymap sees them.
             Keys.onPressed: event => {
                 if (root.keyHandler && root.keyHandler(event)) event.accepted = true;
             }

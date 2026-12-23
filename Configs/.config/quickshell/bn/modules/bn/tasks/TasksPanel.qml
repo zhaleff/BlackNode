@@ -110,6 +110,7 @@ PanelWindow {
         onTriggered: {
             root.ready = true;
             navigation.clamp();
+            keyCatcher.forceActiveFocus();
         }
     }
 
@@ -215,7 +216,7 @@ PanelWindow {
                             dueLabel: root.formatDue(taskWrapper.modelData.dueTimestamp)
                             overdue: root.isOverdue(taskWrapper.modelData.dueTimestamp)
                             soon: root.isSoon(taskWrapper.modelData.dueTimestamp)
-                            onHovered: navigation.hover(taskWrapper.index)
+                            onHovered: (sceneX, sceneY) => navigation.hover(taskWrapper.index, sceneX, sceneY)
                             onSelectRequested: navigation.select(taskWrapper.index)
                             onEditRequested: taskForm.openEdit(taskCardItem.task)
                             onDeleteRequested: Tasks.remove(taskCardItem.task.id)
@@ -282,6 +283,15 @@ PanelWindow {
             }
         }
 
+        Item {
+            id: keyCatcher
+            anchors.fill: parent
+            focus: true
+            Keys.onPressed: event => {
+                if (navigation.handleKey(event)) event.accepted = true;
+            }
+        }
+
         TaskFormDialog {
             id: taskForm
             anchors.fill: parent
@@ -289,7 +299,7 @@ PanelWindow {
                 if (payload.id === -1) Tasks.add(payload);
                 else Tasks.update(payload.id, payload);
             }
-            onClosed: searchField.forceFocus()
+            onClosed: keyCatcher.forceActiveFocus()
         }
     }
 }

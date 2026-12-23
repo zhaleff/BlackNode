@@ -16,7 +16,7 @@ M3Card {
 
     readonly property bool alarm: !card.task.done && !card.task.notified && (card.overdue || card.soon)
 
-    signal hovered()
+    signal hovered(real sceneX, real sceneY)
     signal selectRequested()
     signal editRequested()
     signal deleteRequested()
@@ -26,7 +26,10 @@ M3Card {
         anchors.fill: parent
         z: -1
         hoverEnabled: true
-        onPositionChanged: card.hovered()
+        onPositionChanged: mouse => {
+            const scene = mapToItem(null, mouse.x, mouse.y);
+            card.hovered(scene.x, scene.y);
+        }
         onClicked: card.selectRequested()
     }
 

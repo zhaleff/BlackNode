@@ -27,7 +27,7 @@ PanelWindow {
             detailLayer.forceActiveFocus();
         } else {
             if (detailLayer.active) detailExit.start();
-            searchField.forceFocus();
+            keyCatcher.forceActiveFocus();
         }
     }
     property bool closing: false
@@ -125,6 +125,7 @@ PanelWindow {
         onTriggered: {
             root.ready = true;
             navigation.clamp();
+            keyCatcher.forceActiveFocus();
         }
     }
 
@@ -231,7 +232,7 @@ PanelWindow {
                             width: parent.width
                             entry: entryWrapper.modelData
                             selected: navigation.selectedIndex === entryWrapper.index
-                            onHovered: navigation.hover(entryWrapper.index)
+                            onHovered: (sceneX, sceneY) => navigation.hover(entryWrapper.index, sceneX, sceneY)
                             onSelectRequested: navigation.select(entryWrapper.index)
                             onCopyRequested: {
                                 Cliphist.copy(entryCard.entry);
@@ -273,7 +274,7 @@ PanelWindow {
                             width: parent.width
                             pin: pinWrapper.modelData
                             selected: navigation.selectedIndex === pinWrapper.index
-                            onHovered: navigation.hover(pinWrapper.index)
+                            onHovered: (sceneX, sceneY) => navigation.hover(pinWrapper.index, sceneX, sceneY)
                             onSelectRequested: navigation.select(pinWrapper.index)
                             onCopyRequested: {
                                 Cliphist.copyPin(pinCardItem.pin);
@@ -321,6 +322,15 @@ PanelWindow {
                         color: Appearance.m3colors.m3onSurfaceVariant
                     }
                 }
+            }
+        }
+
+        Item {
+            id: keyCatcher
+            anchors.fill: parent
+            focus: true
+            Keys.onPressed: event => {
+                if (navigation.handleKey(event)) event.accepted = true;
             }
         }
 

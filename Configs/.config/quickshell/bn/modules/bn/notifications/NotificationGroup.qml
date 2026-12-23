@@ -14,7 +14,7 @@ ColumnLayout {
     property var ageFormatter: null
 
     signal dismissRequested(string appname)
-    signal hovered()
+    signal hovered(real sceneX, real sceneY)
     signal selectRequested()
     signal expandRequested(int id)
     signal removeRequested(int id)
@@ -42,7 +42,10 @@ ColumnLayout {
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
-            onPositionChanged: group.hovered()
+            onPositionChanged: mouse => {
+                const scene = mapToItem(null, mouse.x, mouse.y);
+                group.hovered(scene.x, scene.y);
+            }
             onClicked: group.selectRequested()
         }
 

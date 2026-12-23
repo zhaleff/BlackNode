@@ -14,7 +14,6 @@ PanelWindow {
 
     property bool ready: false
     property bool closing: false
-    property int selectedIndex: 0
 
     readonly property int columnCount: Math.max(2, Math.floor(grid.width / 220))
     readonly property var crumbs: {
@@ -43,41 +42,31 @@ PanelWindow {
         root.closing = true;
     }
 
-    function moveSelection(delta) {
-        if (Wallpapers.filtered.length === 0) return;
-        root.selectedIndex = Math.max(0, Math.min(Wallpapers.filtered.length - 1, root.selectedIndex + delta));
-        grid.positionViewAtIndex(root.selectedIndex, GridView.Contain);
-    }
-
     function activateSelection() {
-        const path = Wallpapers.filtered[root.selectedIndex];
-        if (!path) return;
-        Wallpapers.apply(path);
+        const item = Wallpapers.filtered[navigation.selectedIndex];
+        if (!item) return;
+        if (item.isDir) {
+            Wallpapers.setDirectory(item.path);
+            return;
+        }
+        Wallpapers.apply(item.path);
         root.requestClose();
     }
 
-    function handleKey(event) {
-        if (event.key === Qt.Key_Left) {
-            root.moveSelection(-1);
-            return true;
-        }
-        if (event.key === Qt.Key_Right) {
-            root.moveSelection(1);
-            return true;
-        }
-        if (event.key === Qt.Key_Up) {
-            root.moveSelection(-root.columnCount);
-            return true;
-        }
-        if (event.key === Qt.Key_Down) {
-            root.moveSelection(root.columnCount);
-            return true;
-        }
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            root.activateSelection();
-            return true;
-        }
-        return false;
+
+    Connections {
+        target: Wallpapers
+        function onFilteredChanged() { navigation.clamp(); }
+    }
+
+    PanelNavigation {
+        id: navigation
+        list: grid
+        searchField: searchField
+        columns: root.columnCount
+
+        onActivated: root.activateSelection()
+        onCloseRequested: root.requestClose()
     }
 
     visible: true
@@ -99,7 +88,11 @@ PanelWindow {
     Timer {
         id: readyTimer
         interval: 16
-        onTriggered: root.ready = true
+        onTriggered: {
+            root.ready = true;
+            navigation.clamp();
+            keyCatcher.forceActiveFocus();
+        }
     }
 
     PanelSurface {
@@ -163,10 +156,10 @@ PanelWindow {
                 id: searchField
                 Layout.fillWidth: true
                 placeholder: "Search wallpapers..."
-                keyHandler: event => root.handleKey(event)
+                keyHandler: event => navigation.handleKey(event)
                 onTextChanged: {
                     Wallpapers.searchQuery = text;
-                    root.selectedIndex = 0;
+                    navigation.clamp();
                 }
             }
 
@@ -250,16 +243,11 @@ PanelWindow {
                                 anchors.margins: 4
                                 path: tileWrapper.modelData.path
                                 isFolder: tileWrapper.modelData.isDir
-                                selected: tileWrapper.index === root.selectedIndex
-                                onHovered: root.selectedIndex = tileWrapper.index
+                                selected: tileWrapper.index === navigation.selectedIndex
+                                onHovered: (sceneX, sceneY) => navigation.hover(tileWrapper.index, sceneX, sceneY)
                                 onActivated: {
-                                    if (tileWrapper.modelData.isDir) {
-                                        Wallpapers.setDirectory(tileWrapper.modelData.path);
-                                        root.selectedIndex = 0;
-                                        return;
-                                    }
-                                    Wallpapers.apply(tileWrapper.modelData.path);
-                                    root.requestClose();
+                                    navigation.select(tileWrapper.index);
+                                    root.activateSelection();
                                 }
                             }
                         }
@@ -298,5 +286,14 @@ PanelWindow {
                 }
             }
         }
+        Item {
+            id: keyCatcher
+            anchors.fill: parent
+            focus: true
+            Keys.onPressed: event => {
+                if (navigation.handleKey(event)) event.accepted = true;
+            }
+        }
+
     }
 }

@@ -12,7 +12,7 @@ M3Card {
 
     readonly property bool isImage: (pinCard.pin.mime ?? "").startsWith("image/")
 
-    signal hovered()
+    signal hovered(real sceneX, real sceneY)
     signal selectRequested()
     signal copyRequested()
     signal unpinRequested()
@@ -22,7 +22,10 @@ M3Card {
         anchors.fill: parent
         z: -1
         hoverEnabled: true
-        onPositionChanged: pinCard.hovered()
+        onPositionChanged: mouse => {
+            const scene = mapToItem(null, mouse.x, mouse.y);
+            pinCard.hovered(scene.x, scene.y);
+        }
         onClicked: pinCard.selectRequested()
     }
 

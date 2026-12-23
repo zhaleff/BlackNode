@@ -223,7 +223,7 @@ PanelWindow {
                             expandedId: root.expandedId
                             ageFormatter: timestamp => root.formatAge(timestamp)
                             onDismissRequested: appname => root.groupRemoveRequested(appname)
-                            onHovered: navigation.hover(groupWrapper.index)
+                            onHovered: (sceneX, sceneY) => navigation.hover(groupWrapper.index, sceneX, sceneY)
                             onSelectRequested: navigation.select(groupWrapper.index)
                             onExpandRequested: id => root.expandedId = root.expandedId === id ? -1 : id
                             onRemoveRequested: id => root.removeRequested(id)

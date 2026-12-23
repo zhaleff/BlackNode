@@ -14,7 +14,7 @@ M3Card {
     readonly property bool isImage: Cliphist.entryIsImage(card.entry)
     readonly property var dimensions: Cliphist.entryDimensions(card.entry)
 
-    signal hovered()
+    signal hovered(real sceneX, real sceneY)
     signal selectRequested()
     signal copyRequested()
     signal pinRequested()
@@ -26,7 +26,10 @@ M3Card {
         anchors.fill: parent
         z: -1
         hoverEnabled: true
-        onPositionChanged: card.hovered()
+        onPositionChanged: mouse => {
+            const scene = mapToItem(null, mouse.x, mouse.y);
+            card.hovered(scene.x, scene.y);
+        }
         onClicked: {
             card.selectRequested();
             card.copyRequested();
