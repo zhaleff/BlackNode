@@ -24,6 +24,12 @@ Scope {
         GlobalStates.screenshotOpen = true;
     }
 
+    function lens() {
+        root.action = RegionSelection.SnipAction.Lens;
+        root.selectionMode = RegionSelection.SelectionMode.Region;
+        GlobalStates.screenshotOpen = true;
+    }
+
     function cancel() {
         GlobalStates.screenshotOpen = false;
     }
@@ -76,6 +82,10 @@ Scope {
 
         function edit(): void {
             root.edit();
+        }
+
+        function lens(): void {
+            root.lens();
         }
 
         function cancel(): void {

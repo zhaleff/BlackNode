@@ -14,11 +14,12 @@ declare -A actions=(
     ["SUPER + X  →  Power menu (rofi)"]="~/.config/rofi/scripts/system/powermenu.sh"
     ["SUPER + SHIFT + X  →  Power menu (wlogout)"]="wlogout -b 6"
     ["SUPER + SHIFT + S  →  Screenshots"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call screenshot region"
+    ["SUPER + SHIFT + A  →  Pavucontrol"]="pavucontrol"
+    ["SUPER + CTRL + A  →  Google Lens"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call screenshot lens"
     ["SUPER + G  →  Screen recorder"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call recorder toggle"
     ["SUPER + W  →  Wallpaper select"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call wallpaper toggle"
     ["SUPER + V  →  Clipboard"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call clipboard toggle"
     ["SUPER + SHIFT + T  →  Tasks"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call tasks toggle"
-    ["SUPER + SHIFT + A  →  Pavucontrol"]="pavucontrol"
     ["SUPER + ESCAPE  →  Lock screen"]="hyprlock"
 )
 

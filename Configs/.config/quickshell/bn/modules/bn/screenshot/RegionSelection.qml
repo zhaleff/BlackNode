@@ -26,7 +26,7 @@ PanelWindow {
         bottom: true
     }
 
-    enum SnipAction { Copy, Edit }
+    enum SnipAction { Copy, Edit, Lens }
     enum SelectionMode { Region, Window }
 
     property var action: RegionSelection.SnipAction.Copy
@@ -40,7 +40,6 @@ PanelWindow {
     property color overlayColor: Qt.rgba(0, 0, 0, 0.55)
     property color selectionBorderColor: Appearance.colors.colPrimary
     property color windowBorderColor: Appearance.colors.colPrimary
-    property color windowFillColor: Qt.rgba(windowBorderColor.r, windowBorderColor.g, windowBorderColor.b, 0.12)
     property real targetRegionOpacity: 0.5
 
     property var windowList: []
@@ -57,6 +56,8 @@ PanelWindow {
     property string screenshotPath: `${root.screenshotDir}/.image-${screen.name}.png`
     property bool preparationDone: false
     property bool actionDispatched: false
+    readonly property bool showControls: root.action !== RegionSelection.SnipAction.Lens
+    property bool captured: false
 
     readonly property var windowRegions: root.windows
         .filter(w => w.workspace?.id === root.activeWorkspaceId)
@@ -193,6 +194,12 @@ PanelWindow {
                 + ` && satty --filename ${root.shellQuote(cropPath)}`
                 + ` --output-filename ${outQuoted} --copy-command wl-copy --early-exit all;`
                 + ` rc=$?; rm -f ${root.shellQuote(cropPath)} ${root.shellQuote(source)}; exit $rc`;
+        } else if (root.action === RegionSelection.SnipAction.Lens) {
+            const cropPath = `${dir}/.lens-${stamp}.png`;
+            const lensScript = `${Quickshell.env("HOME")}/.local/bin/blacknode/lens-search.sh`;
+            command = `mkdir -p ${saveDir} && ${cropBase} ${root.shellQuote(cropPath)}`
+                + ` && bash ${root.shellQuote(lensScript)} ${root.shellQuote(cropPath)};`
+                + ` rc=$?; rm -f ${root.shellQuote(cropPath)} ${root.shellQuote(source)}; exit $rc`;
         } else {
             command = `mkdir -p ${saveDir} && out=${outQuoted} && ${cropBase} "$out"`
                 + ` && wl-copy < "$out"; rc=$?; rm -f ${root.shellQuote(source)}; exit $rc`;
@@ -200,7 +207,21 @@ PanelWindow {
 
         root.actionDispatched = true;
         Quickshell.execDetached(["bash", "-c", command]);
-        root.dismiss();
+        root.confirmCapture();
+    }
+
+    function confirmCapture() {
+        root.captured = true;
+        confirmTimer.restart();
+    }
+
+    Timer {
+        id: confirmTimer
+        interval: 240
+        onTriggered: {
+            root.captured = false;
+            root.dismiss();
+        }
     }
 
     onPreparationDoneChanged: {
@@ -376,7 +397,7 @@ PanelWindow {
                     && root.targetedRegionHeight === modelData.size[1]
                 opacity: targeted ? 1 : root.targetRegionOpacity
                 borderColor: root.windowBorderColor
-                fillColor: targeted ? root.windowFillColor : "transparent"
+                fillColor: "transparent"
                 text: modelData.title && modelData.title.length > 0 ? modelData.title : modelData.class
                 cornerRadius: root.windowRounding
             }
@@ -385,17 +406,42 @@ PanelWindow {
         ScreenshotBar {
             id: regionSelectionControls
             z: 10
-            visible: root.visible
             anchors {
                 horizontalCenter: parent.horizontalCenter
                 bottom: parent.bottom
                 bottomMargin: 20
             }
             shown: root.visible
+            visible: root.showControls
             selectionMode: root.selectionMode
             onModeRequested: mode => root.requestMode(mode)
             onOutputRequested: root.captureFullscreen()
             onAllRequested: root.captureAllRequested()
+        }
+
+        Rectangle {
+            visible: root.captured
+            anchors.centerIn: parent
+            width: 64
+            height: 64
+            radius: 32
+            color: Appearance.m3colors.m3primary
+            scale: root.captured ? 1 : 0.8
+
+            Behavior on scale {
+                NumberAnimation {
+                    duration: 220
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.microBounce
+                }
+            }
+
+            MaterialSymbol {
+                anchors.centerIn: parent
+                text: "check"
+                iconSize: 32
+                color: Appearance.m3colors.m3onPrimary
+            }
         }
     }
 }

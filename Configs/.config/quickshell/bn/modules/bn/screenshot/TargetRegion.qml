@@ -25,8 +25,10 @@ Rectangle {
     z: 2
     radius: root.cornerRadius
     color: root.fillColor
-    border.width: root.targeted ? 3 : 1
-    border.color: root.targeted ? root.borderColor : root.idleBorderColor
+    border.width: root.targeted ? 2 : 1
+    border.color: root.targeted
+        ? Appearance.withAlpha(root.borderColor, 0.85)
+        : root.idleBorderColor
 
     Behavior on color {
         ColorAnimation { duration: 180 }

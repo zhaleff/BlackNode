@@ -12,13 +12,18 @@ Item {
 
     property string description: {
         if (root.selectionMode === RegionSelection.SelectionMode.Window)
-            return "Click a window";
+            return root.action === RegionSelection.SnipAction.Lens
+                ? "Click a window to search with Lens"
+                : "Click a window";
+        if (root.action === RegionSelection.SnipAction.Lens)
+            return "Drag to search with Lens";
         return root.action === RegionSelection.SnipAction.Edit
             ? "Drag to annotate"
             : "Drag to select · right-click to annotate";
     }
 
     property string materialSymbol: {
+        if (root.action === RegionSelection.SnipAction.Lens) return "image_search";
         if (root.selectionMode === RegionSelection.SelectionMode.Window)
             return "select_window";
         return root.action === RegionSelection.SnipAction.Edit ? "edit" : "crop_free";
