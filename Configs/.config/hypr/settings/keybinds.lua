@@ -114,7 +114,9 @@ bind("bracketright", hl.dsp.focus({ workspace = "e+1" }))
 bind("bracketleft", hl.dsp.focus({ workspace = "e-1" }))
 bind("SHIFT + bracketright", hl.dsp.window.move({ workspace = "e+1" }))
 bind("SHIFT + bracketleft", hl.dsp.window.move({ workspace = "e-1" }))
-bind("TAB", hl.dsp.focus({ workspace = "previous" }))
+
+-- workspace overview (Quickshell)
+bind("TAB", exec(qs .. " ipc call workspaces toggle"))
 
 -- scratchpad
 bind("S", hl.dsp.workspace.toggle_special("magic"))
