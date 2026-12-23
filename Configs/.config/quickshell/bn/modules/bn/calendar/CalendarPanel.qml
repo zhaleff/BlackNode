@@ -130,7 +130,7 @@ PanelWindow {
                 fill: parent
                 margins: 20
             }
-            spacing: 12
+            spacing: 18
 
             PanelHeader {
                 title: "Calendar"
@@ -150,166 +150,228 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 20
+                spacing: 14
 
-                ColumnLayout {
+                Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredWidth: 3
-                    spacing: 8
+                    radius: 24
+                    color: Appearance.m3colors.m3surfaceContainerLow
+                    border.width: 1
+                    border.color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.25)
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        M3IconButton {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            iconSize: 18
-                            icon: "chevron_left"
-                            variant: "surface"
-                            label: "Previous month"
-                            onClicked: root.previousMonth()
+                    ColumnLayout {
+                        anchors {
+                            fill: parent
+                            margins: 14
                         }
+                        spacing: 8
 
-                        StyledText {
+                        RowLayout {
                             Layout.fillWidth: true
-                            text: Qt.formatDate(root.cursor, "MMMM yyyy")
-                            font.pixelSize: 16
-                            font.weight: 600
-                            elide: Text.ElideRight
-                            color: Appearance.m3colors.m3onSurface
-                        }
+                            spacing: 6
 
-                        M3IconButton {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            iconSize: 18
-                            icon: "chevron_right"
-                            variant: "surface"
-                            label: "Next month"
-                            onClicked: root.nextMonth()
-                        }
+                            M3IconButton {
+                                implicitWidth: 32
+                                implicitHeight: 32
+                                iconSize: 18
+                                icon: "chevron_left"
+                                variant: "surface"
+                                label: "Previous month"
+                                onClicked: root.previousMonth()
+                            }
 
-                        M3Button {
-                            label: "Today"
-                            variant: "text"
-                            buttonHeight: 30
-                            labelSize: 11
-                            onClicked: root.goToday()
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
-
-                        Repeater {
-                            model: root.weekdayLabels
-
-                            delegate: StyledText {
-                                required property string modelData
+                            StyledText {
                                 Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignHCenter
-                                text: modelData
-                                font.pixelSize: 10
-                                font.weight: 600
-                                color: Appearance.m3colors.m3onSurfaceVariant
-                                opacity: 0.7
+                                text: Qt.formatDate(root.cursor, "MMMM yyyy")
+                                font.pixelSize: 18
+                                font.weight: 700
+                                elide: Text.ElideRight
+                                color: Appearance.m3colors.m3onSurface
+                            }
+
+                            M3IconButton {
+                                implicitWidth: 32
+                                implicitHeight: 32
+                                iconSize: 18
+                                icon: "chevron_right"
+                                variant: "surface"
+                                label: "Next month"
+                                onClicked: root.nextMonth()
+                            }
+
+                            M3Button {
+                                label: "Today"
+                                variant: "text"
+                                buttonHeight: 30
+                                labelSize: 11
+                                onClicked: root.goToday()
                             }
                         }
-                    }
 
-                    Grid {
-                        id: dayGrid
-                        Layout.fillWidth: true
-                        columns: 7
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
 
-                        Repeater {
-                            model: root.monthDays
+                            Repeater {
+                                model: root.weekdayLabels
 
-                            delegate: DayCell {
-                                required property var modelData
-                                width: dayGrid.width / 7
-                                height: 54
-                                day: modelData
-                                selected: root.sameDay(modelData.date, root.selectedDate)
-                                onActivated: date => root.selectDate(date)
+                                delegate: StyledText {
+                                    required property string modelData
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: modelData
+                                    font.pixelSize: 10
+                                    font.weight: 600
+                                    color: Appearance.m3colors.m3onSurfaceVariant
+                                    opacity: 0.7
+                                }
                             }
                         }
-                    }
 
-                    Item { Layout.fillHeight: true }
+                        Grid {
+                            id: dayGrid
+                            Layout.fillWidth: true
+                            columns: 7
+
+                            Repeater {
+                                model: root.monthDays
+
+                                delegate: DayCell {
+                                    required property var modelData
+                                    width: dayGrid.width / 7
+                                    height: 54
+                                    day: modelData
+                                    selected: root.sameDay(modelData.date, root.selectedDate)
+                                    onActivated: date => root.selectDate(date)
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillHeight: true }
+                    }
                 }
 
-                ColumnLayout {
+                Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredWidth: 2
-                    spacing: 8
+                    radius: 24
+                    color: Appearance.m3colors.m3surfaceContainerLow
+                    border.width: 1
+                    border.color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.25)
 
-                    RowLayout {
-                        Layout.fillWidth: true
+                    ColumnLayout {
+                        anchors {
+                            fill: parent
+                            margins: 14
+                        }
                         spacing: 8
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            Item {
+                                width: 44
+                                height: 44
+
+                                CookieShape {
+                                    anchors.fill: parent
+                                    points: 7
+                                    color: Appearance.m3colors.m3primaryContainer
+                                }
+
+                                StyledText {
+                                    anchors.centerIn: parent
+                                    text: root.selectedDate.getDate()
+                                    font.pixelSize: 16
+                                    font.weight: 700
+                                    color: Appearance.m3colors.m3onPrimaryContainer
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: Qt.formatDate(root.selectedDate, "dddd")
+                                    font.pixelSize: 16
+                                    font.weight: 600
+                                    elide: Text.ElideRight
+                                    color: Appearance.m3colors.m3onSurface
+                                }
+
+                                StyledText {
+                                    Layout.fillWidth: true
+                                    text: Qt.formatDate(root.selectedDate, "MMMM yyyy")
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                    color: Appearance.m3colors.m3onSurfaceVariant
+                                }
+                            }
+
+                            M3IconButton {
+                                implicitWidth: 32
+                                implicitHeight: 32
+                                iconSize: 18
+                                icon: "add"
+                                variant: "tonal"
+                                label: "Add event"
+                                onClicked: {
+                                    const date = root.selectedDate;
+                                    eventForm.openAt(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 9, 0).getTime());
+                                }
+                            }
+                        }
 
                         StyledText {
                             Layout.fillWidth: true
-                            text: Qt.formatDate(root.selectedDate, "dddd, d MMMM")
-                            font.pixelSize: 16
-                            font.weight: 600
-                            elide: Text.ElideRight
-                            color: Appearance.m3colors.m3onSurface
+                            text: `${root.selectedTasks.length} task${root.selectedTasks.length === 1 ? "" : "s"} with a due date`
+                            font.pixelSize: 11
+                            color: Appearance.m3colors.m3onSurfaceVariant
                         }
 
-                        M3IconButton {
-                            implicitWidth: 32
-                            implicitHeight: 32
-                            iconSize: 18
-                            icon: "add"
-                            variant: "tonal"
-                            label: "Add event"
-                            onClicked: {
-                                const date = root.selectedDate;
-                                eventForm.openAt(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 9, 0).getTime());
-                            }
-                        }
-                    }
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
 
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: `${root.selectedTasks.length} task${root.selectedTasks.length === 1 ? "" : "s"} with a due date`
-                        font.pixelSize: 11
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                    }
+                            ListView {
+                                id: agendaList
+                                PanelWheelHandler { flickable: agendaList }
+                                anchors.fill: parent
+                                clip: true
+                                spacing: 2
+                                boundsBehavior: Flickable.StopAtBounds
+                                model: root.selectedTasks
 
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
+                                delegate: Rectangle {
+                                    id: agendaRow
+                                    required property var modelData
 
-                        ListView {
-                            id: agendaList
-                            anchors.fill: parent
-                            clip: true
-                            spacing: 8
-                            boundsBehavior: Flickable.StopAtBounds
-                            model: root.selectedTasks
+                                    width: ListView.view.width
+                                    height: 48
+                                    radius: 14
+                                    color: agendaHover.hovered
+                                        ? Appearance.m3colors.m3surfaceContainerHigh
+                                        : "transparent"
 
-                            delegate: Item {
-                                id: agendaWrapper
-                                required property var modelData
+                                    Behavior on color {
+                                        ColorAnimation { duration: 140 }
+                                    }
 
-                                width: ListView.view.width
-                                implicitHeight: agendaCard.implicitHeight
-
-                                M3Card {
-                                    id: agendaCard
-                                    width: parent.width
+                                    HoverHandler {
+                                        id: agendaHover
+                                    }
 
                                     RowLayout {
                                         anchors {
-                                            top: parent.top
-                                            left: parent.left
-                                            right: parent.right
+                                            fill: parent
+                                            leftMargin: 6
+                                            rightMargin: 10
                                         }
                                         spacing: 8
 
@@ -318,10 +380,10 @@ PanelWindow {
                                             implicitWidth: 32
                                             implicitHeight: 32
                                             iconSize: 18
-                                            icon: agendaWrapper.modelData.done ? "check_circle" : "radio_button_unchecked"
-                                            variant: agendaWrapper.modelData.done ? "tonal" : "standard"
-                                            label: agendaWrapper.modelData.done ? "Mark as pending" : "Mark as done"
-                                            onClicked: Tasks.toggle(agendaWrapper.modelData.id)
+                                            icon: agendaRow.modelData.done ? "check_circle" : "radio_button_unchecked"
+                                            variant: agendaRow.modelData.done ? "tonal" : "standard"
+                                            label: agendaRow.modelData.done ? "Mark as pending" : "Mark as done"
+                                            onClicked: Tasks.toggle(agendaRow.modelData.id)
                                         }
 
                                         ColumnLayout {
@@ -331,20 +393,20 @@ PanelWindow {
 
                                             StyledText {
                                                 Layout.fillWidth: true
-                                                text: agendaWrapper.modelData.title
+                                                text: agendaRow.modelData.title
                                                 font.pixelSize: 13
                                                 font.weight: 600
-                                                font.strikeout: agendaWrapper.modelData.done
+                                                font.strikeout: agendaRow.modelData.done
                                                 elide: Text.ElideRight
-                                                color: agendaWrapper.modelData.done
+                                                color: agendaRow.modelData.done
                                                     ? Appearance.m3colors.m3onSurfaceVariant
                                                     : Appearance.m3colors.m3onSurface
-                                                opacity: agendaWrapper.modelData.done ? 0.6 : 1
+                                                opacity: agendaRow.modelData.done ? 0.6 : 1
                                             }
 
                                             StyledText {
                                                 Layout.fillWidth: true
-                                                text: Qt.formatDateTime(new Date(agendaWrapper.modelData.dueTimestamp), "hh:mm")
+                                                text: Qt.formatDateTime(new Date(agendaRow.modelData.dueTimestamp), "hh:mm")
                                                 font.pixelSize: 10
                                                 color: Appearance.m3colors.m3onSurfaceVariant
                                             }
@@ -352,34 +414,34 @@ PanelWindow {
                                     }
                                 }
                             }
-                        }
 
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            width: parent.width
-                            visible: root.selectedTasks.length === 0
-                            spacing: 10
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                width: parent.width
+                                visible: root.selectedTasks.length === 0
+                                spacing: 10
 
-                            M3CookieBadge {
-                                Layout.alignment: Qt.AlignHCenter
-                                size: 56
-                                points: 4
-                                icon: "event_available"
-                            }
+                                M3CookieBadge {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    size: 56
+                                    points: 4
+                                    icon: "event_available"
+                                }
 
-                            StyledText {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: "No tasks this day"
-                                font.pixelSize: 14
-                                font.weight: 600
-                                color: Appearance.m3colors.m3onSurface
-                            }
+                                StyledText {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: "No tasks this day"
+                                    font.pixelSize: 14
+                                    font.weight: 600
+                                    color: Appearance.m3colors.m3onSurface
+                                }
 
-                            StyledText {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: "Tasks with a due date show up here"
-                                font.pixelSize: 11
-                                color: Appearance.m3colors.m3onSurfaceVariant
+                                StyledText {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: "Tasks with a due date show up here"
+                                    font.pixelSize: 11
+                                    color: Appearance.m3colors.m3onSurfaceVariant
+                                }
                             }
                         }
                     }
