@@ -4,169 +4,172 @@ import qs.services
 import QtQuick
 import QtQuick.Layouts
 
-// Lyrics body: an adaptive five-line window for synced lyrics (the active
-// line stays centered while each slot grows with its content), a scrollable
-// list for unsynced lyrics, soft edge fades and a clean empty state.
+// Scrollable lyrics with progressive reveal and auto-follow while synced.
 Item {
     id: root
 
-    component LyricSlot: Item {
-        id: slot
-        property int offset: 0
+    property bool followCurrent: true
 
-        readonly property int lineIndex: Music.lyricIndex + slot.offset
-        readonly property bool valid: slot.lineIndex >= 0 && slot.lineIndex < Music.lyrics.length
-        readonly property bool active: slot.offset === 0
+    Component.onCompleted: Qt.callLater(() => {
+        if (Music.lyricIndex >= 0) list.follow();
+        else list.followY = list.contentY;
+    })
 
-        implicitHeight: lineText.implicitHeight
-        height: slot.valid ? implicitHeight : 0
+    ListView {
+        id: list
+        anchors {
+            left: parent.left
+            right: parent.right
+            verticalCenter: parent.verticalCenter
+        }
+        height: Math.min(parent.height, 238)
+        clip: true
+        spacing: 2
+        boundsBehavior: Flickable.StopAtBounds
+        model: Music.lyrics
+        cacheBuffer: 600
+
+        property bool animating: false
+        property real followY: 0
+
+        function targetY() {
+            if (Music.lyricIndex < 0) return 0;
+            const item = itemAtIndex(Music.lyricIndex);
+            const limit = Math.max(0, contentHeight - height);
+            if (!item) return Math.max(0, Math.min(limit, Music.lyricIndex * 58 - height / 2));
+            return Math.max(0, Math.min(limit, item.y + item.height / 2 - height / 2));
+        }
+
+        function follow() {
+            if (!Music.lyricsSynced || Music.lyricIndex < 0) return;
+            const item = itemAtIndex(Music.lyricIndex);
+            if (!item) {
+                positionViewAtIndex(Music.lyricIndex, ListView.Center);
+                followY = contentY;
+                return;
+            }
+            animating = true;
+            followY = targetY();
+            followAnim.to = followY;
+            followAnim.restart();
+        }
+
+        onContentYChanged: {
+            if (animating || !root.followCurrent) return;
+            if (Math.abs(contentY - followY) > 14) root.followCurrent = false;
+        }
+
+        onMovementStarted: {
+            root.followCurrent = false;
+            followAnim.stop();
+            animating = false;
+        }
+
+        onFlickStarted: {
+            root.followCurrent = false;
+            followAnim.stop();
+            animating = false;
+        }
+
+        NumberAnimation {
+            id: followAnim
+            target: list
+            property: "contentY"
+            duration: 260
+            easing.type: Easing.OutCubic
+            onFinished: list.animating = false
+        }
+
+    delegate: Item {
+        id: row
+        required property int index
+        required property var modelData
+
+        readonly property bool active: index === Music.lyricIndex
+        readonly property int distance: Music.lyricIndex < 0
+            ? 99
+            : Math.abs(index - Music.lyricIndex)
+
+        width: ListView.view.width
+        height: 58
+        opacity: 0
+        transform: Translate { id: rowShift; y: 6 }
+
+        Component.onCompleted: rowIntro.start()
+
+        ParallelAnimation {
+            id: rowIntro
+            NumberAnimation { target: row; property: "opacity"; to: 1; duration: 220 }
+            NumberAnimation {
+                target: rowShift
+                property: "y"
+                to: 0
+                duration: 260
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.snappy
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: row.modelData.time >= 0
+            cursorShape: row.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: Music.seekToTime(row.modelData.time)
+        }
 
         StyledText {
-            id: lineText
             anchors {
                 left: parent.left
                 right: parent.right
                 leftMargin: 10
                 rightMargin: 10
-            }
-            visible: slot.valid
-            text: slot.valid ? Music.lyrics[slot.lineIndex].text : ""
-            textFormat: Text.PlainText
-            wrapMode: Text.Wrap
-            maximumLineCount: slot.active ? 6 : 4
-            elide: Text.ElideRight
-            font.pixelSize: slot.active ? 26 : 15
-            font.weight: slot.active ? 800 : 400
-            color: slot.active
-                ? Appearance.m3colors.m3primary
-                : Appearance.m3colors.m3onSurfaceVariant
-            opacity: slot.active
-                ? 1
-                : Math.abs(slot.offset) === 1
-                    ? 0.45
-                    : Math.abs(slot.offset) === 2 ? 0.15 : 0.07
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            enabled: slot.valid && Music.lyrics[slot.lineIndex].time >= 0
-            cursorShape: slot.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: Music.seekToTime(Music.lyrics[slot.lineIndex].time)
-        }
-    }
-
-    Item {
-        anchors.fill: parent
-        clip: true
-        visible: Music.lyricsSynced
-
-        LyricSlot {
-            id: activeSlot
-            offset: 0
-            anchors {
-                left: parent.left
-                right: parent.right
                 verticalCenter: parent.verticalCenter
             }
-        }
-
-        LyricSlot {
-            id: previousOne
-            offset: -1
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: activeSlot.top
-                bottomMargin: 4
-            }
-        }
-
-        LyricSlot {
-            id: previousTwo
-            offset: -2
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: previousOne.top
-                bottomMargin: 2
-            }
-        }
-
-        LyricSlot {
-            id: previousThree
-            offset: -3
-            anchors {
-                left: parent.left
-                right: parent.right
-                bottom: previousTwo.top
-                bottomMargin: 2
-            }
-        }
-
-
-        LyricSlot {
-            id: nextOne
-            offset: 1
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: activeSlot.bottom
-                topMargin: 4
-            }
-        }
-
-        LyricSlot {
-            id: nextTwo
-            offset: 2
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: nextOne.bottom
-                topMargin: 2
-            }
-        }
-
-        LyricSlot {
-            id: nextThree
-            offset: 3
-            anchors {
-                left: parent.left
-                right: parent.right
-                top: nextTwo.bottom
-                topMargin: 2
-            }
-        }
-
-    }
-
-    ListView {
-        anchors.fill: parent
-        visible: !Music.lyricsSynced
-        clip: true
-        spacing: 8
-        boundsBehavior: Flickable.StopAtBounds
-        model: Music.lyricsSynced ? [] : Music.lyrics
-
-        delegate: StyledText {
-            required property var modelData
-            x: 10
-            width: ListView.view.width - 20
-            text: modelData.text
+            text: row.modelData.text
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
-            font.pixelSize: 15
-            color: Appearance.m3colors.m3onSurfaceVariant
-            opacity: 0.55
+            maximumLineCount: row.active ? 2 : 1
+            elide: Text.ElideRight
+            font.pixelSize: row.active ? 24 : 14
+            font.weight: row.active ? 700 : 400
+            font.letterSpacing: row.active ? -0.3 : 0
+            color: row.active
+                ? Appearance.m3colors.m3primary
+                : Appearance.m3colors.m3onSurfaceVariant
+            opacity: row.active
+                ? 1
+                : row.distance === 1 ? 0.45 : 0.18
+
+            Behavior on opacity {
+                NumberAnimation { duration: 240 }
+            }
+        }
+    }
+    }
+
+    Connections {
+        target: Music
+
+        function onLyricIndexChanged() {
+            if (root.followCurrent) list.follow();
+        }
+
+        function onLyricsChanged() {
+            root.followCurrent = true;
+            Qt.callLater(() => {
+                list.followY = list.contentY;
+                list.follow();
+            });
         }
     }
 
     Rectangle {
         anchors {
-            top: parent.top
+            top: list.top
             left: parent.left
             right: parent.right
         }
-        height: 24
+        height: 30
         gradient: Gradient {
             GradientStop { position: 0.0; color: Appearance.m3colors.m3surface }
             GradientStop { position: 1.0; color: "transparent" }
@@ -175,14 +178,58 @@ Item {
 
     Rectangle {
         anchors {
-            bottom: parent.bottom
+            bottom: list.bottom
             left: parent.left
             right: parent.right
         }
-        height: 24
+        height: 30
         gradient: Gradient {
             GradientStop { position: 0.0; color: "transparent" }
             GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
+        }
+    }
+
+    Rectangle {
+        id: backPill
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: list.bottom
+            bottomMargin: 6
+        }
+        width: backRow.implicitWidth + 24
+        height: 32
+        radius: 16
+        color: Appearance.m3colors.m3secondaryContainer
+        visible: Music.lyricsSynced && !root.followCurrent
+
+        Row {
+            id: backRow
+            anchors.centerIn: parent
+            spacing: 6
+
+            MaterialSymbol {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "my_location"
+                iconSize: 15
+                color: Appearance.m3colors.m3onSecondaryContainer
+            }
+
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Back to current"
+                font.pixelSize: 11
+                font.weight: 600
+                color: Appearance.m3colors.m3onSecondaryContainer
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                root.followCurrent = true;
+                list.follow();
+            }
         }
     }
 
@@ -203,7 +250,7 @@ Item {
         StyledText {
             Layout.alignment: Qt.AlignHCenter
             text: Music.lyricsState === "loading" ? "Looking for lyrics..." : "No lyrics found"
-            font.pixelSize: 15
+            font.pixelSize: 13
             color: Appearance.m3colors.m3onSurfaceVariant
             opacity: 0.7
         }

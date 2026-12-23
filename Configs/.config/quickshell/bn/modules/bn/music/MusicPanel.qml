@@ -122,19 +122,19 @@ PanelWindow {
 
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
-                    spacing: 12
+                    spacing: 18
 
                     M3IconButton {
                         Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: 38
-                        implicitHeight: 38
-                        iconSize: 18
+                        implicitWidth: 34
+                        implicitHeight: 34
+                        iconSize: 17
                         icon: "shuffle"
                         variant: Music.shuffle ? "tertiary" : "surface"
-                        cornerTopLeft: 12
-                        cornerTopRight: 12
-                        cornerBottomLeft: 12
-                        cornerBottomRight: 12
+                        cornerTopLeft: 10
+                        cornerTopRight: 10
+                        cornerBottomLeft: 10
+                        cornerBottomRight: 10
                         label: "Toggle shuffle"
                         enabled: Music.available
                         onClicked: Music.toggleShuffle()
@@ -146,15 +146,15 @@ PanelWindow {
 
                         M3IconButton {
                             Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: 48
-                            implicitHeight: 44
-                            iconSize: 22
+                            implicitWidth: 42
+                            implicitHeight: 42
+                            iconSize: 21
                             icon: "skip_previous"
                             variant: "tonal"
-                            cornerTopLeft: 16
-                            cornerTopRight: 16
-                            cornerBottomLeft: 16
-                            cornerBottomRight: 16
+                            cornerTopLeft: 14
+                            cornerTopRight: 14
+                            cornerBottomLeft: 14
+                            cornerBottomRight: 14
                             label: "Previous track"
                             enabled: Music.available
                             onClicked: Music.previous()
@@ -162,19 +162,26 @@ PanelWindow {
 
                         M3IconButton {
                             Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: 68
-                            implicitHeight: 48
-                            iconSize: 26
+                            implicitWidth: Music.isPlaying ? 96 : 84
+                            implicitHeight: 72
+                            iconSize: 34
                             icon: Music.isPlaying ? "pause" : "play_arrow"
                             variant: "filled"
-                            radius: Music.isPlaying ? 24 : 16
+                            radius: Music.isPlaying ? 36 : 24
                             label: Music.isPlaying ? "Pause" : "Play"
                             enabled: Music.available
                             onClicked: Music.playPause()
 
                             Behavior on radius {
                                 NumberAnimation {
-                                    duration: 240
+                                    duration: 260
+                                    easing.type: Easing.BezierSpline
+                                    easing.bezierCurve: Appearance.animationCurves.microBounce
+                                }
+                            }
+                            Behavior on implicitWidth {
+                                NumberAnimation {
+                                    duration: 260
                                     easing.type: Easing.BezierSpline
                                     easing.bezierCurve: Appearance.animationCurves.microBounce
                                 }
@@ -183,15 +190,15 @@ PanelWindow {
 
                         M3IconButton {
                             Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: 48
-                            implicitHeight: 44
-                            iconSize: 22
+                            implicitWidth: 42
+                            implicitHeight: 42
+                            iconSize: 21
                             icon: "skip_next"
                             variant: "tonal"
-                            cornerTopLeft: 16
-                            cornerTopRight: 16
-                            cornerBottomLeft: 16
-                            cornerBottomRight: 16
+                            cornerTopLeft: 14
+                            cornerTopRight: 14
+                            cornerBottomLeft: 14
+                            cornerBottomRight: 14
                             label: "Next track"
                             enabled: Music.available
                             onClicked: Music.next()
@@ -200,15 +207,15 @@ PanelWindow {
 
                     M3IconButton {
                         Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: 38
-                        implicitHeight: 38
-                        iconSize: 18
+                        implicitWidth: 34
+                        implicitHeight: 34
+                        iconSize: 17
                         icon: Music.loopTrack ? "repeat_one" : "repeat"
                         variant: Music.looping ? "tonal" : "surface"
-                        cornerTopLeft: 12
-                        cornerTopRight: 12
-                        cornerBottomLeft: 12
-                        cornerBottomRight: 12
+                        cornerTopLeft: 10
+                        cornerTopRight: 10
+                        cornerBottomLeft: 10
+                        cornerBottomRight: 10
                         label: "Cycle repeat mode"
                         enabled: Music.available
                         onClicked: Music.cycleLoop()
@@ -226,10 +233,10 @@ PanelWindow {
                     spacing: 8
 
                     Rectangle {
-                        implicitHeight: 28
-                        implicitWidth: lyricsBadgeRow.implicitWidth + 20
-                        radius: 14
-                        color: Appearance.m3colors.m3surfaceContainerHigh
+                        implicitHeight: 30
+                        implicitWidth: lyricsBadgeRow.implicitWidth + 22
+                        radius: 15
+                        color: Appearance.m3colors.m3secondaryContainer
 
                         RowLayout {
                             id: lyricsBadgeRow
@@ -240,15 +247,16 @@ PanelWindow {
                                 Layout.alignment: Qt.AlignVCenter
                                 text: "lyrics"
                                 iconSize: 18
-                                color: Appearance.m3colors.m3primary
+                                fill: 1
+                                color: Appearance.m3colors.m3onSecondaryContainer
                             }
 
                             StyledText {
                                 Layout.alignment: Qt.AlignVCenter
                                 text: "Lyrics"
-                                font.pixelSize: 14
+                                font.pixelSize: 12
                                 font.weight: 600
-                                color: Appearance.m3colors.m3onSurfaceVariant
+                                color: Appearance.m3colors.m3onSecondaryContainer
                             }
                         }
                     }
