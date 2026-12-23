@@ -1,0 +1,9 @@
+{
+  "custom/syncthing": {
+    "exec": "~/.local/bin/system/syncthing.sh waybar",
+    "return-type": "json",
+    "interval": 7,
+    "tooltip": true,
+    "on-click": "qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call syncthing toggle || xdg-open http://127.0.0.1:8384"
+  }
+}

@@ -22,6 +22,7 @@ import qs.modules.bn.pomodoro
 import qs.modules.bn.recorder
 import qs.modules.bn.screenCorners
 import qs.modules.bn.screenshot
+import qs.modules.bn.syncthing
 import qs.modules.bn.tasks
 import qs.modules.bn.wallpaper
 import qs.modules.bn.whatsnew
@@ -41,6 +42,7 @@ ShellRoot {
     Pomodoro {}
     Recorder {}
     Screenshot {}
+    Syncthing {}
     Tasks {}
     Wallpaper {}
     WhatsNew {}

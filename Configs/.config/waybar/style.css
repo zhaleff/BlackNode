@@ -90,6 +90,7 @@ tooltip label {
   margin: 0em 0.2em 0em -0.3em;
 }
 
+#custom-syncthing,
 #custom-bluetooth {
   margin: 0em -0.27em 0em 0.13em;
 }
@@ -154,6 +155,23 @@ tooltip label {
 
 #wireplumber {
   padding: 0em 0.4em 0em 0em;
+}
+
+/* Syncthing */
+#custom-syncthing.syncing {
+  color: @primary;
+}
+
+#custom-syncthing.error {
+  color: @error;
+}
+
+#custom-syncthing.paused {
+  color: @on-surface-variant;
+}
+
+#custom-syncthing.disconnected {
+  color: @outline;
 }
 
 #idle_inhibitor.activated {

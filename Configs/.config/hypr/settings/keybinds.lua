@@ -46,6 +46,8 @@ local launchers = {
   { "SHIFT + S", qs .. " ipc call screenshot region" },
   { "SHIFT + T", qs .. " ipc call tasks toggle" },
   { "SHIFT + X", "wlogout -b 6" },
+  { "SHIFT + W", qs .. " ipc call whatsnew toggle" },
+  { "SHIFT + Y", qs .. " ipc call syncthing toggle" },
   { "SHIFT + A", qs .. " ipc call screenshot lens" },
   { "SHIFT + ESCAPE", "systemctl suspend" },
   { "CTRL + ALT + UP", waybar .. "launch.sh" },

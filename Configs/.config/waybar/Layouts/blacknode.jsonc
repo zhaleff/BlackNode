@@ -31,7 +31,7 @@
   },
   "group/hollow-right-1": {
     "orientation": "horizontal",
-    "modules": ["network", "custom/bluetooth", "custom/cameraPrivacy", "custom/microphonePrivacy", "custom/recordingPrivacy", "custom/notDisturb", "backlight", "wireplumber", "battery", "tray"]
+    "modules": ["network", "custom/syncthing", "custom/bluetooth", "custom/cameraPrivacy", "custom/microphonePrivacy", "custom/recordingPrivacy", "custom/notDisturb", "backlight", "wireplumber", "battery", "tray"]
   },
   "group/hollow-center": {
     "orientation": "horizontal",

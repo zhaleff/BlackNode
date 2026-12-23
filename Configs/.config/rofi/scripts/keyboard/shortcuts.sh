@@ -20,6 +20,8 @@ declare -A actions=(
     ["SUPER + W  →  Wallpaper select"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call wallpaper toggle"
     ["SUPER + V  →  Clipboard"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call clipboard toggle"
     ["SUPER + SHIFT + T  →  Tasks"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call tasks toggle"
+    ["SUPER + SHIFT + W  →  What's New"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call whatsnew toggle"
+    ["SUPER + SHIFT + Y  →  Syncthing"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call syncthing toggle"
     ["SUPER + ESCAPE  →  Lock screen"]="hyprlock"
 )
 
