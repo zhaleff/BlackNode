@@ -21,26 +21,4 @@ SELECTED=$(find "$WALL_DIR" -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -ina
 
 [[ -z "$SELECTED" ]] && exit 0
 
-pgrep -x "awww" > /dev/null || awww &
-
-if ! awww img "$SELECTED" --transition-type=random; then
-    notify-send "Wallpaper" "Failed to set wallpaper" -i "$ICON"
-    exit 1
-fi
-
-cp "$SELECTED" ~/.config/hypr/hyprlock.png
-
-THEME_MODE=$(cat "$MODE_FILE" 2>/dev/null || echo "light")
-APPLY_COLORS="$HOME/.local/bin/blacknode/apply-colors.sh"
-
-if ! bash "$APPLY_COLORS" "$THEME_MODE" "$SELECTED"; then
-    notify-send "Wallpaper" "Theme generation failed, wallpaper still applied" -i "$ICON"
-    exit 1
-fi
-
-killall dunst 2>/dev/null
-dunst &
-pkill -USR1 cava 2>/dev/null
-killall -USR1 kitty 2>/dev/null
-
-notify-send "Wallpaper" "Correctly applied $SELECTED" -i "$ICON"
+exec bash "$HOME/.local/bin/blacknode/wallpaper-apply.sh" "$SELECTED"
