@@ -1,0 +1,130 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+/**
+ * Pomodoro state machine. Timestamps keep the count accurate across suspend
+ * and timer drift. The singleton is kept alive by its scope so a running
+ * session continues with the panel closed.
+ */
+Singleton {
+    id: root
+
+    readonly property int focusDuration: 25 * 60
+    readonly property int shortDuration: 5 * 60
+    readonly property int longDuration: 15 * 60
+    readonly property int cyclesBeforeLong: 4
+
+    readonly property int durationSeconds: root.durationFor(root.phase)
+    readonly property real progress: root.durationSeconds > 0
+        ? 1 - root.remainingSeconds / root.durationSeconds
+        : 0
+    readonly property string timeLabel: `${root.pad(Math.floor(root.remainingSeconds / 60))}:${root.pad(root.remainingSeconds % 60)}`
+    readonly property string phaseLabel: root.phase === "focus"
+        ? "Focus"
+        : root.phase === "short" ? "Short break" : "Long break"
+
+    property string phase: "focus"
+    property bool running: false
+    property int remainingSeconds: root.focusDuration
+    property int completedFocus: 0
+    property double endTimestamp: 0
+
+    function pad(value) {
+        return String(value).padStart(2, "0");
+    }
+
+    function durationFor(phase) {
+        if (phase === "short") return root.shortDuration;
+        if (phase === "long") return root.longDuration;
+        return root.focusDuration;
+    }
+
+    function setPhase(phase) {
+        root.running = false;
+        root.endTimestamp = 0;
+        root.phase = phase;
+        root.remainingSeconds = root.durationFor(phase);
+    }
+
+    function start() {
+        if (root.running || root.remainingSeconds <= 0) return;
+        root.running = true;
+        root.endTimestamp = Date.now() + root.remainingSeconds * 1000;
+    }
+
+    function pause() {
+        if (!root.running) return;
+        root.remainingSeconds = Math.max(0, Math.ceil((root.endTimestamp - Date.now()) / 1000));
+        root.running = false;
+        root.endTimestamp = 0;
+    }
+
+    function toggle() {
+        if (root.running) root.pause();
+        else root.start();
+    }
+
+    function reset() {
+        root.running = false;
+        root.endTimestamp = 0;
+        root.remainingSeconds = root.durationFor(root.phase);
+    }
+
+    function skip() {
+        root.advance(false);
+    }
+
+    function advance(completed) {
+        const wasFocus = root.phase === "focus";
+        if (wasFocus && completed) root.completedFocus++;
+
+        if (wasFocus) {
+            root.phase = completed && root.completedFocus % root.cyclesBeforeLong === 0
+                ? "long"
+                : "short";
+        } else {
+            root.phase = "focus";
+        }
+
+        root.running = false;
+        root.endTimestamp = 0;
+        root.remainingSeconds = root.durationFor(root.phase);
+
+        if (!completed) return;
+        if (wasFocus) {
+            root.notify("Focus complete",
+                root.phase === "long" ? "Take a long break" : "Take a short break");
+        } else {
+            root.notify("Break over", "Back to focus");
+        }
+    }
+
+    function notify(title, body) {
+        Quickshell.execDetached([
+            "notify-send", "-a", "Pomodoro", "-u", "normal",
+            "-i", "appointment-soon", title, body
+        ]);
+    }
+
+    function tick() {
+        if (!root.running) return;
+        const left = Math.max(0, Math.ceil((root.endTimestamp - Date.now()) / 1000));
+        if (left === root.remainingSeconds) return;
+        root.remainingSeconds = left;
+        if (left <= 0) root.advance(true);
+    }
+
+    // Called by the always-loaded scope so the singleton exists from startup.
+    function keepAlive() {}
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.running
+        onTriggered: root.tick()
+    }
+}
