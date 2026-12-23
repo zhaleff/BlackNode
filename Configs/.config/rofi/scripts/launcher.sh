@@ -46,6 +46,6 @@ case "$choice" in
     *"Google Lens") exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call screenshot lens ;;
     *"Wallpaper")   exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call wallpaper toggle ;;
     *"Emoji Picker") exec bash "$ROFI_DIR/scripts/utilities/emoji.sh" ;;
-    *"Whats New")   exec bash "$ROFI_DIR/scripts/system/whatnews.sh" ;;
+    *"Whats New")   exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call whatsnew toggle ;;
     *"Session")     exec bash "$ROFI_DIR/scripts/system/powermenu.sh" ;;
 esac
