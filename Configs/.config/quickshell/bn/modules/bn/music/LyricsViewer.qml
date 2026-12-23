@@ -17,6 +17,7 @@ Item {
 
     ListView {
         id: list
+        PanelWheelHandler { flickable: list }
         anchors {
             left: parent.left
             right: parent.right

@@ -213,6 +213,7 @@ PanelWindow {
 
                 ListView {
                     id: historyList
+            PanelWheelHandler { flickable: historyList }
                     anchors.fill: parent
                     visible: !root.pinMode
                     clip: true
@@ -255,6 +256,7 @@ PanelWindow {
 
                 ListView {
                     id: pinList
+            PanelWheelHandler { flickable: pinList }
                     anchors.fill: parent
                     visible: root.pinMode
                     clip: true

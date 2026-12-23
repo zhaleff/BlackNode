@@ -90,6 +90,7 @@ PanelWindow {
 
                 ListView {
                     id: monitorList
+            PanelWheelHandler { flickable: monitorList }
                     anchors.fill: parent
                     clip: true
                     spacing: 8

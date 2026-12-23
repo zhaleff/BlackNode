@@ -202,6 +202,7 @@ PanelWindow {
 
                 ListView {
                     id: groupList
+            PanelWheelHandler { flickable: groupList }
                     anchors.fill: parent
                     clip: true
                     spacing: 14

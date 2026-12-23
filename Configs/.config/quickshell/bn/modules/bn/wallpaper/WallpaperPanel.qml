@@ -223,6 +223,7 @@ PanelWindow {
 
                     GridView {
                         id: grid
+            PanelWheelHandler { flickable: grid }
                         anchors.fill: parent
                         clip: true
                         cellWidth: Math.max(1, width / root.columnCount)

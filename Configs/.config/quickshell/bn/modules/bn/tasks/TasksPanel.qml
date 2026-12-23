@@ -195,6 +195,7 @@ PanelWindow {
 
                 ListView {
                     id: taskList
+            PanelWheelHandler { flickable: taskList }
                     anchors.fill: parent
                     clip: true
                     spacing: 8
