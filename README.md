@@ -1,25 +1,54 @@
 <div align="center">
 
-<img src="./Images/musicPlayer.png" alt="BlackNode desktop with the music player open" width="100%">
+<img src="./Images/desktop.png" alt="BlackNode desktop with the bar and wallpaper" width="100%">
 
 <div align="center">
-<img src="./Images/cavaNvim.png" alt="Cava and Neovim sharing the desktop palette" width="49%">
+<img src="./Images/workspacesPreview.png" alt="Workspace overview with ten live workspace thumbnails" width="100%">
+</div>
+
+<div align="center">
+<img src="./Images/musicPlayer.png" alt="Music player with album art, cava visualizer and synced lyrics" width="49%">
+<img src="./Images/notification.png" alt="Notification history grouped by app with cover art thumbnails" width="49%">
+</div>
+
+<div align="center">
+<img src="./Images/calendar.png" alt="Calendar with agenda and tasks due on the selected day" width="49%">
+<img src="./Images/taskManager.png" alt="Tasks panel using the grouped expressive list style" width="49%">
+</div>
+
+<div align="center">
+<img src="./Images/launcher.png" alt="Rofi application launcher" width="49%">
 <img src="./Images/wallselect.png" alt="Wallpaper selector that generates the palette" width="49%">
 </div>
 
 <div align="center">
+<img src="./Images/monitor.png" alt="Display settings panel" width="49%">
+<img src="./Images/clipboard.png" alt="Clipboard history panel" width="49%">
+</div>
+
+<div align="center">
 <img src="./Images/blacknodeMenu.png" alt="The BlackNode control menu" width="49%">
-<img src="./Images/launcherApp.png" alt="Application launcher" width="49%">
+<img src="./Images/pomodoro.png" alt="Pomodoro timer panel" width="49%">
 </div>
 
 <div align="center">
+<img src="./Images/screenshots.png" alt="Screenshot region selector" width="49%">
+<img src="./Images/dolphin.png" alt="Dolphin file manager with the generated palette" width="49%">
+</div>
+
+<div align="center">
+<img src="./Images/neovim.png" alt="Neovim with the BlackNode palette" width="49%">
 <img src="./Images/fastfetch.png" alt="Fastfetch with BlackNode colors" width="49%">
-<img src="./Images/btop.png" alt="btop with the generated palette" width="49%">
 </div>
 
 <div align="center">
-<img src="./Images/screenshotMenu.png" alt="Screenshot menu" width="49%">
-<img src="./Images/wlogout.png" alt="Session menu" width="49%">
+<img src="./Images/btop.png" alt="btop with the generated palette" width="49%">
+<img src="./Images/hyprlock.png" alt="Lock screen with clock and date" width="49%">
+</div>
+
+<div align="center">
+<img src="./Images/logout.png" alt="Quick session actions bar" width="49%">
+<img src="./Images/wlogout.png" alt="Session menu with lock, suspend, logout, reboot and shutdown" width="49%">
 </div>
 
 <sub>Every screenshot comes from a running session.</sub>
