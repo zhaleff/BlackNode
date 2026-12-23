@@ -23,7 +23,7 @@ choice=$(printf '%s\n' \
     "󰞅  Emoji Picker" \
     "󰎕  Whats New" \
     "󰐥  Session" \
-    | rofi -dmenu -theme "$THEME" -p "BlackNode")
+    | rofi -dmenu -theme "$THEME" -p "BlackNode" -theme-str 'listview { columns: 2; }' -theme-str 'window { width: 47%; }'  )
 
 [[ -z "$choice" ]] && exit 0
 

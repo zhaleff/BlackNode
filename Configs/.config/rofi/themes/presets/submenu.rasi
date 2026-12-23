@@ -6,7 +6,7 @@ configuration {
 }
 
 window {
-    width:                       45%;
+    width:                       35%;
     height:                      78%;
     transparency:                "real";
     location:                    center;
@@ -47,7 +47,7 @@ entry {
 }
 listview {
     enabled:                     true;
-    columns:                     2;
+    columns:                     1;
     lines:                       6;
     spacing:                     4px;
     padding:                     0px;
