@@ -26,7 +26,8 @@ ClippingRectangle {
 
     Image {
         anchors.fill: parent
-        anchors.margins: 4
+        clip: true
+        mipmap: true
         visible: !root.isFolder
         source: root.isFolder ? "" : "file://" + root.path
         sourceSize.width: 360
