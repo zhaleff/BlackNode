@@ -45,7 +45,7 @@ local launchers = {
   { "SHIFT + T", qs .. " ipc call tasks toggle" },
   { "SHIFT + A", "pavucontrol" },
   { "SHIFT + X", "wlogout -b 6" },
-  { "SHIFT + L", "systemctl suspend" },
+  { "SHIFT + ESCAPE", "systemctl suspend" },
   { "CTRL + ALT + UP", waybar .. "launch.sh" },
   { "CTRL + ALT + DOWN", waybar .. "script.sh" },
 }
