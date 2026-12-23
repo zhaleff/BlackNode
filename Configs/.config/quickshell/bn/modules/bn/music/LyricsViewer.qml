@@ -10,6 +10,10 @@ Item {
 
     property bool followCurrent: true
 
+    readonly property bool waitingForLyric: Music.lyricsSynced
+        && Music.lyrics.length > 0
+        && Music.lyricIndex < 0
+
     Component.onCompleted: {
         if (Music.lyricIndex >= 0) list.follow();
         else list.followY = list.contentY;
@@ -29,6 +33,12 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         model: Music.lyrics
         cacheBuffer: 600
+        enabled: !root.waitingForLyric
+        opacity: root.waitingForLyric ? 0 : 1
+
+        Behavior on opacity {
+            NumberAnimation { duration: 220 }
+        }
 
         property bool animating: false
         property real followY: 0
@@ -148,6 +158,89 @@ Item {
     }
     }
 
+    // No active line (intro, instrumental gap or seek before the first line):
+    // wait with an animated note instead of highlighting the next lyric.
+    Item {
+        id: waiting
+        anchors.centerIn: parent
+        width: 120
+        height: 92
+        visible: opacity > 0
+        opacity: root.waitingForLyric ? 1 : 0
+
+        Behavior on opacity {
+            NumberAnimation { duration: 220 }
+        }
+
+        Item {
+            id: noteWrap
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 2
+            width: 54
+            height: 54
+
+            CookieShape {
+                anchors.fill: parent
+                points: 4
+                color: Appearance.withAlpha(Appearance.m3colors.m3primary, 0.16)
+
+                NumberAnimation on rotation {
+                    running: root.waitingForLyric
+                    loops: Animation.Infinite
+                    from: 0
+                    to: 360
+                    duration: 9000
+                }
+            }
+
+            MaterialSymbol {
+                anchors.centerIn: parent
+                text: "music_note"
+                iconSize: 24
+                color: Appearance.m3colors.m3primary
+
+                SequentialAnimation on scale {
+                    running: root.waitingForLyric
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 1.15; duration: 700; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 0.95; duration: 700; easing.type: Easing.InOutSine }
+                }
+            }
+        }
+
+        Row {
+            anchors {
+                top: noteWrap.bottom
+                topMargin: 8
+                horizontalCenter: parent.horizontalCenter
+            }
+            spacing: 7
+
+            Repeater {
+                model: 3
+
+                delegate: Rectangle {
+                    required property int index
+
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: Appearance.m3colors.m3onSurfaceVariant
+                    opacity: 0.25
+
+                    SequentialAnimation on opacity {
+                        running: root.waitingForLyric
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: index * 170 }
+                        NumberAnimation { to: 1; duration: 260 }
+                        NumberAnimation { to: 0.25; duration: 260 }
+                        PauseAnimation { duration: (2 - index) * 170 }
+                    }
+                }
+            }
+        }
+    }
+
     Connections {
         target: Music
 
@@ -199,7 +292,7 @@ Item {
         height: 32
         radius: 16
         color: Appearance.m3colors.m3secondaryContainer
-        visible: Music.lyricsSynced && !root.followCurrent
+        visible: Music.lyricsSynced && !root.followCurrent && !root.waitingForLyric
 
         Row {
             id: backRow

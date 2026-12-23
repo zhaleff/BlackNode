@@ -229,6 +229,11 @@ Singleton {
             root.lyricIndex = -1;
             return;
         }
+        // Intro or a seek before the first line: nothing is being sung yet.
+        if (root.elapsed < lines[0].time) {
+            root.lyricIndex = -1;
+            return;
+        }
         let index = Math.max(0, root.lyricIndex);
         while (index + 1 < lines.length && lines[index + 1].time <= root.elapsed) index++;
         while (index > 0 && lines[index].time > root.elapsed) index--;
