@@ -16,7 +16,7 @@ choice=$(printf '%s\n' \
     "󰍹  Monitor" \
     "  Pomodoro" \
     "󰆞  Screenshots" \
-    "  Record Screen" \
+    "  Quick Record" \
     "󰸉  Wallpaper" \
     "󰞅  Emoji Picker" \
     "󰎕  Whats New" \
@@ -38,9 +38,9 @@ case "$choice" in
     *"Shorcuts")    exec bash "$ROFI_DIR/scripts/keyboard/shortcuts.sh" ;;
     *"Monitor")     exec bash "$ROFI_DIR/scripts/display/monitor.sh" ;;
     *"Pomodoro")    exec bash "$ROFI_DIR/scripts/pomodoro/pomodoro.sh" ;;
-    *"Record Screen") exec bash "$ROFI_DIR/scripts/recording/recordscreen.sh" ;;
+    *"Quick Record") exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call recorder toggle ;;
     *"Screenshots") exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call screenshot region ;;
-    *"Wallpaper")   exec bash "$ROFI_DIR/scripts/appearance/wallpaper.sh" ;;
+    *"Wallpaper")   exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call wallpaper toggle ;;
     *"Emoji Picker") exec bash "$ROFI_DIR/scripts/utilities/emoji.sh" ;;
     *"Whats New")   exec bash "$ROFI_DIR/scripts/system/whatnews.sh" ;;
     *"Session")     exec bash "$ROFI_DIR/scripts/system/powermenu.sh" ;;

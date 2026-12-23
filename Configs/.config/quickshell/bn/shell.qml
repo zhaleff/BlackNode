@@ -16,9 +16,11 @@ import qs.modules.bn.music
 import qs.modules.bn.notifications
 import qs.modules.bn.onScreenDisplay
 import qs.modules.bn.polkit
+import qs.modules.bn.recorder
 import qs.modules.bn.screenCorners
 import qs.modules.bn.screenshot
 import qs.modules.bn.tasks
+import qs.modules.bn.wallpaper
 
 ShellRoot {
     id: root
@@ -29,8 +31,10 @@ ShellRoot {
     Clipboard {}
     ScreenCorners {}
     Polkit {}
+    Recorder {}
     Screenshot {}
     Tasks {}
+    Wallpaper {}
 
     Component.onCompleted: {
         MaterialThemeLoader.reapplyTheme();
