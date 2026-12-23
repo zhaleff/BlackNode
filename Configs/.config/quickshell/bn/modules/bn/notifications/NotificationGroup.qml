@@ -7,7 +7,6 @@ import QtQuick.Layouts
 ColumnLayout {
     id: group
 
-    required property int index
     required property var groupData
 
     property bool selected: false
@@ -84,13 +83,24 @@ ColumnLayout {
     Repeater {
         model: group.groupData.items
 
-        delegate: NotificationCard {
+        delegate: Item {
+            id: notificationWrapper
+            required property var modelData
+
             Layout.fillWidth: true
-            notification: modelData
-            expanded: group.expandedId === modelData.id
-            timeLabel: group.ageFormatter ? group.ageFormatter(modelData.timestamp) : ""
-            onExpandRequested: group.expandRequested(modelData.id)
-            onRemoveRequested: group.removeRequested(modelData.id)
+            implicitHeight: notificationCard.implicitHeight
+
+            NotificationCard {
+                id: notificationCard
+                width: parent.width
+                notification: notificationWrapper.modelData
+                expanded: group.expandedId === notificationWrapper.modelData.id
+                timeLabel: group.ageFormatter
+                    ? group.ageFormatter(notificationWrapper.modelData.timestamp)
+                    : ""
+                onExpandRequested: group.expandRequested(notificationWrapper.modelData.id)
+                onRemoveRequested: group.removeRequested(notificationWrapper.modelData.id)
+            }
         }
     }
 }
