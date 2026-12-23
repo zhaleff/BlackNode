@@ -11,11 +11,14 @@ import "services"
 
 import QtQuick
 import Quickshell
+import qs.modules.bn.calendar
 import qs.modules.bn.clipboard
+import qs.modules.bn.displays
 import qs.modules.bn.music
 import qs.modules.bn.notifications
 import qs.modules.bn.onScreenDisplay
 import qs.modules.bn.polkit
+import qs.modules.bn.pomodoro
 import qs.modules.bn.recorder
 import qs.modules.bn.screenCorners
 import qs.modules.bn.screenshot
@@ -29,8 +32,11 @@ ShellRoot {
     NotificationHistory {}
     Music {}
     Clipboard {}
+    Calendar {}
+    Displays {}
     ScreenCorners {}
     Polkit {}
+    Pomodoro {}
     Recorder {}
     Screenshot {}
     Tasks {}
