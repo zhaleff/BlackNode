@@ -17,6 +17,7 @@ PanelWindow {
     property real bootEpoch: 0
     property bool ready: false
     property bool closing: false
+    property bool refreshing: false
     property int filterIndex: 0
     property string query: ""
     property int expandedId: -1
@@ -65,6 +66,13 @@ PanelWindow {
     function requestClose() {
         if (root.closing) return;
         root.closing = true;
+    }
+
+    function triggerRefresh() {
+        if (root.refreshing) return;
+        root.refreshing = true;
+        refreshTimer.restart();
+        root.refreshRequested();
     }
 
     function formatAge(timestampUs) {
@@ -127,6 +135,12 @@ PanelWindow {
         }
     }
 
+    Timer {
+        id: refreshTimer
+        interval: 1200
+        onTriggered: root.refreshing = false
+    }
+
     PanelSurface {
         anchors.fill: parent
         opened: root.ready && !root.closing
@@ -174,9 +188,16 @@ PanelWindow {
                         } else if (action === "dnd") {
                             root.dndToggleRequested();
                         } else if (action === "refresh") {
-                            root.refreshRequested();
+                            root.triggerRefresh();
                         }
                     }
+                }
+
+                M3RefreshButton {
+                    Layout.alignment: Qt.AlignVCenter
+                    label: "Refresh notifications"
+                    refreshing: root.refreshing
+                    onClicked: root.triggerRefresh()
                 }
 
             }

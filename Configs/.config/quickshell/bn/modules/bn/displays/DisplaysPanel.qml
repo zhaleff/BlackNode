@@ -14,10 +14,18 @@ PanelWindow {
 
     property bool ready: false
     property bool closing: false
+    property bool refreshing: false
 
     function requestClose() {
         if (root.closing) return;
         root.closing = true;
+    }
+
+    function triggerRefresh() {
+        if (root.refreshing) return;
+        root.refreshing = true;
+        refreshTimer.restart();
+        Displays.refresh();
     }
 
     visible: true
@@ -45,6 +53,12 @@ PanelWindow {
         onTriggered: root.ready = true
     }
 
+    Timer {
+        id: refreshTimer
+        interval: 1200
+        onTriggered: root.refreshing = false
+    }
+
     PanelSurface {
         anchors.fill: parent
         surfaceWidth: Math.min(parent.width - 64, 760)
@@ -67,12 +81,10 @@ PanelWindow {
                 icon: "monitor"
                 iconPoints: 7 // M3E Cookie7Sided
 
-                M3IconButton {
-                    implicitWidth: 40
-                    implicitHeight: 40
-                    icon: "refresh"
+                M3RefreshButton {
                     label: "Refresh displays"
-                    onClicked: Displays.refresh()
+                    refreshing: root.refreshing
+                    onClicked: root.triggerRefresh()
                 }
 
                 M3IconButton {

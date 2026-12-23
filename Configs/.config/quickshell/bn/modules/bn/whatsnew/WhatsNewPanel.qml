@@ -22,9 +22,17 @@ PanelWindow {
     property string loadError: ""
     property var entries: []
     property string expandedId: ""
+    property bool refreshing: false
 
     readonly property int maxAgeDays: 10
     readonly property string newsPath: `${Directories.home}/BlackNode/whatnews.json`
+
+    function triggerReload() {
+        if (root.refreshing) return;
+        root.refreshing = true;
+        refreshTimer.restart();
+        newsFile.reload();
+    }
 
     function cutoffDate() {
         const cutoff = new Date();
@@ -103,6 +111,14 @@ PanelWindow {
         }
     }
 
+    // Keep the loading indicator visible long enough to register after a
+    // local file reload, which can finish in the same frame as the click.
+    Timer {
+        id: refreshTimer
+        interval: 1400
+        onTriggered: root.refreshing = false
+    }
+
     FileView {
         id: newsFile
         path: root.newsPath
@@ -133,20 +149,20 @@ PanelWindow {
 
             PanelHeader {
                 title: "What's New"
-                subtitle: root.loadError.length > 0
-                    ? root.loadError
-                    : !root.loaded
-                        ? "Loading..."
-                        : `${root.entries.length} update${root.entries.length === 1 ? "" : "s"}`
+                subtitle: root.refreshing
+                    ? "Refreshing..."
+                    : root.loadError.length > 0
+                        ? root.loadError
+                        : !root.loaded
+                            ? "Loading..."
+                            : `${root.entries.length} update${root.entries.length === 1 ? "" : "s"}`
                 icon: "new_releases"
                 iconPoints: 7 // M3E Cookie7Sided
 
-                M3IconButton {
-                    implicitWidth: 40
-                    implicitHeight: 40
-                    icon: "refresh"
+                M3RefreshButton {
                     label: "Reload What's New"
-                    onClicked: newsFile.reload()
+                    refreshing: root.refreshing
+                    onClicked: root.triggerReload()
                 }
 
                 M3IconButton {
@@ -204,13 +220,21 @@ PanelWindow {
                     visible: root.entries.length === 0
                     spacing: 10
 
+                    M3LoadingIndicator {
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: !root.loaded
+                        contained: false
+                        size: 64
+                        running: !root.loaded && root.ready && !root.closing
+                        label: "Loading What's New"
+                    }
+
                     M3CookieBadge {
                         Layout.alignment: Qt.AlignHCenter
+                        visible: root.loaded
                         size: 56
                         points: 7
-                        icon: root.loadError.length > 0
-                            ? "error"
-                            : root.loaded ? "campaign" : "hourglass_top"
+                        icon: root.loadError.length > 0 ? "error" : "campaign"
                         containerColor: root.loadError.length > 0
                             ? Appearance.m3colors.m3errorContainer
                             : Appearance.m3colors.m3primaryContainer
@@ -242,13 +266,14 @@ PanelWindow {
                     M3Button {
                         Layout.alignment: Qt.AlignHCenter
                         visible: root.loadError.length > 0
+                        enabled: !root.refreshing
                         label: "Retry"
                         icon: "refresh"
                         variant: "tonal"
                         buttonHeight: 36
                         iconSize: 16
                         labelSize: 12
-                        onClicked: newsFile.reload()
+                        onClicked: root.triggerReload()
                     }
                 }
             }

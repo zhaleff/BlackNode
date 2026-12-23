@@ -23,6 +23,10 @@ Scope {
         else root.show();
     }
 
+    function refresh() {
+        if (root.open && panelLoader.item) panelLoader.item.triggerReload();
+    }
+
     Loader {
         id: panelLoader
         active: root.open
@@ -44,6 +48,10 @@ Scope {
 
         function hide(): void {
             root.close();
+        }
+
+        function refresh(): void {
+            root.refresh();
         }
     }
 }
