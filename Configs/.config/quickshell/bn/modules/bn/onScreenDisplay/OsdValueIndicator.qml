@@ -53,44 +53,11 @@ Item {
                 Layout.topMargin: valueIndicatorVerticalPadding
                 Layout.bottomMargin: valueIndicatorVerticalPadding
 
-                Canvas {
+                CookieShape {
                     id: cookie
-                    anchors.centerIn: parent
-                    width: 38
-                    height: 38
-                    antialiasing: true
-                    onPaint: {
-                        const ctx = getContext("2d");
-                        ctx.reset();
-                        ctx.fillStyle = Appearance.m3colors.m3primary;
-                        const cx = width / 2;
-                        const cy = height / 2;
-                        const petals = 7; // ShapeCookies7
-                        const centerRadius = 8.5;
-                        const petalDistance = 11.5;
-                        const petalRadius = 7;
-                        ctx.beginPath();
-                        ctx.arc(cx, cy, centerRadius, 0, Math.PI * 2);
-                        ctx.fill();
-                        for (let i = 0; i < petals; i++) {
-                            const angle = i * (Math.PI * 2 / petals);
-                            ctx.beginPath();
-                            ctx.arc(
-                                cx + Math.cos(angle) * petalDistance,
-                                cy + Math.sin(angle) * petalDistance,
-                                petalRadius,
-                                0,
-                                Math.PI * 2
-                            );
-                            ctx.fill();
-                        }
-                    }
-                    Connections {
-                        target: Appearance.m3colors
-                        function onM3primaryChanged() {
-                            cookie.requestPaint();
-                        }
-                    }
+                    anchors.fill: parent
+                    points: 7 // M3E Cookie7Sided
+                    color: Appearance.m3colors.m3primary
                 }
 
                 MaterialSymbol {
