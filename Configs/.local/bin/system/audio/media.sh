@@ -44,20 +44,22 @@ notify_track() {
     )
 
     [[ -z "$title" ]] && return
-    [[ "$title|$artist" == "$LAST_TRACK" ]] && return
-    LAST_TRACK="$title|$artist"
+    # With playerctld the active player can change without the title changing.
+    local track_key
+    track_key=$(printf '%s|%s|%s' "$title" "$artist" "$art_url" | md5sum | cut -c1-10)
+    [[ "$track_key" == "$LAST_TRACK" ]] && return
+    LAST_TRACK="$track_key"
 
     title=$(truncate_text "$title" "$MAX_TITLE")
     artist=$(truncate_text "$artist" "$MAX_ARTIST")
 
-    local tmp cover="" ext key
+    local tmp cover="" ext
     tmp=$(mktemp "${COVER_BASE}.XXXXXX")
     if download_cover "$art_url" "$tmp"; then
         ext=$(file -b --mime-type "$tmp" | sed -e 's|image/||' -e 's|jpeg|jpg|')
-        # One file per track: a shared path made every notification show the
+        # One file per track/art: a shared path made every notification show the
         # latest cover once the file was overwritten.
-        key=$(printf '%s|%s' "$title" "$artist" | md5sum | cut -c1-10)
-        cover="${COVER_BASE}-${key}.${ext}"
+        cover="${COVER_BASE}-${track_key}.${ext}"
         mv -f "$tmp" "$cover"
         # Keep the cache bounded; old notifications may still point at files.
         ls -t "${COVER_BASE}"-* 2>/dev/null | tail -n +41 | xargs -r rm -f
