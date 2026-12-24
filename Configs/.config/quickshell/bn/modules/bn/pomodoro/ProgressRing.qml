@@ -14,7 +14,7 @@ Canvas {
 
     Behavior on displayed {
         NumberAnimation {
-            duration: 800
+            duration: 300
             easing.type: Easing.OutCubic
         }
     }

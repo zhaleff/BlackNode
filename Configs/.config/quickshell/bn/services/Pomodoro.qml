@@ -1,6 +1,7 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 
+import qs.modules.common
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -29,12 +30,79 @@ Singleton {
 
     readonly property bool endingSoon: root.running
         && root.remainingSeconds > 0 && root.remainingSeconds <= 5
+    readonly property int cycleProgress: root.phase === "long"
+        ? root.cyclesBeforeLong
+        : root.completedFocus % root.cyclesBeforeLong
+    readonly property string storageDir: `${Quickshell.env("XDG_CACHE_HOME") || `${Directories.home}/.cache`}/quickshell`
+    readonly property string storagePath: `${root.storageDir}/pomodoro_state.json`
 
     property string phase: "focus"
     property bool running: false
     property int remainingSeconds: root.focusDuration
     property int completedFocus: 0
     property double endTimestamp: 0
+    property bool _restored: false
+    property bool _fileReady: false
+
+    function shellQuote(value) {
+        return "'" + String(value).replace(/'/g, "'\\''") + "'";
+    }
+
+    function saveState() {
+        if (!root._restored || saveProc.running) return;
+        const payload = JSON.stringify({
+            mode: root.phase,
+            remainingSeconds: root.remainingSeconds,
+            completedSessions: root.completedFocus,
+            isRunning: root.running,
+            lastSavedTimestamp: Date.now()
+        });
+        saveProc.command = ["bash", "-c",
+            `mkdir -p ${root.shellQuote(root.storageDir)}`
+            + ` && tmp=$(mktemp ${root.shellQuote(root.storageDir + "/.pomodoro.XXXXXX")})`
+            + ` && printf '%s' ${root.shellQuote(payload)} > "$tmp"`
+            + ` && mv "$tmp" ${root.shellQuote(root.storagePath)}`];
+        saveProc.running = true;
+    }
+
+    function restoreState(raw) {
+        let data = null;
+        try {
+            data = JSON.parse(raw || "{}");
+        } catch (error) {
+            data = null;
+        }
+        root._restored = true;
+        if (!data || typeof data !== "object" || data.remainingSeconds === undefined) return;
+
+        const savedMode = data.mode === "short" || data.mode === "long" ? data.mode : "focus";
+        const savedCompleted = Math.max(0, Math.floor(Number(data.completedSessions) || 0));
+        const savedRemaining = Math.max(0, Math.floor(Number(data.remainingSeconds) || 0));
+        const savedRunning = data.isRunning === true;
+        const savedAt = Number(data.lastSavedTimestamp) || 0;
+
+        let remaining = savedRemaining;
+        if (savedRunning && savedAt > 0) {
+            const elapsed = Math.max(0, Math.floor((Date.now() - savedAt) / 1000));
+            remaining = Math.max(0, savedRemaining - elapsed);
+        }
+
+        root.phase = savedMode;
+        root.completedFocus = savedCompleted;
+        root.remainingSeconds = remaining;
+        root.running = false;
+        root.endTimestamp = 0;
+
+        if (savedRunning) {
+            if (remaining > 0) {
+                root.running = true;
+                root.endTimestamp = Date.now() + remaining * 1000;
+            } else {
+                root.advance(true);
+            }
+        }
+        root.syncIdleInhibit();
+    }
 
     function pad(value) {
         return String(value).padStart(2, "0");
@@ -51,12 +119,16 @@ Singleton {
         root.endTimestamp = 0;
         root.phase = phase;
         root.remainingSeconds = root.durationFor(phase);
+        root.syncIdleInhibit();
+        root.saveState();
     }
 
     function start() {
         if (root.running || root.remainingSeconds <= 0) return;
         root.running = true;
         root.endTimestamp = Date.now() + root.remainingSeconds * 1000;
+        root.syncIdleInhibit();
+        root.saveState();
     }
 
     function pause() {
@@ -64,6 +136,8 @@ Singleton {
         root.remainingSeconds = Math.max(0, Math.ceil((root.endTimestamp - Date.now()) / 1000));
         root.running = false;
         root.endTimestamp = 0;
+        root.syncIdleInhibit();
+        root.saveState();
     }
 
     function toggle() {
@@ -75,6 +149,8 @@ Singleton {
         root.running = false;
         root.endTimestamp = 0;
         root.remainingSeconds = root.durationFor(root.phase);
+        root.syncIdleInhibit();
+        root.saveState();
     }
 
     function skip() {
@@ -96,6 +172,8 @@ Singleton {
         root.running = false;
         root.endTimestamp = 0;
         root.remainingSeconds = root.durationFor(root.phase);
+        root.syncIdleInhibit();
+        root.saveState();
 
         if (!completed) return;
         root.playSound("alarm-clock-elapsed");
@@ -105,6 +183,12 @@ Singleton {
         } else {
             root.notify("Break over", "Back to focus");
         }
+    }
+
+    function syncIdleInhibit() {
+        const action = root.running && root.phase === "focus" ? "stayAwake" : "dismiss";
+        Quickshell.execDetached(["bash", "-c",
+            `qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call idleguard ${action}`]);
     }
 
     function notify(title, body) {
@@ -140,5 +224,35 @@ Singleton {
         repeat: true
         running: root.running
         onTriggered: root.tick()
+    }
+
+    Timer {
+        interval: 5000
+        repeat: true
+        running: root.running && root._restored
+        onTriggered: root.saveState()
+    }
+
+    Component.onCompleted: prepareProc.running = true
+
+    Process {
+        id: prepareProc
+        command: ["bash", "-c",
+            `mkdir -p ${root.shellQuote(root.storageDir)}`
+            + ` && [ -f ${root.shellQuote(root.storagePath)} ]`
+            + ` || printf '%s' '{"mode":"focus","remainingSeconds":1500,"completedSessions":0,"isRunning":false,"lastSavedTimestamp":0}'`
+            + ` > ${root.shellQuote(root.storagePath)}`]
+        onExited: root._fileReady = true
+    }
+
+    FileView {
+        id: stateFile
+        path: root._fileReady ? root.storagePath : ""
+        onLoaded: root.restoreState(stateFile.text())
+        onLoadFailed: error => root.restoreState("")
+    }
+
+    Process {
+        id: saveProc
     }
 }

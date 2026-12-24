@@ -163,6 +163,38 @@ PanelWindow {
                         font.weight: 600
                         color: Appearance.m3colors.m3onSurfaceVariant
                     }
+
+                    Row {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.topMargin: 2
+                        spacing: 6
+
+                        Repeater {
+                            model: Pomodoro.cyclesBeforeLong
+
+                            delegate: Rectangle {
+                                required property int index
+                                readonly property bool filled: index < Pomodoro.cycleProgress
+
+                                width: filled ? 14 : 6
+                                height: 6
+                                radius: 3
+                                color: filled
+                                    ? root.phaseColor
+                                    : Appearance.m3colors.m3surfaceContainerHighest
+
+                                Behavior on width {
+                                    SpringAnimation {
+                                        spring: 3.5
+                                        damping: 0.45
+                                    }
+                                }
+                                Behavior on color {
+                                    ColorAnimation { duration: 180 }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
