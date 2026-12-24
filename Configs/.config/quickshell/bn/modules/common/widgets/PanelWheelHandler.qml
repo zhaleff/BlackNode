@@ -7,6 +7,7 @@ WheelHandler {
 
     property Flickable flickable: null
     property real speed: 2.5
+    signal manualScroll()
 
     onWheel: event => {
         if (!root.flickable) return;
@@ -16,6 +17,7 @@ WheelHandler {
         if (delta === 0) return;
         const limit = Math.max(0, root.flickable.contentHeight - root.flickable.height);
         root.flickable.contentY = Math.max(0, Math.min(limit, root.flickable.contentY - delta));
+        root.manualScroll();
         event.accepted = true;
     }
 }

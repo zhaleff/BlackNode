@@ -22,6 +22,7 @@ Rectangle {
     readonly property bool hovered: buttonHover.hovered
     readonly property color foreground: {
         if (root.foregroundColor.a > 0) return root.foregroundColor;
+        if (root.variant === "filledTertiary") return Appearance.m3colors.m3onTertiary;
         if (root.variant === "filled") return Appearance.m3colors.m3onPrimary;
         if (root.variant === "tertiary") return Appearance.m3colors.m3onTertiaryContainer;
         if (root.variant === "tonal") return Appearance.m3colors.m3onSecondaryContainer;
@@ -29,6 +30,7 @@ Rectangle {
     }
     readonly property color containerColor: {
         if (root.variant === "filled") return Appearance.m3colors.m3primary;
+        if (root.variant === "filledTertiary") return Appearance.m3colors.m3tertiary;
         if (root.variant === "tertiary") return Appearance.m3colors.m3tertiaryContainer;
         if (root.variant === "tonal") return Appearance.m3colors.m3secondaryContainer;
         if (root.variant === "surface") return Appearance.m3colors.m3surfaceContainerHigh;
@@ -55,6 +57,10 @@ Rectangle {
 
     Accessible.role: Accessible.Button
     Accessible.name: root.label
+
+    Behavior on color {
+        ColorAnimation { duration: 240 }
+    }
 
     Behavior on scale {
         NumberAnimation { duration: 100 }
@@ -93,6 +99,10 @@ Rectangle {
         iconSize: root.iconSize
         rotation: root.iconRotation
         color: root.foreground
+
+        Behavior on color {
+            ColorAnimation { duration: 240 }
+        }
     }
 
     HoverHandler {

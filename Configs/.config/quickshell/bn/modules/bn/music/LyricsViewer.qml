@@ -21,7 +21,14 @@ Item {
 
     ListView {
         id: list
-        PanelWheelHandler { flickable: list }
+        PanelWheelHandler {
+            flickable: list
+            onManualScroll: {
+                root.followCurrent = false;
+                followAnim.stop();
+                animating = false;
+            }
+        }
         anchors {
             left: parent.left
             right: parent.right
@@ -65,11 +72,8 @@ Item {
             followAnim.restart();
         }
 
-        onContentYChanged: {
-            if (animating || !root.followCurrent) return;
-            if (Math.abs(contentY - followY) > 14) root.followCurrent = false;
-        }
-
+        // Only explicit manual scrolling (wheel, drag or flick) stops auto-follow.
+        // Hover or ListView layout adjustments must never break the animation.
         onMovementStarted: {
             root.followCurrent = false;
             followAnim.stop();
@@ -88,7 +92,10 @@ Item {
             property: "contentY"
             duration: 260
             easing.type: Easing.OutCubic
-            onFinished: list.animating = false
+            onFinished: {
+                list.animating = false;
+                list.followY = list.contentY;
+            }
         }
 
     delegate: Item {
