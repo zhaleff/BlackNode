@@ -17,8 +17,8 @@ PanelWindow {
     property int tabIndex: 0
     property string query: ""
     readonly property var tabItems: [
-        { label: "Pending" },
-        { label: "Completed" }
+        { label: "Pending", icon: "radio_button_unchecked", count: Tasks.pendingCount },
+        { label: "Completed", icon: "check_circle", count: Tasks.doneCount }
     ]
     readonly property var visibleTasks: {
         const base = root.tabIndex === 0 ? Tasks.pending : Tasks.completed;
@@ -163,21 +163,22 @@ PanelWindow {
                 onTextChanged: root.query = text
             }
 
+            M3SectionSwitch {
+                id: tabTabs
+                Layout.fillWidth: true
+                items: root.tabItems
+                currentIndex: root.tabIndex
+                onSelected: index => root.tabIndex = index
+            }
+
             RowLayout {
                 Layout.fillWidth: true
+                visible: root.tabIndex === 1
                 spacing: 8
-
-                M3SegmentedButton {
-                    id: tabTabs
-                    items: root.tabItems
-                    currentIndex: root.tabIndex
-                    onSelected: index => root.tabIndex = index
-                }
 
                 Item { Layout.fillWidth: true }
 
                 M3Button {
-                    visible: root.tabIndex === 1
                     label: "Clear completed"
                     icon: "delete_sweep"
                     variant: "text"

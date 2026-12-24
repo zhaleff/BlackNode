@@ -40,11 +40,13 @@ PanelWindow {
     property bool refreshing: false
 
     readonly property bool pinMode: root.filterIndex === 3
+    readonly property int textCount: Cliphist.entries.filter(entry => !Cliphist.entryIsImage(entry)).length
+    readonly property int imageCount: Cliphist.entries.filter(entry => Cliphist.entryIsImage(entry)).length
     readonly property var filterItems: [
-        { label: "All" },
-        { label: "Text" },
-        { label: "Images" },
-        { label: "Pinned" }
+        { label: "All", icon: "all_inbox", count: Cliphist.entries.length },
+        { label: "Text", icon: "text_fields", count: root.textCount },
+        { label: "Images", icon: "image", count: root.imageCount },
+        { label: "Pinned", icon: "push_pin", count: Cliphist.pins.length }
     ]
     readonly property var filteredEntries: {
         const needle = root.query.trim().toLowerCase();
@@ -173,7 +175,32 @@ PanelWindow {
                 title: "Clipboard"
                 subtitle: `${root.visibleCount} ${root.visibleCount === 1 ? "item" : "items"}`
                 icon: "content_paste"
-                iconPoints: 7 // M3E Cookie7Sided
+                iconPoints: 6
+                iconSize: 44
+                titleSize: 22
+
+                M3Button {
+                    implicitWidth: 126
+                    implicitHeight: 36
+                    label: "Clear history"
+                    icon: "delete_sweep"
+                    variant: "tonal"
+                    buttonHeight: 36
+                    iconSize: 16
+                    labelSize: 11
+                    enabled: !root.pinMode && Cliphist.entries.length > 0
+                    onClicked: {
+                        Cliphist.wipe();
+                        root.flash("History wiped");
+                    }
+                }
+
+                M3RefreshButton {
+                    Layout.alignment: Qt.AlignVCenter
+                    label: "Refresh clipboard"
+                    refreshing: root.refreshing
+                    onClicked: root.triggerRefresh()
+                }
 
                 M3IconButton {
                     implicitWidth: 40
@@ -192,36 +219,12 @@ PanelWindow {
                 onTextChanged: root.query = text
             }
 
-            RowLayout {
+            M3SectionSwitch {
+                id: filterTabs
                 Layout.fillWidth: true
-                spacing: 8
-
-                M3SegmentedButton {
-                    id: filterTabs
-                    items: root.filterItems
-                    currentIndex: root.filterIndex
-                    onSelected: index => root.filterIndex = index
-                }
-
-                Item { Layout.fillWidth: true }
-
-                M3RefreshButton {
-                    label: "Refresh clipboard"
-                    refreshing: root.refreshing
-                    onClicked: root.triggerRefresh()
-                }
-
-                M3IconButton {
-                    visible: !root.pinMode
-                    implicitWidth: 40
-                    implicitHeight: 40
-                    icon: "delete_sweep"
-                    label: "Wipe clipboard history"
-                    onClicked: {
-                        Cliphist.wipe();
-                        root.flash("History wiped");
-                    }
-                }
+                items: root.filterItems
+                currentIndex: root.filterIndex
+                onSelected: index => root.filterIndex = index
             }
 
             Item {
@@ -230,13 +233,21 @@ PanelWindow {
 
                 ListView {
                     id: historyList
-            PanelWheelHandler { flickable: historyList }
                     anchors.fill: parent
                     visible: !root.pinMode
                     clip: true
-                    spacing: 10
+                    spacing: 8
+                    bottomMargin: 16
                     boundsBehavior: Flickable.StopAtBounds
                     model: root.filteredEntries
+                    PanelWheelHandler { flickable: historyList }
+
+                    add: Transition {
+                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
+                    }
+                    populate: Transition {
+                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
+                    }
                     delegate: Item {
                         id: entryWrapper
                         required property int index
@@ -273,13 +284,21 @@ PanelWindow {
 
                 ListView {
                     id: pinList
-            PanelWheelHandler { flickable: pinList }
                     anchors.fill: parent
                     visible: root.pinMode
                     clip: true
-                    spacing: 10
+                    spacing: 8
+                    bottomMargin: 16
                     boundsBehavior: Flickable.StopAtBounds
                     model: root.pinMode ? root.filteredPins : []
+                    PanelWheelHandler { flickable: pinList }
+
+                    add: Transition {
+                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
+                    }
+                    populate: Transition {
+                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
+                    }
                     delegate: Item {
                         id: pinWrapper
                         required property int index
@@ -340,6 +359,20 @@ PanelWindow {
                                 : "Copy something and it will appear here"
                         font.pixelSize: 12
                         color: Appearance.m3colors.m3onSurfaceVariant
+                    }
+                }
+
+                Rectangle {
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        bottom: parent.bottom
+                    }
+                    height: 16
+                    visible: root.visibleCount > 0
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
                     }
                 }
             }

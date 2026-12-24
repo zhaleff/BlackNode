@@ -134,7 +134,7 @@ PanelWindow {
 
             PanelHeader {
                 title: "Calendar"
-                subtitle: Qt.formatDate(root.cursor, "MMMM yyyy")
+                subtitle: Qt.formatDate(new Date(), "dddd, MMM d")
                 icon: "calendar_month"
                 iconPoints: 7 // M3E Cookie7Sided
 
