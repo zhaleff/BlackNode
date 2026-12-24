@@ -8,9 +8,9 @@ import Quickshell
 import Quickshell.Wayland
 
 /**
- * WiFi panel: connection hero, searchable network list and inline actions.
- * Passwords and advanced settings open as sheets. NetworkManager stays the
- * source of truth through the WiFi helper.
+ * WiFi panel: single M3E header, search + filters and separated
+ * network rows. Passwords and network details stay in their sheets.
+ * NetworkManager stays the source of truth through the WiFi helper.
  */
 PanelWindow {
     id: root
@@ -21,6 +21,7 @@ PanelWindow {
     property bool closing: false
     property bool scanning: false
     property string toast: ""
+    property bool toastError: false
     property string query: ""
     property int filterIndex: 0 // 0 all, 1 saved, 2 open
     property string passwordSsid: ""
@@ -31,6 +32,7 @@ PanelWindow {
     property string detailsError: ""
 
     readonly property var activeNetwork: Wifi.activeNetwork
+    readonly property bool listsAvailable: Wifi.ok && Wifi.enabled
     readonly property var mergedNetworks: {
         const list = Wifi.networks.slice();
         for (const name of Wifi.saved) {
@@ -56,6 +58,23 @@ PanelWindow {
         });
     }
 
+    readonly property real maxSurfaceHeight: Math.max(360, root.height - 96)
+    readonly property real maxListHeight: Math.max(96,
+        root.maxSurfaceHeight
+        - 48
+        - headerRow.implicitHeight
+        - 10
+        - searchRow.implicitHeight
+        - 10
+        - filterRow.implicitHeight
+        - 10
+        - 40) // room for the snackbar slot
+    readonly property real listAreaHeight: {
+        if (!root.listsAvailable) return 0;
+        if (networkList.count === 0) return emptyState.implicitHeight;
+        return Math.max(76, Math.min(networkList.contentHeight, root.maxListHeight));
+    }
+
     function closePanel() {
         if (root.closing) return;
         root.closing = true;
@@ -70,8 +89,9 @@ PanelWindow {
         root.closePanel();
     }
 
-    function showToast(message) {
+    function showToast(message, isError) {
         root.toast = message;
+        root.toastError = isError === true;
         toastTimer.restart();
     }
 
@@ -87,7 +107,7 @@ PanelWindow {
 
     function connectNetwork(ssid, password) {
         if (!Wifi.connectNetwork(ssid, password)) {
-            root.showToast("Another action is running");
+            root.showToast("Another action is running", true);
             return;
         }
         root.busySsid = ssid;
@@ -175,7 +195,7 @@ PanelWindow {
                     root.showToast(`Connected to ${ssid}`);
                 } else {
                     root.passwordError = message.length > 0 ? message : "Could not connect";
-                    root.showToast("Connection failed");
+                    root.showToast("Connection failed", true);
                 }
             } else if (action.startsWith("option:")) {
                 root.detailsBusyKey = "";
@@ -194,7 +214,7 @@ PanelWindow {
                     root.detailsError = message.length > 0 ? message : "Could not forget the network";
                 }
             } else if (action === "disconnect") {
-                root.showToast(exitCode === 0 ? "Disconnected" : "Could not disconnect");
+                root.showToast(exitCode === 0 ? "Disconnected" : "Could not disconnect", exitCode !== 0);
             } else if (action === "toggle") {
                 root.showToast(Wifi.enabled ? "WiFi off" : "WiFi on");
             }
@@ -205,8 +225,9 @@ PanelWindow {
         id: surface
         anchors.fill: parent
         opened: root.ready && !root.closing
-        surfaceWidth: Math.min(parent.width - 64, 760)
-        surfaceHeight: Math.max(240, Math.min(parent.height - 100, contentColumn.implicitHeight + 40))
+        surfaceWidth: Math.min(parent.width - 48, 600)
+        surfaceHeight: Math.min(root.maxSurfaceHeight, contentColumn.implicitHeight + 48)
+        surfaceRadius: 32
         onCloseRequested: root.requestClose()
         onClosed: root.closeFinished()
 
@@ -214,20 +235,23 @@ PanelWindow {
             id: contentColumn
             anchors {
                 fill: parent
-                margins: 20
+                margins: 24
             }
-            spacing: 12
+            spacing: 14
 
             PanelHeader {
+                id: headerRow
                 title: "WiFi"
                 subtitle: Wifi.ok
                     ? `${Wifi.enabled ? "On" : "Off"} · ${Wifi.activeSsid.length > 0 ? Wifi.activeSsid : "not connected"}`
                     : "Not reachable"
                 icon: Wifi.enabled ? "wifi" : "wifi_off"
+                iconSize: 44
                 iconPoints: 6
+                titleSize: 22
                 iconContainer: Wifi.enabled
                     ? Appearance.m3colors.m3primaryContainer
-                    : Appearance.m3colors.m3surfaceContainerHighest
+                    : Appearance.m3colors.m3surfaceContainerHigh
                 iconColor: Wifi.enabled
                     ? Appearance.m3colors.m3onPrimaryContainer
                     : Appearance.m3colors.m3onSurfaceVariant
@@ -242,6 +266,28 @@ PanelWindow {
                 }
 
                 M3IconButton {
+                    id: scanButton
+                    implicitWidth: 40
+                    implicitHeight: 40
+                    icon: root.scanning ? "progress_activity" : "radar"
+                    label: root.scanning ? "Scanning for networks" : "Scan for networks"
+                    variant: root.scanning ? "tonal" : "standard"
+                    enabled: Wifi.ok && Wifi.enabled
+                    onClicked: if (!root.scanning) root.scanNow()
+
+                    NumberAnimation {
+                        target: scanButton
+                        property: "iconRotation"
+                        from: 0
+                        to: 360
+                        duration: 900
+                        loops: Animation.Infinite
+                        running: root.scanning
+                        onRunningChanged: if (!running) scanButton.iconRotation = 0
+                    }
+                }
+
+                M3IconButton {
                     implicitWidth: 40
                     implicitHeight: 40
                     icon: "close"
@@ -250,300 +296,204 @@ PanelWindow {
                 }
             }
 
-            M3Card {
-                Layout.fillWidth: true
-                visible: Wifi.ok
-                padding: 16
-
-                RowLayout {
-                    anchors {
-                        top: parent.top
-                        left: parent.left
-                        right: parent.right
-                    }
-                    spacing: 14
-
-                    Item {
-                        Layout.alignment: Qt.AlignVCenter
-                        implicitWidth: 54
-                        implicitHeight: 54
-
-                        CookieShape {
-                            anchors.fill: parent
-                            points: 7
-                            color: Wifi.activeSsid.length > 0
-                                ? Appearance.m3colors.m3primaryContainer
-                                : Appearance.m3colors.m3surfaceContainerHighest
-
-                            Behavior on color {
-                                ColorAnimation { duration: 280 }
-                            }
-
-                            SequentialAnimation on scale {
-                                running: root.scanning
-                                loops: Animation.Infinite
-                                NumberAnimation { to: 1.08; duration: 700; easing.type: Easing.InOutSine }
-                                NumberAnimation { to: 1.0; duration: 700; easing.type: Easing.InOutSine }
-                                onRunningChanged: if (!running) parent.scale = 1
-                            }
-                        }
-
-                        MaterialSymbol {
-                            anchors.centerIn: parent
-                            text: Wifi.enabled ? "wifi" : "wifi_off"
-                            iconSize: 25
-                            color: Wifi.activeSsid.length > 0
-                                ? Appearance.m3colors.m3onPrimaryContainer
-                                : Appearance.m3colors.m3onSurfaceVariant
-                        }
-                    }
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignVCenter
-                        spacing: 4
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: Wifi.activeSsid.length > 0
-                                ? Wifi.activeSsid
-                                : Wifi.enabled ? "Not connected" : "WiFi is off"
-                            font.pixelSize: 18
-                            font.weight: 700
-                            elide: Text.ElideRight
-                            color: Appearance.m3colors.m3onSurface
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
-
-                            M3CountChip {
-                                visible: Wifi.ip.length > 0
-                                icon: "lan"
-                                text: Wifi.ip
-                            }
-
-                            M3CountChip {
-                                visible: root.activeNetwork !== null && (root.activeNetwork.signal ?? -1) >= 0
-                                icon: "wifi"
-                                text: `${root.activeNetwork?.signal ?? 0}%`
-                            }
-
-                            M3CountChip {
-                                visible: String(root.activeNetwork?.band ?? "").length > 0
-                                text: root.activeNetwork?.band ?? ""
-                            }
-
-                            M3CountChip {
-                                visible: String(root.activeNetwork?.security ?? "").length > 0
-                                icon: "lock"
-                                text: root.activeNetwork?.security ?? ""
-                            }
-
-                            Item { Layout.fillWidth: true }
-                        }
-                    }
-
-                    M3IconButton {
-                        Layout.alignment: Qt.AlignVCenter
-                        visible: Wifi.activeSsid.length > 0
-                        implicitWidth: 36
-                        implicitHeight: 36
-                        iconSize: 18
-                        icon: "settings"
-                        label: "Network settings"
-                        onClicked: root.openDetails(Wifi.activeSsid)
-                    }
-
-                    M3Button {
-                        Layout.alignment: Qt.AlignVCenter
-                        visible: Wifi.activeSsid.length > 0
-                        label: "Disconnect"
-                        icon: "link_off"
-                        variant: "tonal"
-                        buttonHeight: 36
-                        iconSize: 15
-                        labelSize: 11
-                        onClicked: {
-                            if (Wifi.disconnect()) root.showToast("Disconnecting");
-                        }
-                    }
-                }
-            }
-
+            // Search + filters flow straight into the M3E list.
             RowLayout {
+                id: searchRow
                 Layout.fillWidth: true
-                visible: Wifi.ok
-                spacing: 8
+                visible: root.listsAvailable
+                spacing: 10
 
-                M3SearchField {
+                Item {
                     Layout.fillWidth: true
-                    placeholder: "Search networks"
-                    onTextChanged: root.query = text
-                }
+                    implicitHeight: 48
 
-                M3IconButton {
-                    Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: 40
-                    implicitHeight: 40
-                    icon: "radar"
-                    label: "Scan for networks"
-                    enabled: !root.scanning
-                    onClicked: root.scanNow()
+                    M3SearchField {
+                        anchors.fill: parent
+                        placeholder: "Search networks"
+                        onTextChanged: root.query = text
+                    }
+
+                    M3LoadingIndicator {
+                        anchors {
+                            right: parent.right
+                            rightMargin: 10
+                            verticalCenter: parent.verticalCenter
+                        }
+                        visible: root.scanning
+                        size: 28
+                        running: root.scanning
+                        label: "Scanning for WiFi networks"
+                    }
                 }
             }
 
             RowLayout {
+                id: filterRow
                 Layout.fillWidth: true
-                visible: Wifi.ok
-                spacing: 6
+                visible: root.listsAvailable
+                spacing: 8
 
                 M3FilterChip {
                     label: "All"
+                    icon: "apps"
                     selected: root.filterIndex === 0
                     onClicked: root.filterIndex = 0
                 }
 
                 M3FilterChip {
                     label: "Saved"
+                    icon: "bookmark"
                     selected: root.filterIndex === 1
                     onClicked: root.filterIndex = 1
                 }
 
                 M3FilterChip {
                     label: "Open"
+                    icon: "lock_open"
                     selected: root.filterIndex === 2
                     onClicked: root.filterIndex = 2
                 }
 
                 Item { Layout.fillWidth: true }
-
-                M3LoadingIndicator {
-                    Layout.alignment: Qt.AlignVCenter
-                    visible: root.scanning
-                    contained: false
-                    size: 22
-                    running: root.scanning
-                    label: "Scanning for WiFi networks"
                 }
-            }
 
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(120, Math.min(networkList.contentHeight, 300))
-                visible: Wifi.ok
-
-                ListView {
-                    id: networkList
-                    anchors.fill: parent
+                Item {
+                    id: listArea
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.listAreaHeight
+                    visible: root.listsAvailable
                     clip: true
-                    spacing: 2
-                    boundsBehavior: Flickable.StopAtBounds
-                    model: root.filteredNetworks
-                    PanelWheelHandler { flickable: networkList }
 
-                    delegate: Item {
-                        id: networkWrapper
-                        required property int index
-                        required property var modelData
+                    ListView {
+                        id: networkList
+                        anchors.fill: parent
+                        clip: true
+                        spacing: 2
+                        bottomMargin: 16
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: root.filteredNetworks
+                        PanelWheelHandler { flickable: networkList }
 
-                        width: ListView.view.width
-                        implicitHeight: networkRow.implicitHeight
+                        add: Transition {
+                            NumberAnimation {
+                                property: "opacity"
+                                from: 0
+                                to: 1
+                                duration: 220
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        populate: Transition {
+                            NumberAnimation {
+                                property: "opacity"
+                                from: 0
+                                to: 1
+                                duration: 260
+                                easing.type: Easing.OutCubic
+                            }
+                        }
 
-                        WifiNetworkRow {
-                            id: networkRow
-                            width: parent.width
-                            network: networkWrapper.modelData
-                            index: networkWrapper.index
-                            count: root.filteredNetworks.length
-                            busy: root.busySsid === networkWrapper.modelData.ssid
-                            showDetails: networkWrapper.modelData.saved === true
-                                || networkWrapper.modelData.active === true
-                            onConnectRequested: root.requestConnect(networkWrapper.modelData)
-                            onDetailsRequested: root.openDetails(networkWrapper.modelData.ssid)
+                        delegate: Item {
+                            id: networkWrapper
+                            required property int index
+                            required property var modelData
+
+                            width: ListView.view.width
+                            implicitHeight: networkRow.implicitHeight
+
+                            WifiNetworkRow {
+                                id: networkRow
+                                width: parent.width
+                                network: networkWrapper.modelData
+                                index: networkWrapper.index
+                                count: root.filteredNetworks.length
+                                busy: root.busySsid === networkWrapper.modelData.ssid
+                                showDetails: networkWrapper.modelData.saved === true
+                                    || networkWrapper.modelData.active === true
+                                onConnectRequested: root.requestConnect(networkWrapper.modelData)
+                                onDetailsRequested: root.openDetails(networkWrapper.modelData.ssid)
+                            }
+                        }
+                    }
+
+                    PanelEmptyState {
+                        id: emptyState
+                        anchors.fill: parent
+                        visible: networkList.count === 0
+                        icon: root.query.length > 0 ? "search_off" : "wifi_find"
+                        title: root.query.length > 0
+                            ? "No matches"
+                            : root.filterIndex === 1 ? "No saved networks" : "No networks found"
+                        message: root.scanning
+                            ? "Looking around for networks nearby…"
+                            : "Scan again to refresh the list of networks."
+                        actionLabel: root.scanning ? "" : "Scan now"
+                        actionIcon: "radar"
+                        onActionRequested: root.scanNow()
+                    }
+
+                    Rectangle {
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            bottom: parent.bottom
+                        }
+                        height: 16
+                        visible: networkList.count > 0
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "transparent" }
+                            GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
                         }
                     }
                 }
 
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    width: parent.width - 24
-                    visible: networkList.count === 0
-                    spacing: 4
-
-                    StyledText {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: root.query.length > 0
-                            ? "No matches"
-                            : root.filterIndex === 1 ? "No saved networks" : "No networks found"
-                        font.pixelSize: 12
-                        font.weight: 600
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                    }
-
-                    StyledText {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.Wrap
-                        text: root.scanning ? "Looking around..." : "Press the scan icon to refresh the list."
-                        font.pixelSize: 10
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                        opacity: 0.7
-                    }
-                }
-            }
-
-            Rectangle {
+            Item {
+                id: toastSlot
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(220, errorColumn.implicitHeight + 32)
-                visible: !Wifi.ok
-                radius: 24
-                color: Appearance.m3colors.m3surfaceContainerHigh
+                Layout.preferredHeight: root.toast.length > 0 ? 40 : 0
+                visible: root.toast.length > 0
+                clip: true
 
-                ColumnLayout {
-                    id: errorColumn
+                Rectangle {
                     anchors.centerIn: parent
-                    width: Math.min(parent.width - 40, 420)
-                    spacing: 8
+                    width: toastRow.implicitWidth + 32
+                    height: 40
+                    radius: 20
+                    color: Appearance.m3colors.m3inverseSurface
 
-                    M3CookieBadge {
-                        Layout.alignment: Qt.AlignHCenter
-                        size: 56
-                        points: 7
-                        icon: "wifi_off"
-                        containerColor: Appearance.m3colors.m3errorContainer
-                        iconColor: Appearance.m3colors.m3onErrorContainer
+                    transform: Translate {
+                        y: root.toast.length > 0 ? 0 : 10
+
+                        Behavior on y {
+                            NumberAnimation {
+                                duration: 240
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Appearance.animationCurves.microBounce
+                            }
+                        }
                     }
 
-                    StyledText {
-                        Layout.alignment: Qt.AlignHCenter
-                        text: "WiFi is not reachable"
-                        font.pixelSize: 15
-                        font.weight: 600
-                        color: Appearance.m3colors.m3onSurface
-                    }
+                    Row {
+                        id: toastRow
+                        anchors.centerIn: parent
+                        spacing: 8
 
-                    StyledText {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.fillWidth: true
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.Wrap
-                        text: Wifi.error.length > 0 ? Wifi.error : "NetworkManager is not responding"
-                        font.pixelSize: 11
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                    }
+                        MaterialSymbol {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.toastError ? "error" : "check_circle"
+                            iconSize: 17
+                            color: root.toastError
+                                ? Appearance.m3colors.m3error
+                                : Appearance.m3colors.m3inversePrimary
+                        }
 
-                    M3Button {
-                        Layout.alignment: Qt.AlignHCenter
-                        label: "Retry"
-                        icon: "refresh"
-                        variant: "tonal"
-                        buttonHeight: 34
-                        iconSize: 15
-                        labelSize: 11
-                        onClicked: Wifi.refresh()
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.toast
+                            font.pixelSize: 12
+                            font.weight: 600
+                            color: Appearance.m3colors.m3inverseOnSurface
+                        }
                     }
                 }
             }
@@ -579,34 +529,6 @@ PanelWindow {
             }
             onForgetRequested: name => {
                 if (Wifi.forget(name)) root.detailsBusyKey = "forget";
-            }
-        }
-
-        Rectangle {
-            anchors {
-                horizontalCenter: parent.horizontalCenter
-                bottom: parent.bottom
-                bottomMargin: 14
-            }
-            z: 20
-            width: toastLabel.implicitWidth + 28
-            height: 32
-            radius: 16
-            color: Appearance.m3colors.m3inverseSurface
-            opacity: root.toast.length > 0 ? 1 : 0
-            visible: opacity > 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 160 }
-            }
-
-            StyledText {
-                id: toastLabel
-                anchors.centerIn: parent
-                text: root.toast
-                font.pixelSize: 11
-                font.weight: 600
-                color: Appearance.m3colors.m3inverseOnSurface
             }
         }
     }
