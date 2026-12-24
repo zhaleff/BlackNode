@@ -1,6 +1,7 @@
 import qs.modules.bn.idleGuard
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 /**
  * Idle warning driven by hypridle (which owns the idle timers): a listener
@@ -29,6 +30,10 @@ Scope {
         if (root.mode !== "warning") return;
         root.mode = "hidden";
         warningTimer.stop();
+    }
+
+    function resume() {
+        if (root.mode === "warning") root.dismissWarning();
     }
 
     function stayAwake() {
@@ -106,6 +111,10 @@ Scope {
 
         function warn(): void {
             root.startWarning();
+        }
+
+        function resume(): void {
+            root.resume();
         }
 
         function lock(): void {
