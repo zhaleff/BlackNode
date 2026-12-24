@@ -42,12 +42,12 @@ tooltip label {
 
 #hollow-right-1,
 #hollow-right-3,
+#hollow-distro,
 #hollow-left-2,
 #hollow-left-3,
 #hollow-center-2,
 #hollow-left-1,
 #hollow-left-4,
-#hollow-distro,
 #hollow-center,
 #hollow-right-2 {
   background-color: @surface;
@@ -82,12 +82,12 @@ tooltip label {
 #hollow-right-3,
 #hollow-center,
 #hollow-left-2 {
-  border-radius: 0.47em 2.13em 2.13em 0.47em;
+  border-radius: 0.42em 2.13em 2.13em 0.42em;
 }
 
 #custom-logoutMenu {
   color: @primary;
-  margin: 0em 0.2em 0em -0.3em;
+  margin: 0em -0.3em 0em -0.8em;
 }
 
 #custom-syncthing,
