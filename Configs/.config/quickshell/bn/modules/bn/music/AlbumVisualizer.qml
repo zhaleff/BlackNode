@@ -71,8 +71,9 @@ Item {
         onPaint: {
             const ctx = getContext("2d");
             ctx.reset();
-            const values = bars.length > 0 ? bars : [];
-            const count = Math.max(values.length, 1);
+            const values = bars;
+            if (values.length === 0) return;
+            const count = values.length;
             const cx = width / 2;
             const cy = height / 2;
             const inner = Math.min(width, height) / 2 - 8;

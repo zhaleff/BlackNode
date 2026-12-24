@@ -132,7 +132,10 @@ Item {
             anchors.fill: parent
             enabled: row.modelData.time >= 0
             cursorShape: row.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: Music.seekToTime(row.modelData.time)
+            onClicked: {
+                Music.seekToTime(row.modelData.time);
+                root.followCurrent = true;
+            }
         }
 
         StyledText {
@@ -338,18 +341,45 @@ Item {
         visible: Music.lyrics.length === 0
         spacing: 8
 
-        MaterialSymbol {
+        M3CookieBadge {
             Layout.alignment: Qt.AlignHCenter
-            text: "lyrics"
-            iconSize: 35
-            color: Appearance.m3colors.m3onSurfaceVariant
-            opacity: 0.6
+            size: 52
+            points: 6
+            icon: "lyrics"
+            containerColor: Appearance.withAlpha(Appearance.m3colors.m3primaryContainer, 0.7)
+            iconColor: Appearance.m3colors.m3onPrimaryContainer
         }
 
         StyledText {
             Layout.alignment: Qt.AlignHCenter
-            text: Music.lyricsState === "loading" ? "Looking for lyrics..." : "No lyrics found"
-            font.pixelSize: 13
+            text: Music.lyricsState === "loading"
+                ? "Looking for lyrics…"
+                : "No synced lyrics"
+            font.pixelSize: 14
+            font.weight: 600
+            color: Appearance.m3colors.m3onSurface
+        }
+
+        StyledText {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: parent.width - 40
+            horizontalAlignment: Text.AlignHCenter
+            visible: Music.lyricsState !== "loading"
+                && (Music.album.length > 0 || Music.artist.length > 0)
+            text: Music.album.length > 0
+                ? Music.album
+                : Music.artist
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            font.pixelSize: 12
+            color: Appearance.m3colors.m3onSurfaceVariant
+        }
+
+        StyledText {
+            Layout.alignment: Qt.AlignHCenter
+            visible: Music.lyricsState !== "loading" && Music.length > 0
+            text: `Audio output · ${Math.round(Music.volume * 100)}% · ${Music.identity.length > 0 ? Music.identity : "Music"}`
+            font.pixelSize: 10
             color: Appearance.m3colors.m3onSurfaceVariant
             opacity: 0.7
         }
