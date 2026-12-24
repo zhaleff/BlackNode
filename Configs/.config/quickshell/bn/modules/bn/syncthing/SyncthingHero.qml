@@ -4,96 +4,90 @@ import qs.services
 import QtQuick
 import QtQuick.Layouts
 
-// Global Syncthing state: cookie orb, summary chips, activity feedback and
-// the primary pause-all action.
-M3Card {
+// Compact expressive status hero with a single primary action: rescan every
+// folder and prioritize pending files so connected devices receive them.
+Item {
     id: hero
 
-    padding: 18
-    property bool compact: false
-    property bool rescanning: false
+    property bool busy: false
 
-    signal rescanRequested()
+    signal syncRequested()
 
-    readonly property string state: Syncthing.state
-    readonly property bool paused: Syncthing.paused
-    readonly property bool syncing: Syncthing.state === "syncing"
+    readonly property int connectedDevices: Syncthing.devices.filter(d => d.connected && !d.paused).length
+    readonly property int pendingFiles: Syncthing.folders.reduce((sum, f) => sum + (f.needFiles ?? 0), 0)
     readonly property color accent: {
-        if (state === "error" || state === "disconnected") return Appearance.m3colors.m3error;
-        if (state === "syncing") return Appearance.m3colors.m3primary;
-        if (state === "paused") return Appearance.m3colors.m3onSurfaceVariant;
+        if (Syncthing.state === "error" || Syncthing.state === "disconnected") return Appearance.m3colors.m3error;
+        if (Syncthing.state === "syncing" || hero.busy) return Appearance.m3colors.m3primary;
+        if (Syncthing.state === "paused") return Appearance.m3colors.m3onSurfaceVariant;
         return Appearance.m3colors.m3tertiary;
     }
     readonly property color container: {
-        if (state === "error" || state === "disconnected") return Appearance.m3colors.m3errorContainer;
-        if (state === "syncing") return Appearance.m3colors.m3primaryContainer;
-        if (state === "paused") return Appearance.m3colors.m3secondaryContainer;
+        if (Syncthing.state === "error" || Syncthing.state === "disconnected") return Appearance.m3colors.m3errorContainer;
+        if (Syncthing.state === "syncing" || hero.busy) return Appearance.m3colors.m3primaryContainer;
+        if (Syncthing.state === "paused") return Appearance.m3colors.m3secondaryContainer;
         return Appearance.m3colors.m3surfaceContainerHighest;
     }
     readonly property string label: {
         if (!Syncthing.ok) return "Not reachable";
-        if (paused) return "Paused";
-        if (state === "error") return "Sync error";
-        if (state === "syncing") return "Syncing";
-        return "Idle";
+        if (Syncthing.paused) return "Paused";
+        if (Syncthing.state === "error") return "Sync error";
+        if (hero.busy || Syncthing.state === "syncing") return "Syncing";
+        return "Up to date";
     }
     readonly property string icon: {
         if (!Syncthing.ok) return "cloud_off";
-        if (state === "error") return "error";
-        if (paused) return "pause";
-        if (state === "syncing") return "sync";
+        if (Syncthing.state === "error") return "error";
+        if (Syncthing.paused) return "pause";
+        if (hero.busy || Syncthing.state === "syncing") return "sync";
         return "cloud_done";
     }
     readonly property var chips: [
         { icon: "folder", text: `${Syncthing.folders.length} folder${Syncthing.folders.length === 1 ? "" : "s"}` },
-        { icon: "devices", text: `${Syncthing.devices.length} device${Syncthing.devices.length === 1 ? "" : "s"}` },
-        { icon: "schedule", text: `up ${hero.uptimeLabel()}` }
-    ]
+        { icon: "devices", text: `${hero.connectedDevices}/${Syncthing.devices.length} online` }
+    ].concat(hero.pendingFiles > 0
+        ? [{ icon: "swap_vert", text: `${hero.pendingFiles} pending` }]
+        : [])
 
-    function uptimeLabel() {
-        const seconds = Math.max(0, Math.floor(Syncthing.uptime));
-        const days = Math.floor(seconds / 86400);
-        const hours = Math.floor((seconds % 86400) / 3600);
-        const minutes = Math.floor((seconds % 3600) / 60);
-        if (days > 0) return `${days}d ${hours}h`;
-        if (hours > 0) return `${hours}h ${minutes}m`;
-        return `${minutes}m`;
-    }
+    implicitHeight: heroRow.implicitHeight
 
-    onStateChanged: {
-        orb.scale = 1.16;
-        orbIcon.scale = 0.82;
-        pop.restart();
+    Connections {
+        target: Syncthing
+        function onStateChanged() {
+            orb.scale = 1.16;
+            orbIcon.scale = 0.82;
+            pop.restart();
+        }
     }
 
     RowLayout {
+        id: heroRow
         anchors {
             top: parent.top
             left: parent.left
             right: parent.right
         }
-        spacing: 16
+        spacing: 14
 
         Item {
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 64
-            implicitHeight: 64
+            implicitWidth: 56
+            implicitHeight: 56
 
             CookieShape {
                 anchors {
                     fill: parent
-                    margins: -7
+                    margins: -6
                 }
                 points: 7
                 color: Appearance.withAlpha(hero.accent, 0.16)
-                opacity: hero.syncing ? 0.8 : 0
+                opacity: hero.busy || Syncthing.state === "syncing" ? 0.8 : 0
 
                 Behavior on opacity {
                     NumberAnimation { duration: 220 }
                 }
 
                 SequentialAnimation on scale {
-                    running: hero.syncing
+                    running: hero.busy || Syncthing.state === "syncing"
                     loops: Animation.Infinite
                     NumberAnimation { to: 1.14; duration: 900; easing.type: Easing.InOutSine }
                     NumberAnimation { to: 1.0; duration: 900; easing.type: Easing.InOutSine }
@@ -114,7 +108,7 @@ M3Card {
                 }
 
                 NumberAnimation on rotation {
-                    running: hero.syncing
+                    running: hero.busy || Syncthing.state === "syncing"
                     loops: Animation.Infinite
                     from: 0
                     to: 360
@@ -126,7 +120,7 @@ M3Card {
                 id: orbIcon
                 anchors.centerIn: parent
                 text: hero.icon
-                iconSize: 28
+                iconSize: 26
                 color: hero.accent
 
                 Behavior on color {
@@ -156,12 +150,12 @@ M3Card {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: 4
+            spacing: 3
 
             StyledText {
                 Layout.fillWidth: true
                 text: hero.label
-                font.pixelSize: 22
+                font.pixelSize: 20
                 font.weight: 700
                 elide: Text.ElideRight
                 color: hero.accent
@@ -173,16 +167,16 @@ M3Card {
 
             StyledText {
                 Layout.fillWidth: true
-                text: Syncthing.version.length > 0
-                    ? `${Syncthing.version} · updates every ${Math.round(Syncthing.pollInterval / 1000)} s`
-                    : `Updates every ${Math.round(Syncthing.pollInterval / 1000)} s`
+                text: "Rescans all folders and pushes pending files to connected devices"
                 font.pixelSize: 11
-                elide: Text.ElideRight
+                wrapMode: Text.Wrap
                 color: Appearance.m3colors.m3onSurfaceVariant
+                opacity: 0.85
             }
 
             RowLayout {
                 Layout.fillWidth: true
+                Layout.topMargin: 3
                 spacing: 6
 
                 Repeater {
@@ -205,7 +199,7 @@ M3Card {
                 Layout.preferredHeight: 3
                 Layout.topMargin: 2
                 radius: 1.5
-                visible: hero.syncing
+                visible: hero.busy || Syncthing.state === "syncing"
                 color: Appearance.withAlpha(Appearance.m3colors.m3primary, 0.18)
                 clip: true
 
@@ -217,7 +211,7 @@ M3Card {
                     x: -width
 
                     NumberAnimation on x {
-                        running: hero.syncing
+                        running: hero.busy || Syncthing.state === "syncing"
                         loops: Animation.Infinite
                         from: -progressTrack.width * 0.3
                         to: progressTrack.width
@@ -230,65 +224,23 @@ M3Card {
 
         M3Button {
             Layout.alignment: Qt.AlignVCenter
-            visible: !hero.compact && !hero.rescanning
-            label: "Rescan"
+            visible: !hero.busy && Syncthing.ok
+            label: "Rescan & sync"
             icon: "sync"
-            variant: "outlined"
-            buttonHeight: 38
-            iconSize: 16
+            variant: "filled"
+            buttonHeight: 40
+            iconSize: 17
             labelSize: 12
-            onClicked: hero.rescanRequested()
-        }
-
-        M3IconButton {
-            Layout.alignment: Qt.AlignVCenter
-            visible: hero.compact && !hero.rescanning
-            implicitWidth: 38
-            implicitHeight: 38
-            iconSize: 18
-            variant: "outlined"
-            icon: "sync"
-            label: "Rescan all folders"
-            onClicked: hero.rescanRequested()
+            onClicked: hero.syncRequested()
         }
 
         M3LoadingIndicator {
             Layout.alignment: Qt.AlignVCenter
-            visible: hero.rescanning
+            visible: hero.busy
             contained: true
-            size: 38
-            running: hero.rescanning
-            label: "Rescanning all folders"
-        }
-
-        M3Button {
-            Layout.alignment: Qt.AlignVCenter
-            visible: !hero.compact
-            label: hero.paused ? "Resume all" : "Pause all"
-            icon: hero.paused ? "play_arrow" : "pause"
-            variant: "tonal"
-            buttonHeight: 38
-            iconSize: 16
-            labelSize: 12
-            onClicked: {
-                if (hero.paused) Syncthing.resumeAll();
-                else Syncthing.pauseAll();
-            }
-        }
-
-        M3IconButton {
-            Layout.alignment: Qt.AlignVCenter
-            visible: hero.compact
-            implicitWidth: 38
-            implicitHeight: 38
-            iconSize: 18
-            variant: "tonal"
-            icon: hero.paused ? "play_arrow" : "pause"
-            label: hero.paused ? "Resume all" : "Pause all"
-            onClicked: {
-                if (hero.paused) Syncthing.resumeAll();
-                else Syncthing.pauseAll();
-            }
+            size: 40
+            running: hero.busy
+            label: "Rescanning and syncing"
         }
     }
 }

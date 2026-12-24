@@ -18,10 +18,30 @@ ExpressiveListItem {
     readonly property bool isConnected: row.device.connected === true && !row.isPaused
     readonly property bool isOffline: !row.isConnected && !row.isPaused
     readonly property string shortId: String(row.device.id ?? "").slice(0, 7)
+    readonly property real completion: row.device.completion ?? -1
     readonly property color stateColor: {
         if (row.isPaused) return Appearance.m3colors.m3onSurfaceVariant;
         if (row.isConnected) return Appearance.m3colors.m3primary;
         return Appearance.m3colors.m3error;
+    }
+    readonly property string detail: {
+        if (row.isPaused) return `${row.device.sharedFolders ?? 0} shared folder${(row.device.sharedFolders ?? 0) === 1 ? "" : "s"}`;
+        const pct = row.completion >= 0 ? `${Math.round(row.completion)}% synced` : "Sync state unknown";
+        if (!row.isConnected) return `Last known · ${pct}`;
+        return `${pct} · ↓ ${row.formatBytes(row.device.inBytesTotal)} · ↑ ${row.formatBytes(row.device.outBytesTotal)}`;
+    }
+
+    function formatBytes(bytes) {
+        const value = Number(bytes ?? 0);
+        if (value <= 0) return "0 B";
+        const units = ["B", "KB", "MB", "GB"];
+        let number = value;
+        let index = 0;
+        while (number >= 1024 && index < units.length - 1) {
+            number /= 1024;
+            index++;
+        }
+        return `${number < 10 ? number.toFixed(1) : Math.round(number)} ${units[index]}`;
     }
 
     function toggle() {
@@ -126,6 +146,37 @@ ExpressiveListItem {
                     ? Appearance.m3colors.m3onSecondaryContainer
                     : row.isOffline ? Appearance.m3colors.m3error : Appearance.m3colors.m3onSurfaceVariant
                 opacity: row.isOffline ? 0.75 : row.selected ? 0.8 : 0.85
+            }
+
+            StyledText {
+                Layout.fillWidth: true
+                text: row.detail
+                font.pixelSize: 10
+                elide: Text.ElideRight
+                color: row.selected
+                    ? Appearance.m3colors.m3onSecondaryContainer
+                    : Appearance.m3colors.m3onSurfaceVariant
+                opacity: 0.72
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 3
+                Layout.topMargin: 2
+                visible: row.isConnected && row.completion >= 0 && row.completion < 100
+                radius: 1.5
+                color: Appearance.withAlpha(Appearance.m3colors.m3primary, 0.18)
+
+                Rectangle {
+                    width: Math.max(3, parent.width * Math.max(0, row.completion) / 100)
+                    height: parent.height
+                    radius: height / 2
+                    color: Appearance.m3colors.m3primary
+
+                    Behavior on width {
+                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                    }
+                }
             }
         }
 

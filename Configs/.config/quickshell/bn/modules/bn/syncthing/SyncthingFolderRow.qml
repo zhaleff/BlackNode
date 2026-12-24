@@ -11,8 +11,6 @@ ExpressiveListItem {
 
     required property var folder
 
-    property bool busy: false
-
     signal openRequested()
 
     interactive: true
@@ -129,6 +127,16 @@ ExpressiveListItem {
                 }
 
                 StyledText {
+                    visible: (row.folder.needFiles ?? 0) > 0
+                    text: `· ${row.folder.needFiles} pending`
+                    font.pixelSize: 11
+                    font.weight: 600
+                    color: row.selected
+                        ? Appearance.m3colors.m3onSecondaryContainer
+                        : Appearance.m3colors.m3primary
+                }
+
+                StyledText {
                     visible: String(row.folder.lastFile ?? "").length > 0
                     Layout.fillWidth: true
                     text: `· ${row.folder.lastFile ?? ""} · ${row.folder.lastFileTime ?? ""}`
@@ -147,43 +155,20 @@ ExpressiveListItem {
             implicitWidth: 34
             implicitHeight: 34
             iconSize: 18
+            variant: row.selected || row.isHovered ? "filledTertiary" : "standard"
             icon: "folder_open"
             label: "Open folder in file manager"
-            foregroundColor: row.selected
-                ? Appearance.m3colors.m3onSecondaryContainer
-                : "transparent"
-            opacity: hovered || row.selected ? 1 : 0.5
             onClicked: row.openRequested()
-
-            Behavior on opacity {
-                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-            }
         }
 
         SyncthingToggleButton {
             Layout.alignment: Qt.AlignVCenter
-            visible: !row.busy
             paused: row.isPaused
             tintColor: row.selected
                 ? Appearance.m3colors.m3onSecondaryContainer
                 : row.stateColor
             label: row.isPaused ? "Resume folder" : "Pause folder"
             onClicked: row.toggle()
-        }
-
-        Item {
-            Layout.alignment: Qt.AlignVCenter
-            visible: row.busy
-            implicitWidth: 34
-            implicitHeight: 34
-
-            M3LoadingIndicator {
-                anchors.centerIn: parent
-                contained: true
-                size: 30
-                running: row.busy
-                label: "Rescanning folder"
-            }
         }
     }
 }

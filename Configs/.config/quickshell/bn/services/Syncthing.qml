@@ -58,8 +58,9 @@ Singleton {
     function resumeFolder(id) { root.runCommand(["resume-folder", id]); }
     function pauseDevice(id) { root.runCommand(["pause-device", id]); }
     function resumeDevice(id) { root.runCommand(["resume-device", id]); }
-    function rescanFolder(id) { return root.runCommand(["rescan-folder", id], `rescan:${id}`); }
-    function rescanAll() { return root.runCommand(["rescan-all"], "rescan:*"); }
+    function syncFolder(id) { return root.runCommand(["sync-folder", id], `sync:${id}`); }
+    function syncAll() { return root.runCommand(["sync-all"], "sync:*"); }
+    function syncDevice(id) { return root.runCommand(["sync-device", id], `sync:device:${id}`); }
 
     function openFolder(path) {
         let resolved = String(path ?? "");

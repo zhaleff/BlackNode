@@ -7,6 +7,9 @@
 #   syncthing.sh pause-all|resume-all
 #   syncthing.sh pause-folder <id>|resume-folder <id>
 #   syncthing.sh pause-device <id>|resume-device <id>
+#   syncthing.sh sync-all
+#   syncthing.sh sync-folder <id>
+#   syncthing.sh sync-device <id>
 #
 # API key: $SYNCTHING_API_KEY or <apikey> from config.xml.
 # Address: $SYNCTHING_URL or <gui><address> from config.xml, else 127.0.0.1:8384.
@@ -53,12 +56,16 @@ post() {
     curl -fsS -m 4 -X POST -H "X-API-Key: $API_KEY" "$@" >/dev/null 2>&1
 }
 
+encode() {
+    jq -rn --arg v "$1" '$v|@uri'
+}
+
 # Syncthing 2.x pauses folders through their config object, not /rest/db/pause.
 patch_folder() {
     local id="$1" paused="$2"
     curl -fsS -m 4 -X PATCH -H "X-API-Key: $API_KEY" \
         -H "Content-Type: application/json" -d "{\"paused\": $paused}" \
-        "$BASE/rest/config/folders/$(jq -rn --arg v "$id" '$v|@uri')" >/dev/null 2>&1
+        "$BASE/rest/config/folders/$(encode "$id")" >/dev/null 2>&1
 }
 
 set_all_folders() {
@@ -86,11 +93,13 @@ build_snapshot() {
     stats="$(api "$BASE/rest/stats/folder")" || stats='{}'
     version="$(api "$BASE/rest/system/version" | jq -r '.version // empty')"
 
-    local folders="[]" id label paused path db state need errors
-    local local_files global_files last_file last_at last_time
+    local folders="[]" id label paused path db comp state need errors
+    local local_files global_files need_bytes global_bytes completion
+    local shared last_file last_at last_time
     while IFS=$'\t' read -r id label paused path; do
         [ -n "$id" ] || continue
-        db="$(api "$BASE/rest/db/status?folder=$(jq -rn --arg v "$id" '$v|@uri')")"
+        db="$(api "$BASE/rest/db/status?folder=$(encode "$id")")" || db=''
+        comp="$(api "$BASE/rest/db/completion?folder=$(encode "$id")")" || comp=''
         if [ -n "$db" ]; then
             state="$(jq -r '.state // "unknown"' <<<"$db")"
             need="$(jq -r '.needFiles // 0' <<<"$db")"
@@ -100,6 +109,10 @@ build_snapshot() {
         else
             state="unknown" need=0 errors=0 local_files=0 global_files=0
         fi
+        need_bytes="$(jq -r '.needBytes // 0' <<<"$comp")"
+        global_bytes="$(jq -r '.globalBytes // 0' <<<"$comp")"
+        completion="$(jq -r '.completion // 100' <<<"$comp")"
+        shared="$(jq -r --arg id "$id" '.[] | select(.id == $id) | [.devices[]?.deviceID] | join(",")' <<<"$folders_cfg")"
         last_file="$(jq -r --arg id "$id" '.[$id].lastFile.filename // ""' <<<"$stats")"
         last_at="$(jq -r --arg id "$id" '.[$id].lastFile.at // ""' <<<"$stats")"
         last_time=""
@@ -113,20 +126,41 @@ build_snapshot() {
             --arg state "$state" --argjson paused "$paused" \
             --argjson need "${need:-0}" --argjson errors "${errors:-0}" \
             --argjson localFiles "${local_files:-0}" --argjson globalFiles "${global_files:-0}" \
+            --argjson needBytes "${need_bytes:-0}" --argjson globalBytes "${global_bytes:-0}" \
+            --argjson completion "${completion:-100}" --arg shared "$shared" \
             --arg lastFile "$last_file" --arg lastFileTime "$last_time" \
             '. + [{id: $id, label: $label, path: $path, paused: $paused,
                    state: $state, needFiles: $need, errors: $errors,
                    localFiles: $localFiles, globalFiles: $globalFiles,
+                   needBytes: $needBytes, globalBytes: $globalBytes,
+                   completion: $completion,
+                   sharedDevices: ($shared | split(",") | map(select(length > 0))),
                    lastFile: $lastFile, lastFileTime: $lastFileTime}]' <<<"$folders")"
     done < <(jq -r '.[] | [.id, (.label // .id), (.paused|tostring), (.path // "")] | @tsv' <<<"$folders_cfg")
 
-    local myid devices
+    local myid devices="[]" did dname dpaused dconn dcomp
     myid="$(jq -r '.myID // ""' <<<"$status")"
-    devices="$(jq -c --argjson conn "$connections" --arg myid "$myid" \
-        '[.[] | select(.deviceID != $myid)
-              | {id: .deviceID, name: (.name // (.deviceID[0:7])),
-                 paused: (.paused // false),
-                 connected: (($conn.connections[.deviceID].connected) // false)}]' <<<"$devices_cfg")"
+    while IFS=$'\t' read -r did dname dpaused; do
+        [ -n "$did" ] || continue
+        dconn="$(jq -c --arg id "$did" '.connections[$id] // {}' <<<"$connections")"
+        dcomp="$(api "$BASE/rest/db/completion?device=$(encode "$did")")" || dcomp='{}'
+        [ -n "$dcomp" ] || dcomp='{}'
+        devices="$(jq -c --arg id "$did" --arg name "$dname" --argjson paused "$dpaused" \
+            --argjson conn "$dconn" --argjson comp "$dcomp" --argjson folders "$folders" \
+            '. + [{id: $id, name: $name,
+                   paused: $paused,
+                   connected: ($conn.connected // false),
+                   address: ($conn.address // ""),
+                   clientVersion: ($conn.clientVersion // ""),
+                   inBytesTotal: ($conn.inBytesTotal // 0),
+                   outBytesTotal: ($conn.outBytesTotal // 0),
+                   completion: ($comp.completion // null),
+                   needBytes: ($comp.needBytes // 0),
+                   sharedFolders: ($folders | map(select(.sharedDevices | index($id))) | length)}]' \
+            <<<"$devices")"
+    done < <(jq -r --arg myid "$myid" \
+        '.[] | select(.deviceID != $myid) | [.deviceID, (.name // (.deviceID[0:7])), (.paused|tostring)] | @tsv' \
+        <<<"$devices_cfg")
 
     jq -nc --arg url "$BASE" --arg version "$version" \
         --argjson status "$status" --argjson folders "$folders" --argjson devices "$devices" '
@@ -144,31 +178,76 @@ build_snapshot() {
         }'
 }
 
-# Rescan is the API's "sync now": trigger it and wait for the folder's
-# lastScan to change so the UI can confirm it really ran. Returns 0 when
-# confirmed, 2 when only requested (timeout), 1 on failure.
+# Move pending files in a folder to the top of the transfer queue. Best effort:
+# Syncthing pushes outgoing changes on its own after a scan.
+prio_folder() {
+    local id="$1" name count=0
+    [ -n "$id" ] || return 0
+    while IFS= read -r name; do
+        [ -n "$name" ] || continue
+        post "$BASE/rest/db/prio?folder=$(encode "$id")&file=$(encode "$name")" || true
+        count=$((count + 1))
+        [ "$count" -ge 40 ] && break
+    done < <(api "$BASE/rest/db/need?folder=$(encode "$id")" \
+        | jq -r '[.progress[]?, .queued[]? | .name] | .[]' 2>/dev/null)
+}
+
+# Trigger an immediate scan and wait until lastScan changes so the UI can
+# confirm it really ran. Returns 0 when confirmed, 2 when only requested
+# (timeout), 1 on failure.
 rescan_folder() {
-    local id="$1" before after deadline
+    local id="$1" before after deadline code
     before="$(api "$BASE/rest/stats/folder" | jq -r --arg id "$id" '.[$id].lastScan // ""')"
-    post "$BASE/rest/db/scan?folder=$(jq -rn --arg v "$id" '$v|@uri')" || return 1
+    post "$BASE/rest/db/scan?folder=$(encode "$id")" || return 1
     deadline=$((SECONDS + 6))
+    code=2
     while [ "$SECONDS" -lt "$deadline" ]; do
         sleep 0.4
         after="$(api "$BASE/rest/stats/folder" | jq -r --arg id "$id" '.[$id].lastScan // ""')"
-        if [ -n "$after" ] && [ "$after" != "$before" ]; then return 0; fi
+        if [ -n "$after" ] && [ "$after" != "$before" ]; then code=0; break; fi
     done
-    return 2
+    prio_folder "$id"
+    return "$code"
 }
 
-rescan_all() {
-    local rc=0 id code
+sync_all() {
+    local before after deadline code=2 id
+    before="$(api "$BASE/rest/stats/folder")" || return 1
+    post "$BASE/rest/db/scan" || return 1
+    deadline=$((SECONDS + 6))
+    while [ "$SECONDS" -lt "$deadline" ]; do
+        sleep 0.4
+        after="$(api "$BASE/rest/stats/folder")" || continue
+        if [ -n "$after" ] && jq -e --argjson before "$before" \
+            'to_entries | any(.value.lastScan != ($before[.key].lastScan // ""))' \
+            <<<"$after" >/dev/null; then
+            code=0
+            break
+        fi
+    done
     while IFS= read -r id; do
-        [ -n "$id" ] || continue
-        rescan_folder "$id"
+        prio_folder "$id"
+    done < <(jq -r '.[].id' <<<"$before")
+    return "$code"
+}
+
+# Scan every folder shared with a device and prioritize pending transfers.
+# Exit 3 means the scan ran but the peer is currently offline.
+sync_device() {
+    local id="$1" folders_cfg connected rc=0 folder code
+    folders_cfg="$(api "$BASE/rest/config/folders")" || return 1
+    while IFS= read -r folder; do
+        [ -n "$folder" ] || continue
+        rescan_folder "$folder"
         code=$?
         [ "$code" = 1 ] && rc=1
         [ "$code" = 2 ] && [ "$rc" = 0 ] && rc=2
-    done < <(api "$BASE/rest/config/folders" | jq -r '.[].id')
+    done < <(jq -r --arg id "$id" \
+        '.[] | select(any(.devices[]?; .deviceID == $id)) | .id' <<<"$folders_cfg")
+
+    connected="$(api "$BASE/rest/system/connections" \
+        | jq -r --arg id "$id" '.connections[$id].connected // false')"
+    [ "$rc" = 0 ] && [ "$connected" != "true" ] && rc=3
     return "$rc"
 }
 
@@ -217,12 +296,13 @@ pause-all) post "$BASE/rest/system/pause"; set_all_folders true ;;
 resume-all) post "$BASE/rest/system/resume"; set_all_folders false ;;
 pause-folder) patch_folder "${2:?}" true ;;
 resume-folder) patch_folder "${2:?}" false ;;
-pause-device) post "$BASE/rest/system/pause?device=$(jq -rn --arg v "${2:?}" '$v|@uri')" ;;
-resume-device) post "$BASE/rest/system/resume?device=$(jq -rn --arg v "${2:?}" '$v|@uri')" ;;
-rescan-folder) rescan_folder "${2:?}"; exit $? ;;
-rescan-all) rescan_all; exit $? ;;
+pause-device) post "$BASE/rest/system/pause?device=$(encode "${2:?}")" ;;
+resume-device) post "$BASE/rest/system/resume?device=$(encode "${2:?}")" ;;
+sync-all) sync_all; exit $? ;;
+sync-folder) rescan_folder "${2:?}"; exit $? ;;
+sync-device) sync_device "${2:?}"; exit $? ;;
 *)
-    printf 'usage: %s waybar|snapshot|pause-all|resume-all|pause-folder <id>|resume-folder <id>|pause-device <id>|resume-device <id>|rescan-folder <id>|rescan-all\n' \
+    printf 'usage: %s waybar|snapshot|pause-all|resume-all|pause-folder <id>|resume-folder <id>|pause-device <id>|resume-device <id>|sync-all|sync-folder <id>|sync-device <id>\n' \
         "$0" >&2
     exit 2
     ;;
