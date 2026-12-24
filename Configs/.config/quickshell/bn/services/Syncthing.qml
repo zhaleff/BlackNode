@@ -72,14 +72,6 @@ Singleton {
         Quickshell.execDetached(["xdg-open", root.webUrl]);
     }
 
-    Timer {
-        interval: root.pollInterval
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: root.refresh()
-    }
-
     Process {
         id: snapshotProc
         command: ["bash", root.helperPath, "snapshot"]

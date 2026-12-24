@@ -188,7 +188,7 @@ M3Card {
                 Repeater {
                     model: hero.chips
 
-                    delegate: SyncthingChip {
+                    delegate: M3CountChip {
                         required property var modelData
 
                         icon: modelData.icon

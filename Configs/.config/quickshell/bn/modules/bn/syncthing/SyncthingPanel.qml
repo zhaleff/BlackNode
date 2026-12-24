@@ -77,6 +77,15 @@ PanelWindow {
 
     Component.onCompleted: readyTimer.start()
 
+    // Poll only while the panel is loaded; the service keeps the last data.
+    Timer {
+        interval: Syncthing.pollInterval
+        running: root.ready && !root.closing
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: Syncthing.refresh()
+    }
+
     Timer {
         id: readyTimer
         interval: 16
@@ -322,7 +331,7 @@ PanelWindow {
                                 color: Appearance.m3colors.m3onSurface
                             }
 
-                            SyncthingChip {
+                            M3CountChip {
                                 text: Syncthing.folders.length
                             }
 
@@ -425,7 +434,7 @@ PanelWindow {
                                 color: Appearance.m3colors.m3onSurface
                             }
 
-                            SyncthingChip {
+                            M3CountChip {
                                 text: Syncthing.devices.length
                             }
 
