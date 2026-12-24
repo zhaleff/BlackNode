@@ -14,6 +14,9 @@ ExpressiveListItem {
     property bool expanded: false
     property string timeLabel: ""
     padding: 14
+    outerRadius: 20
+    innerRadius: 5
+    hoverRadius: 18
 
     readonly property bool critical: (card.notification.urgency ?? "").toUpperCase() === "CRITICAL"
     readonly property string summaryText: card.notification.summary ?? ""

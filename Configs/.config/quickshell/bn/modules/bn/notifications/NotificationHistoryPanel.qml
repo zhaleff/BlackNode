@@ -22,9 +22,11 @@ PanelWindow {
     property string query: ""
     property int expandedId: -1
 
+    readonly property int criticalCount: root.items.filter(item =>
+        (item.urgency ?? "").toUpperCase() === "CRITICAL").length
     readonly property var filterItems: [
-        { label: "All" },
-        { label: "Critical" }
+        { label: "All", icon: "notifications", count: root.itemCount },
+        { label: "Critical", icon: "error", count: root.criticalCount }
     ]
     readonly property var filteredItems: {
         const needle = root.query.trim().toLowerCase();
@@ -167,7 +169,6 @@ PanelWindow {
                     text: "Clear"
                     icon: "delete_sweep"
                     variant: "tonal"
-                    destructive: true
                     primaryEnabled: root.itemCount > 0
                     menuItems: [
                         { text: "Clear older than 5 min", icon: "history", action: "older" },
@@ -200,6 +201,14 @@ PanelWindow {
                     onClicked: root.triggerRefresh()
                 }
 
+                M3IconButton {
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: 40
+                    implicitHeight: 40
+                    icon: "close"
+                    label: "Close notifications"
+                    onClicked: root.requestClose()
+                }
             }
 
             M3SearchField {
@@ -210,8 +219,9 @@ PanelWindow {
                 onTextChanged: root.query = text
             }
 
-            M3SegmentedButton {
+            M3SectionSwitch {
                 id: filterTabs
+                Layout.fillWidth: true
                 items: root.filterItems
                 currentIndex: root.filterIndex
                 onSelected: index => root.filterIndex = index
@@ -223,11 +233,12 @@ PanelWindow {
 
                 ListView {
                     id: groupList
-            PanelWheelHandler { flickable: groupList }
                     anchors.fill: parent
                     clip: true
-                    spacing: 14
+                    spacing: 12
+                    bottomMargin: 16
                     boundsBehavior: Flickable.StopAtBounds
+                    PanelWheelHandler { flickable: groupList }
                     model: root.groups
                     delegate: Item {
                         id: groupWrapper
@@ -283,6 +294,20 @@ PanelWindow {
                             : "Past notifications will show up here"
                         font.pixelSize: 12
                         color: Appearance.m3colors.m3onSurfaceVariant
+                    }
+                }
+
+                Rectangle {
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        bottom: parent.bottom
+                    }
+                    height: 16
+                    visible: groupList.count > 0
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
                     }
                 }
             }
