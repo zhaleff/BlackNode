@@ -23,7 +23,7 @@ choice=$(printf '%s\n' \
     "󰞅  Emoji Picker" \
     "󰎕  Whats New" \
     "󰓦  Syncthing" \
-    "󰋽  Welcome" \
+    "󰋊  Storage" \
     "󰐥  Session" \
     | rofi -dmenu -theme "$THEME" -p "BlackNode" -theme-str 'listview { columns: 2; }' -theme-str 'window { width: 47%; }'  )
 
@@ -50,6 +50,6 @@ case "$choice" in
     *"Emoji Picker") exec bash "$ROFI_DIR/scripts/utilities/emoji.sh" ;;
     *"Whats New")   exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call whatsnew toggle ;;
     *"Syncthing")   exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call syncthing toggle ;;
-    *"Welcome")     exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call welcome toggle ;;
+    *"Storage")     exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call usb toggle ;;
     *"Session")     exec bash "$ROFI_DIR/scripts/system/powermenu.sh" ;;
 esac

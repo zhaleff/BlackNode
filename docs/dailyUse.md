@@ -32,7 +32,7 @@ Dunst receives `notify-send` messages. `dunstctl` controls Do Not Disturb; `notD
 
 The OSDs are notifications with an icon. `audio.sh`, `brightness.sh`, `devices.sh`, and `media.sh` write to `/tmp/blacknode-icons` and call `notify-send`. `media.sh` downloads cover art to `/tmp/blacknode-music-cover`; if there is no network or no player, it shows the title without a cover. The OSD scripts are separate from the Waybar modules.
 
-`service-failed.sh` watches `dbus-monitor` and reports failed user units. The battery scripts keep state files in `/tmp` so they do not repeat the same warning. `bluetooth.sh` also watches Bluetooth events and sends notifications.
+`service-failed.sh` watches `dbus-monitor` and reports failed user units. The battery scripts keep state files in `/tmp` so they do not repeat the same warning. `wifi.sh` also watches NetworkManager events and sends notifications.
 
 ## Weather and news
 

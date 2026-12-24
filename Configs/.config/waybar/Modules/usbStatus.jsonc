@@ -3,6 +3,7 @@
   "exec-if": "grep -qsx 08 /sys/bus/usb/devices/*:*/bInterfaceClass",
   "exec": "~/.config/waybar/Scripts/Privacy/usbStatus.sh",
   "return-type": "json",
-  "interval": 2
+  "interval": 2,
+  "on-click": "qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call usb toggle"
   }
 }
