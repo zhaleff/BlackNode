@@ -3,7 +3,8 @@
 <img src="./Images/desktop.png" alt="BlackNode desktop with the bar and wallpaper" width="100%">
 
 <div align="center">
-<img src="./Images/workspacesPreview.png" alt="Workspace overview with ten live workspace thumbnails" width="100%">
+<img src="./Images/recording.png" alt="Recording panel and Idle inhibitor panel" width="49%" />
+<img src="./Images/workspacesPreview.png" alt="Workspace overview with ten live workspace thumbnails" width="49%">
 </div>
 
 <div align="center">
