@@ -4,7 +4,8 @@ import qs.services
 import QtQuick
 import QtQuick.Layouts
 
-// One Bluetooth device: expressive cookie, live state, battery and actions.
+// One Bluetooth device as a separated expressive row: tonal cookie with a live
+// connection pip, state + address, battery pill, and trailing settings / connect.
 ExpressiveListItem {
     id: row
 
@@ -17,7 +18,10 @@ ExpressiveListItem {
     signal detailsRequested()
 
     interactive: true
-    padding: 12
+    padding: 14
+    outerRadius: 16
+    innerRadius: 4
+    hoverRadius: 14
 
     readonly property bool connected: row.device.connected === true
     readonly property bool paired: row.device.paired === true || row.device.bonded === true
@@ -25,20 +29,24 @@ ExpressiveListItem {
     readonly property int batteryLevel: row.device.batteryAvailable === true
         ? Math.round(row.device.battery * 100)
         : -1
+    readonly property bool available: !row.connected && !row.paired && !row.pairing
+    readonly property color stateColor: {
+        if (row.pairing) return Appearance.m3colors.m3primary;
+        if (row.connected) return Appearance.m3colors.m3primary;
+        if (row.paired) return Appearance.m3colors.m3tertiary;
+        return Appearance.m3colors.m3onSurfaceVariant;
+    }
     readonly property color foreground: row.selected
         ? Appearance.m3colors.m3onSecondaryContainer
         : Appearance.m3colors.m3onSurface
     readonly property color secondaryForeground: row.selected
         ? Appearance.m3colors.m3onSecondaryContainer
         : Appearance.m3colors.m3onSurfaceVariant
-    readonly property color accent: {
-        if (row.selected) return Appearance.m3colors.m3onSecondaryContainer;
-        if (row.connected) return Appearance.m3colors.m3primary;
-        if (row.paired) return Appearance.m3colors.m3onSurfaceVariant;
-        return Appearance.m3colors.m3tertiary;
-    }
+    readonly property color accent: row.selected
+        ? Appearance.m3colors.m3onSecondaryContainer
+        : row.stateColor
     readonly property string stateLabel: {
-        if (row.pairing) return "Pairing...";
+        if (row.pairing) return "Pairing…";
         if (row.connected) return "Connected";
         if (row.paired) return "Paired";
         return "Available";
@@ -54,22 +62,37 @@ ExpressiveListItem {
         if (icon.includes("game")) return "sports_esports";
         return "bluetooth";
     }
+    readonly property string batteryIcon: row.batteryLevel > 80
+        ? "battery_full"
+        : row.batteryLevel > 40 ? "battery_4_bar" : "battery_2_bar"
     readonly property string name: row.device.name || row.device.deviceName || row.device.address
+    readonly property string shortAddress: String(row.device.address ?? "")
+        .replace(/:/g, "").slice(-6).toUpperCase()
 
     onConnectedChanged: {
-        cookie.scale = 1.14;
-        pop.start();
+        orb.scale = 1.14;
+        glyph.scale = 0.8;
+        pop.restart();
     }
 
     onClicked: row.toggleRequested()
 
-    SpringAnimation {
+    ParallelAnimation {
         id: pop
-        target: cookie
-        property: "scale"
-        to: 1
-        spring: 3.4
-        damping: 0.5
+        SpringAnimation {
+            target: orb
+            property: "scale"
+            to: 1
+            spring: 3.2
+            damping: 0.44
+        }
+        SpringAnimation {
+            target: glyph
+            property: "scale"
+            to: 1
+            spring: 3.8
+            damping: 0.5
+        }
     }
 
     RowLayout {
@@ -78,21 +101,21 @@ ExpressiveListItem {
             left: parent.left
             right: parent.right
         }
-        spacing: 10
+        spacing: 12
 
         Item {
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 38
-            implicitHeight: 38
+            implicitWidth: 44
+            implicitHeight: 44
 
             CookieShape {
-                id: cookie
+                id: orb
                 anchors.fill: parent
                 points: 4
-                color: Appearance.withAlpha(row.accent, 0.18)
+                color: Appearance.withAlpha(row.stateColor, row.selected ? 0.34 : 0.22)
 
                 Behavior on color {
-                    ColorAnimation { duration: 280; easing.type: Easing.OutCubic }
+                    ColorAnimation { duration: 260 }
                 }
 
                 NumberAnimation on rotation {
@@ -100,14 +123,17 @@ ExpressiveListItem {
                     loops: Animation.Infinite
                     from: 0
                     to: 360
-                    duration: 9000
+                    duration: 12000
+                    easing.type: Easing.Linear
                 }
             }
 
             MaterialSymbol {
+                id: glyph
                 anchors.centerIn: parent
                 text: row.deviceIcon
-                iconSize: 19
+                iconSize: 22
+                fill: row.connected ? 1 : 0
                 color: row.accent
 
                 Behavior on color {
@@ -119,24 +145,38 @@ ExpressiveListItem {
                 anchors {
                     right: parent.right
                     bottom: parent.bottom
-                    margins: 3
+                    rightMargin: 0
+                    bottomMargin: 0
                 }
-                width: 9
-                height: 9
-                radius: 4.5
-                color: row.connected
-                    ? Appearance.m3colors.m3primary
-                    : Appearance.m3colors.m3outlineVariant
+                implicitWidth: 12
+                implicitHeight: 12
+                radius: 6
+                color: row.available ? Appearance.m3colors.m3outline : row.accent
+                border.width: 2
+                border.color: row.selected
+                    ? Appearance.m3colors.m3secondaryContainer
+                    : Appearance.m3colors.m3surfaceContainerHigh
 
                 Behavior on color {
-                    ColorAnimation { duration: 260 }
+                    ColorAnimation { duration: 240 }
+                }
+                Behavior on border.color {
+                    ColorAnimation { duration: 180 }
                 }
 
                 SequentialAnimation on opacity {
                     running: row.connected
                     loops: Animation.Infinite
-                    NumberAnimation { to: 0.35; duration: 850; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 1; duration: 850; easing.type: Easing.InOutSine }
+                    NumberAnimation {
+                        to: 0.4
+                        duration: 850
+                        easing.type: Easing.InOutSine
+                    }
+                    NumberAnimation {
+                        to: 1
+                        duration: 850
+                        easing.type: Easing.InOutSine
+                    }
                     onRunningChanged: if (!running) parent.opacity = 1
                 }
             }
@@ -145,23 +185,36 @@ ExpressiveListItem {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            spacing: 2
+            spacing: 4
 
             StyledText {
                 Layout.fillWidth: true
                 text: row.name
-                font.pixelSize: 13
+                font.pixelSize: 14
                 font.weight: 600
                 elide: Text.ElideRight
                 color: row.foreground
 
                 Behavior on color {
-                    ColorAnimation { duration: 240 }
+                    ColorAnimation { duration: 180 }
                 }
             }
 
             RowLayout {
-                spacing: 6
+                Layout.fillWidth: true
+                spacing: 5
+
+                Rectangle {
+                    Layout.alignment: Qt.AlignVCenter
+                    implicitWidth: 7
+                    implicitHeight: 7
+                    radius: 3.5
+                    color: row.selected ? row.foreground : row.stateColor
+
+                    Behavior on color {
+                        ColorAnimation { duration: 220 }
+                    }
+                }
 
                 StyledText {
                     text: row.stateLabel
@@ -170,73 +223,91 @@ ExpressiveListItem {
                     color: row.accent
 
                     Behavior on color {
-                        ColorAnimation { duration: 260 }
+                        ColorAnimation { duration: 180 }
                     }
                 }
 
                 StyledText {
-                    text: `· ${String(row.device.address ?? "").replace(/:/g, "").slice(-6).toUpperCase()}`
-                    font.pixelSize: 10
+                    Layout.fillWidth: true
+                    visible: row.shortAddress.length > 0
+                    text: `· ${row.shortAddress}`
+                    font.pixelSize: 11
+                    elide: Text.ElideRight
                     color: row.secondaryForeground
-                    opacity: 0.7
+                    opacity: 0.8
                 }
 
-                M3CountChip {
-                    visible: row.batteryLevel >= 0
-                    icon: row.batteryLevel > 80 ? "battery_full"
-                        : row.batteryLevel > 40 ? "battery_4_bar" : "battery_2_bar"
-                    text: `${row.batteryLevel}%`
-                    containerColor: Appearance.withAlpha(row.accent, 0.14)
-                    contentColor: row.accent
+                Item { Layout.fillWidth: true }
+            }
+
+            Rectangle {
+                visible: row.batteryLevel >= 0 && !row.pairing
+                implicitWidth: batteryRow.implicitWidth + 16
+                implicitHeight: 22
+                radius: 11
+                color: Appearance.withAlpha(row.selected ? row.foreground : row.stateColor, 0.14)
+
+                Row {
+                    id: batteryRow
+                    anchors.centerIn: parent
+                    spacing: 4
+
+                    MaterialSymbol {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.batteryIcon
+                        iconSize: 14
+                        fill: 1
+                        color: row.accent
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: `${row.batteryLevel}%`
+                        font.pixelSize: 10
+                        font.weight: 700
+                        color: row.accent
+                    }
                 }
             }
         }
 
-        Item {
+        RowLayout {
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 34
-            implicitHeight: 34
+            spacing: 2
 
             M3IconButton {
-                anchors.fill: parent
+                visible: row.showDetails && !row.pairing
+                implicitWidth: 38
+                implicitHeight: 38
+                iconSize: 19
+                icon: "settings"
+                label: "Device settings"
+                variant: "standard"
+                foregroundColor: row.secondaryForeground
+                onClicked: row.detailsRequested()
+            }
+
+            M3IconButton {
                 visible: !row.pairing
-                implicitWidth: 34
-                implicitHeight: 34
-                iconSize: 18
+                implicitWidth: 38
+                implicitHeight: 38
+                iconSize: 19
                 icon: row.connected ? "link_off" : row.paired ? "link" : "add_link"
                 label: row.connected ? "Disconnect device"
                     : row.paired ? "Connect device" : "Pair device"
-                opacity: hovered || row.selected ? 1 : 0.55
+                variant: row.connected ? "standard" : "tonal"
+                foregroundColor: row.connected
+                    ? row.accent
+                    : row.selected ? Appearance.m3colors.m3onSecondaryContainer : "transparent"
                 onClicked: row.toggleRequested()
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                }
             }
 
             M3LoadingIndicator {
-                anchors.centerIn: parent
                 visible: row.pairing
                 contained: true
-                size: 30
+                size: 36
                 running: row.pairing
                 label: "Working on Bluetooth device"
-            }
-        }
-
-        M3IconButton {
-            Layout.alignment: Qt.AlignVCenter
-            visible: row.showDetails
-            implicitWidth: 30
-            implicitHeight: 30
-            iconSize: 16
-            icon: "settings"
-            label: "Device settings"
-            opacity: hovered || row.selected ? 1 : 0.5
-            onClicked: row.detailsRequested()
-
-            Behavior on opacity {
-                NumberAnimation { duration: 140 }
             }
         }
     }
