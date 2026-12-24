@@ -48,6 +48,7 @@ local launchers = {
   { "SHIFT + X", "wlogout -b 6" },
   { "SHIFT + W", qs .. " ipc call whatsnew toggle" },
   { "SHIFT + Y", qs .. " ipc call syncthing toggle" },
+  { "I", qs .. " ipc call wifi toggle" },
   { "SHIFT + A", qs .. " ipc call screenshot lens" },
   { "SHIFT + ESCAPE", "systemctl suspend" },
   { "CTRL + ALT + UP", waybar .. "launch.sh" },

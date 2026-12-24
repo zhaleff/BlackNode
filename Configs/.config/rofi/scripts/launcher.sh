@@ -30,7 +30,7 @@ choice=$(printf '%s\n' \
 [[ -z "$choice" ]] && exit 0
 
 case "$choice" in
-    *"WiFi")        exec bash "$ROFI_DIR/scripts/network/wifi.sh" ;;
+    *"WiFi")        exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call wifi toggle ;;
     *"Bluetooth")   exec bash "$ROFI_DIR/scripts/bluetooth/bluetooth.sh" ;;
     *"Audio")       exec bash "$ROFI_DIR/scripts/audio/audio.sh" ;;
     *"Notification")       exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call notifications toggle ;;

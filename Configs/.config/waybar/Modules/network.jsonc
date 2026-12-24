@@ -5,11 +5,10 @@
     "format-ethernet": "󰈀  {ipaddr}",
     "format-linked": "󰈁  {ifname} (not IP)",
     "format-disconnected": "󰖪",
-    "format-alt": "󰛳  {ifname}",
     "tooltip-format-wifi": "{icon}  {essid}\n  {ipaddr}/{cidr}\n󰓅  {signalStrength}% signal\n↓  {bandwidthDownBytes} ↑  {bandwidthUpBytes}",
     "tooltip-format-ethernet": "󰈀  {ifname}\n{ipaddr}/{cidr}\nGateway: {gwaddr}",
     "tooltip-format-disconnected": "󰖪  Offline",
-    "on-click": "~/.config/rofi/scripts/network/wifi.sh",
+    "on-click": "qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call wifi toggle",
     "on-click-right": "nm-connection-editor",
     "format-icons": {
         "wifi": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],

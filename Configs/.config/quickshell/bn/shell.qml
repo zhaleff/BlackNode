@@ -26,6 +26,7 @@ import qs.modules.bn.screenshot
 import qs.modules.bn.syncthing
 import qs.modules.bn.tasks
 import qs.modules.bn.wallpaper
+import qs.modules.bn.wifi
 import qs.modules.bn.welcome
 import qs.modules.bn.whatsnew
 import qs.modules.bn.workspaces
@@ -48,6 +49,7 @@ ShellRoot {
     Syncthing {}
     Tasks {}
     Wallpaper {}
+    Wifi {}
     Welcome {}
     WhatsNew {}
     Workspaces {}

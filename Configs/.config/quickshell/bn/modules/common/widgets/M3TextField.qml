@@ -13,8 +13,11 @@ Item {
     property string errorText: ""
     property int maxLength: 0
     property bool showCounter: false
+    property int echoMode: TextInput.Normal
+    property string trailingIcon: ""
 
     signal accepted()
+    signal trailingIconClicked()
 
     implicitHeight: column.implicitHeight
 
@@ -77,9 +80,10 @@ Item {
                     right: parent.right
                     verticalCenter: parent.verticalCenter
                     leftMargin: 14
-                    rightMargin: 14
+                    rightMargin: root.trailingIcon.length > 0 ? 44 : 14
                 }
                 clip: true
+                echoMode: root.echoMode
                 maximumLength: root.maxLength > 0 ? root.maxLength : 32767
                 font.family: Appearance.font.family.main
                 font.pixelSize: 14
@@ -97,6 +101,24 @@ Item {
                     text: root.placeholder
                     font: input.font
                     color: Appearance.withAlpha(Appearance.m3colors.m3onSurfaceVariant, 0.6)
+                }
+            }
+
+            MaterialSymbol {
+                anchors {
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
+                    rightMargin: 12
+                }
+                visible: root.trailingIcon.length > 0
+                text: root.trailingIcon
+                iconSize: 18
+                color: Appearance.m3colors.m3onSurfaceVariant
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.trailingIconClicked()
                 }
             }
         }
