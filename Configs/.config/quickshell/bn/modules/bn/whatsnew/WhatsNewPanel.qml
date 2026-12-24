@@ -23,9 +23,27 @@ PanelWindow {
     property var entries: []
     property string expandedId: ""
     property bool refreshing: false
+    property string activeCategory: "all"
 
     readonly property int maxAgeDays: 10
     readonly property string newsPath: `${Directories.home}/BlackNode/whatnews.json`
+    readonly property var categoryDefs: [
+        { key: "all", label: "All", icon: "apps" },
+        { key: "feature", label: "Feature", icon: "auto_awesome" },
+        { key: "fix", label: "Fix", icon: "bug_report" },
+        { key: "style", label: "Style", icon: "palette" }
+    ]
+    readonly property var visibleCategories: root.categoryDefs.filter(def =>
+        def.key === "all" || root.entries.some(entry => root.matchesCategory(entry, def.key)))
+    readonly property var filteredEntries: root.entries.filter(entry =>
+        root.matchesCategory(entry, root.activeCategory))
+
+    function matchesCategory(entry, key) {
+        if (key === "all") return true;
+        const severity = String(entry?.severity ?? "").toLowerCase();
+        if (key === "style") return severity === "style" || severity === "change";
+        return severity === key;
+    }
 
     function triggerReload() {
         if (root.refreshing) return;
@@ -71,14 +89,19 @@ PanelWindow {
         navigation.clamp();
     }
 
-    onEntriesChanged: navigation.clamp()
+    onEntriesChanged: {
+        if (!root.visibleCategories.some(def => def.key === root.activeCategory))
+            root.activeCategory = "all";
+        navigation.clamp();
+    }
+    onFilteredEntriesChanged: navigation.clamp()
 
     PanelNavigation {
         id: navigation
         list: newsList
 
         onActivated: index => {
-            const entry = root.entries[index];
+            const entry = root.filteredEntries[index];
             if (!entry) return;
             root.expandedId = root.expandedId === entry.id ? "" : entry.id;
         }
@@ -174,6 +197,32 @@ PanelWindow {
                 }
             }
 
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                visible: root.visibleCategories.length > 0
+
+                Repeater {
+                    model: root.visibleCategories
+
+                    delegate: M3FilterChip {
+                        id: categoryChip
+                        required property var modelData
+
+                        label: categoryChip.modelData.label
+                        icon: categoryChip.modelData.icon
+                        selected: root.activeCategory === categoryChip.modelData.key
+                        onClicked: {
+                            root.activeCategory = categoryChip.modelData.key;
+                            root.expandedId = "";
+                            navigation.select(0);
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+            }
+
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -184,8 +233,9 @@ PanelWindow {
                     anchors.fill: parent
                     clip: true
                     spacing: 2
+                    bottomMargin: 16
                     boundsBehavior: Flickable.StopAtBounds
-                    model: root.entries
+                    model: root.filteredEntries
 
                     delegate: Item {
                         id: entryWrapper
@@ -200,7 +250,7 @@ PanelWindow {
                             width: parent.width
                             entry: entryWrapper.modelData
                             index: entryWrapper.index
-                            count: root.entries.length
+                            count: root.filteredEntries.length
                             selected: navigation.selectedIndex === entryWrapper.index
                             expanded: root.expandedId === entryWrapper.modelData.id
                             onHovered: (sceneX, sceneY) => navigation.hover(entryWrapper.index, sceneX, sceneY)
@@ -214,10 +264,24 @@ PanelWindow {
                     }
                 }
 
+                Rectangle {
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        bottom: parent.bottom
+                    }
+                    height: 28
+                    visible: root.filteredEntries.length > 0
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
+                    }
+                }
+
                 ColumnLayout {
                     anchors.centerIn: parent
                     width: parent.width
-                    visible: root.entries.length === 0
+                    visible: root.filteredEntries.length === 0
                     spacing: 10
 
                     M3LoadingIndicator {
@@ -247,7 +311,9 @@ PanelWindow {
                         Layout.alignment: Qt.AlignHCenter
                         text: root.loadError.length > 0
                             ? "Could not load What's New"
-                            : root.loaded ? "Nothing new yet" : "Loading..."
+                            : root.loaded
+                                ? (root.entries.length > 0 ? "No matches" : "Nothing new yet")
+                                : "Loading..."
                         font.pixelSize: 15
                         font.weight: 600
                         color: Appearance.m3colors.m3onSurface
@@ -258,7 +324,9 @@ PanelWindow {
                         visible: root.loadError.length > 0 || root.loaded
                         text: root.loadError.length > 0
                             ? "Check whatnews.json in the BlackNode folder"
-                            : "Updates will show up here"
+                            : root.entries.length > 0
+                                ? "Try another category"
+                                : "Updates will show up here"
                         font.pixelSize: 12
                         color: Appearance.m3colors.m3onSurfaceVariant
                     }

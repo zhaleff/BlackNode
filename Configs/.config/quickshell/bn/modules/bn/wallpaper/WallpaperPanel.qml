@@ -254,6 +254,21 @@ PanelWindow {
                         }
                     }
 
+                    Rectangle {
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            bottom: parent.bottom
+                        }
+                        height: 40
+                        visible: Wallpapers.filtered.length > 0
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "transparent" }
+                            GradientStop { position: 0.55; color: Appearance.withAlpha(Appearance.m3colors.m3surface, 0.7) }
+                            GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
+                        }
+                    }
+
                     ColumnLayout {
                         anchors.centerIn: parent
                         width: parent.width

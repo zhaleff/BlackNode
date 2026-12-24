@@ -94,14 +94,20 @@ ClippingRectangle {
                 iconSize: 38
                 color: Appearance.withAlpha(Appearance.m3colors.m3onSurfaceVariant, 0.5)
             }
+        }
 
-            StyledText {
-                Layout.alignment: Qt.AlignHCenter
-                text: "Empty"
-                font.pixelSize: 12
-                font.weight: 500
-                color: Appearance.withAlpha(Appearance.m3colors.m3onSurfaceVariant, 0.7)
+        StyledText {
+            anchors {
+                top: parent.top
+                right: parent.right
+                topMargin: 8
+                rightMargin: 14
             }
+            visible: root.previewWindow === null
+            text: String(root.workspaceId)
+            font.pixelSize: 52
+            font.weight: 800
+            color: Appearance.withAlpha(Appearance.m3colors.m3onSurfaceVariant, 0.16)
         }
     }
 
