@@ -17,6 +17,7 @@ Singleton {
     property string eventDetail: ""
     signal notified()
 
+    property bool active: false
     property bool _ready: false
     // address -> { connected, warning, critical }
     property var _state: ({})
@@ -77,6 +78,7 @@ Singleton {
 
     Connections {
         target: root.adapter
+        enabled: root.active
         function onEnabledChanged() {
             if (!root._ready) return;
             if (root.enabled)
@@ -87,6 +89,7 @@ Singleton {
     }
 
     Instantiator {
+        active: root.active
         model: root.devices
         delegate: Connections {
             required property var modelData
@@ -108,7 +111,7 @@ Singleton {
 
     Timer {
         interval: 1500
-        running: true
+        running: root.active
         onTriggered: {
             root._state = {};
             for (const device of root.devices)

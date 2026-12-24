@@ -11,6 +11,7 @@ import "services"
 
 import QtQuick
 import Quickshell
+import qs.modules.bn.bluetooth
 import qs.modules.bn.calendar
 import qs.modules.bn.clipboard
 import qs.modules.bn.displays
@@ -27,6 +28,7 @@ import qs.modules.bn.syncthing
 import qs.modules.bn.tasks
 import qs.modules.bn.wallpaper
 import qs.modules.bn.wifi
+import qs.modules.bn.wifi
 import qs.modules.bn.welcome
 import qs.modules.bn.whatsnew
 import qs.modules.bn.workspaces
@@ -36,6 +38,7 @@ ShellRoot {
 
     OnScreenDisplay {}
     NotificationHistory {}
+    Bluetooth {}
     Music {}
     Clipboard {}
     Calendar {}
@@ -49,6 +52,7 @@ ShellRoot {
     Syncthing {}
     Tasks {}
     Wallpaper {}
+    Wifi {}
     Wifi {}
     Welcome {}
     WhatsNew {}

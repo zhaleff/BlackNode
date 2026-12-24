@@ -49,6 +49,8 @@ local launchers = {
   { "SHIFT + W", qs .. " ipc call whatsnew toggle" },
   { "SHIFT + Y", qs .. " ipc call syncthing toggle" },
   { "I", qs .. " ipc call wifi toggle" },
+  { "O", qs .. " ipc call bluetooth toggle" },
+  { "I", qs .. " ipc call wifi toggle" },
   { "SHIFT + A", qs .. " ipc call screenshot lens" },
   { "SHIFT + ESCAPE", "systemctl suspend" },
   { "CTRL + ALT + UP", waybar .. "launch.sh" },

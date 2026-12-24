@@ -23,6 +23,8 @@ declare -A actions=(
     ["SUPER + SHIFT + W  →  What's New"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call whatsnew toggle"
     ["SUPER + SHIFT + Y  →  Syncthing"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call syncthing toggle"
     ["SUPER + I  →  WiFi"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call wifi toggle"
+    ["SUPER + O  →  Bluetooth"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call bluetooth toggle"
+    ["SUPER + I  →  WiFi"]="qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call wifi toggle"
     ["SUPER + ESCAPE  →  Lock screen"]="hyprlock"
 )
 
