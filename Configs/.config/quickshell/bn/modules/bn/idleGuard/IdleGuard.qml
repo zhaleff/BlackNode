@@ -1,21 +1,17 @@
 import qs.modules.bn.idleGuard
 import QtQuick
 import Quickshell
-import Quickshell.Io
-import Quickshell.Wayland
 
 /**
- * Watches the idle timer shortly before hypridle locks the session and offers
- * "stay awake" (a real Wayland idle inhibitor while the compact pill is open)
- * or "lock now". No duplicated state: the compositor owns idleness.
+ * Idle warning driven by hypridle (which owns the idle timers): a listener
+ * calls `idleguard warn` shortly before dimming/locking. "Stay awake" holds a
+ * real Wayland idle inhibitor for 10 minutes while the compact pill is open.
  */
 Scope {
     id: root
 
     readonly property int warningSeconds: 30
     readonly property int inhibitSeconds: 10 * 60
-    // 6:30, 30 s before hypridle's 420 s lock listener.
-    readonly property int idleTimeoutSeconds: 390
 
     property string mode: "hidden" // hidden | warning | inhibited
     property int warningLeft: root.warningSeconds
@@ -58,16 +54,6 @@ Scope {
         warningTimer.stop();
         inhibitTimer.stop();
         Quickshell.execDetached(["loginctl", "lock-session"]);
-    }
-
-    IdleMonitor {
-        timeout: root.idleTimeoutSeconds * 1000
-        respectInhibitors: true
-
-        onIsIdleChanged: {
-            if (isIdle) root.startWarning();
-            else if (root.mode === "warning") root.dismissWarning();
-        }
     }
 
     Timer {
