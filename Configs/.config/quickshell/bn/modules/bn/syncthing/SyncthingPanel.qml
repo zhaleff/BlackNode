@@ -8,9 +8,10 @@ import Quickshell
 import Quickshell.Wayland
 
 /**
- * Syncthing panel: one compact column with a status hero, a Folders/Devices
- * segmented switch and expressive lists. The only sync control is the hero's
- * "Rescan & sync" action; everything else delegates to the helper.
+ * Syncthing panel: single header + compact Folders/Devices segmented switch
+ * flowing straight into the M3E list. The header owns state summary and the
+ * only sync action ("Rescan & sync") as a compact tonal button. No second
+ * banner/hero card; the list gets the remaining vertical space.
  */
 PanelWindow {
     id: root
@@ -22,21 +23,48 @@ PanelWindow {
     property bool syncBusy: false
     property string section: "folders"
     property string toast: ""
+    property string toastIcon: "check_circle"
+    property bool toastError: false
+
+    readonly property bool hasError: Syncthing.ok && Syncthing.state === "error"
+    readonly property bool sectionHasItems: root.section === "folders"
+        ? Syncthing.folders.length > 0
+        : Syncthing.devices.length > 0
+    readonly property real activeListContentHeight: root.section === "folders"
+        ? folderList.contentHeight
+        : deviceList.contentHeight
+    readonly property real maxSurfaceHeight: Math.max(360, root.height - 96)
+    // Space left for the list after header and switch; no hero banner anymore.
+    readonly property real maxListHeight: Math.max(96,
+        root.maxSurfaceHeight
+        - 48
+        - headerRow.implicitHeight
+        - 10
+        - sectionSwitch.implicitHeight
+        - 10
+        - 40) // room for the snackbar slot
+    readonly property real listAreaHeight: {
+        if (!Syncthing.ok) return 0;
+        if (!root.sectionHasItems) return emptyState.implicitHeight;
+        return Math.max(76, Math.min(root.activeListContentHeight, root.maxListHeight));
+    }
 
     function requestClose() {
         if (root.closing) return;
         root.closing = true;
     }
 
-    function showToast(message) {
+    function showToast(message, icon, isError) {
         root.toast = message;
+        root.toastIcon = icon ?? "check_circle";
+        root.toastError = isError === true;
         toastTimer.restart();
     }
 
     function syncNow() {
         if (root.syncBusy) return;
         if (Syncthing.syncAll()) root.syncBusy = true;
-        else root.showToast("Another action is running");
+        else root.showToast("Another action is running", "schedule", true);
     }
 
     visible: true
@@ -94,16 +122,19 @@ PanelWindow {
         function onActionFinished(action, exitCode) {
             if (action !== "sync:*") return;
             root.syncBusy = false;
-            root.showToast(exitCode === 0
-                ? "Rescan & sync complete"
-                : exitCode === 2 ? "Rescan requested" : "Sync failed");
+            if (exitCode === 0)
+                root.showToast("Rescan & sync complete", "check_circle", false);
+            else if (exitCode === 2)
+                root.showToast("Rescan requested", "sync", false);
+            else
+                root.showToast("Sync failed", "error", true);
         }
     }
 
     PanelNavigation {
         id: navigation
         list: root.section === "devices" ? deviceList : folderList
-        tabs: sectionTabs
+        tabs: sectionSwitch
         tabCount: 2
 
         keyActions: ({
@@ -111,7 +142,7 @@ PanelWindow {
         })
 
         onTabRequested: index => {
-            sectionTabs.currentIndex = index;
+            sectionSwitch.currentIndex = index;
             root.section = index === 0 ? "folders" : "devices";
             navigation.select(0);
         }
@@ -136,8 +167,9 @@ PanelWindow {
         id: surface
         anchors.fill: parent
         opened: root.ready && !root.closing
-        surfaceWidth: Math.min(parent.width - 64, 520)
-        surfaceHeight: Math.max(280, Math.min(parent.height - 100, contentColumn.implicitHeight + 40))
+        surfaceWidth: Math.min(parent.width - 48, 600)
+        surfaceHeight: Math.min(root.maxSurfaceHeight, contentColumn.implicitHeight + 48)
+        surfaceRadius: 32
         onCloseRequested: root.requestClose()
         onClosed: root.closeFinished()
 
@@ -145,47 +177,27 @@ PanelWindow {
             id: contentColumn
             anchors {
                 fill: parent
-                margins: 20
+                margins: 24
             }
-            spacing: 12
+            spacing: 14
 
+            // Single header: state summary + actions (web UI, Rescan & sync, close).
             PanelHeader {
+                id: headerRow
                 title: "Syncthing"
                 subtitle: Syncthing.ok
-                    ? `API local · ${Syncthing.webUrl.replace("http://", "")}`
-                    : "API local · not reachable"
-                icon: "sync"
+                    ? `Connected · ${Syncthing.webUrl.replace("http://", "")}`
+                    : "Offline · local API not reachable"
+                icon: Syncthing.ok ? "sync" : "cloud_off"
+                iconSize: 44
                 iconPoints: 6
-                iconContainer: Syncthing.state === "error" || !Syncthing.ok
-                    ? Appearance.m3colors.m3errorContainer
-                    : Appearance.m3colors.m3primaryContainer
-                iconColor: Syncthing.state === "error" || !Syncthing.ok
-                    ? Appearance.m3colors.m3onErrorContainer
-                    : Appearance.m3colors.m3onPrimaryContainer
-
-                Rectangle {
-                    Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: 8
-                    implicitHeight: 8
-                    radius: 4
-                    color: Syncthing.ok
-                        ? Appearance.m3colors.m3primary
-                        : Appearance.m3colors.m3error
-                    Accessible.role: Accessible.Indicator
-                    Accessible.name: Syncthing.ok ? "API connected" : "API disconnected"
-
-                    Behavior on color {
-                        ColorAnimation { duration: 240 }
-                    }
-
-                    SequentialAnimation on opacity {
-                        running: Syncthing.ok
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.45; duration: 900; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
-                        onRunningChanged: if (!running) parent.opacity = 1
-                    }
-                }
+                titleSize: 22
+                iconContainer: Syncthing.ok
+                    ? Appearance.m3colors.m3primaryContainer
+                    : Appearance.m3colors.m3errorContainer
+                iconColor: Syncthing.ok
+                    ? Appearance.m3colors.m3onPrimaryContainer
+                    : Appearance.m3colors.m3onErrorContainer
 
                 M3IconButton {
                     implicitWidth: 40
@@ -193,6 +205,19 @@ PanelWindow {
                     icon: "open_in_new"
                     label: "Open Syncthing web UI"
                     onClicked: Syncthing.openWebUi()
+                }
+
+                M3Button {
+                    implicitWidth: 110
+                    implicitHeight: 36
+                    label: "Rescan & sync"
+                    icon: "sync"
+                    variant: "tonal"
+                    buttonHeight: 36
+                    iconSize: 16
+                    labelSize: 11
+                    enabled: Syncthing.ok && !root.syncBusy
+                    onClicked: root.syncNow()
                 }
 
                 M3IconButton {
@@ -204,258 +229,264 @@ PanelWindow {
                 }
             }
 
-            ColumnLayout {
-                id: mainColumn
+            // Segmented switch flows straight into the M3E list.
+            M3SectionSwitch {
+                id: sectionSwitch
                 Layout.fillWidth: true
-                spacing: 12
-                opacity: root.ready ? 1 : 0
-                scale: root.ready ? 1 : 0.98
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+                visible: Syncthing.ok
+                items: [
+                    { label: "Folders", icon: "folder", count: Syncthing.folders.length },
+                    { label: "Devices", icon: "devices", count: Syncthing.devices.length }
+                ]
+                onSelected: index => {
+                    root.section = index === 0 ? "folders" : "devices";
+                    navigation.select(0);
                 }
-                Behavior on scale {
-                    NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
-                }
+            }
 
-                SyncthingHero {
-                    Layout.fillWidth: true
-                    busy: root.syncBusy
-                    onSyncRequested: root.syncNow()
-                }
+            Item {
+                id: listArea
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.listAreaHeight
+                visible: Syncthing.ok
+                clip: true
 
-                M3SegmentedButton {
-                    id: sectionTabs
-                    Layout.alignment: Qt.AlignHCenter
-                    visible: Syncthing.ok
-                    items: [{ label: "Folders" }, { label: "Devices" }]
-                    currentIndex: root.section === "folders" ? 0 : 1
-                    onSelected: index => {
-                        root.section = index === 0 ? "folders" : "devices";
-                        navigation.select(0);
-                    }
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
+                Item {
+                    id: foldersSection
+                    anchors.fill: parent
                     visible: Syncthing.ok && root.section === "folders"
-                    spacing: 6
+                        && Syncthing.folders.length > 0
+                    transform: Translate { id: foldersSlide; y: 0 }
 
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Math.max(72, Math.min(folderList.contentHeight, 300))
+                    onVisibleChanged: if (visible) foldersReveal.restart()
 
-                        ListView {
-                            id: folderList
-                            anchors.fill: parent
-                            clip: true
-                            spacing: 2
-                            boundsBehavior: Flickable.StopAtBounds
-                            model: Syncthing.folders
-                            PanelWheelHandler { flickable: folderList }
+                    ParallelAnimation {
+                        id: foldersReveal
+                        NumberAnimation {
+                            target: foldersSlide
+                            property: "y"
+                            from: 10
+                            to: 0
+                            duration: 260
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
+                        }
+                        NumberAnimation {
+                            target: foldersSection
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: 200
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
-                            delegate: Item {
-                                id: folderWrapper
-                                required property int index
-                                required property var modelData
+                    ListView {
+                        id: folderList
+                        anchors.fill: parent
+                        clip: true
+                        spacing: 6
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: Syncthing.folders
+                        PanelWheelHandler { flickable: folderList }
 
-                                width: ListView.view.width
-                                implicitHeight: folderItem.implicitHeight
-
-                                SyncthingFolderRow {
-                                    id: folderItem
-                                    width: parent.width
-                                    folder: folderWrapper.modelData
-                                    index: folderWrapper.index
-                                    count: Syncthing.folders.length
-                                    selected: root.section === "folders"
-                                        && navigation.selectedIndex === folderWrapper.index
-                                    onHovered: (sceneX, sceneY) => {
-                                        if (root.section === "folders")
-                                            navigation.hover(folderWrapper.index, sceneX, sceneY);
-                                    }
-                                    onOpenRequested: Syncthing.openFolder(folderWrapper.modelData.path)
-                                }
+                        add: Transition {
+                            NumberAnimation {
+                                property: "opacity"
+                                from: 0
+                                to: 1
+                                duration: 220
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        populate: Transition {
+                            NumberAnimation {
+                                property: "opacity"
+                                from: 0
+                                to: 1
+                                duration: 260
+                                easing.type: Easing.OutCubic
                             }
                         }
 
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            visible: folderList.count === 0
-                            spacing: 6
+                        delegate: Item {
+                            id: folderWrapper
+                            required property int index
+                            required property var modelData
 
-                            StyledText {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: "No folders configured"
-                                font.pixelSize: 12
-                                color: Appearance.m3colors.m3onSurfaceVariant
-                            }
+                            width: ListView.view.width
+                            implicitHeight: folderItem.implicitHeight
 
-                            M3Button {
-                                Layout.alignment: Qt.AlignHCenter
-                                label: "Open Web UI"
-                                icon: "open_in_new"
-                                variant: "text"
-                                buttonHeight: 30
-                                iconSize: 14
-                                labelSize: 11
-                                onClicked: Syncthing.openWebUi()
+                            SyncthingFolderRow {
+                                id: folderItem
+                                width: parent.width
+                                folder: folderWrapper.modelData
+                                index: folderWrapper.index
+                                count: Syncthing.folders.length
+                                selected: root.section === "folders"
+                                    && navigation.selectedIndex === folderWrapper.index
+                                onHovered: (sceneX, sceneY) => {
+                                    if (root.section === "folders")
+                                        navigation.hover(folderWrapper.index, sceneX, sceneY);
+                                }
+                                onOpenRequested: Syncthing.openFolder(folderWrapper.modelData.path)
                             }
                         }
                     }
                 }
 
-                ColumnLayout {
-                    Layout.fillWidth: true
+                Item {
+                    id: devicesSection
+                    anchors.fill: parent
                     visible: Syncthing.ok && root.section === "devices"
-                    spacing: 6
+                        && Syncthing.devices.length > 0
+                    transform: Translate { id: devicesSlide; y: 0 }
 
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.preferredHeight: Math.max(72, Math.min(deviceList.contentHeight, 300))
+                    onVisibleChanged: if (visible) devicesReveal.restart()
 
-                        ListView {
-                            id: deviceList
-                            anchors.fill: parent
-                            clip: true
-                            spacing: 2
-                            boundsBehavior: Flickable.StopAtBounds
-                            model: Syncthing.devices
-                            PanelWheelHandler { flickable: deviceList }
+                    ParallelAnimation {
+                        id: devicesReveal
+                        NumberAnimation {
+                            target: devicesSlide
+                            property: "y"
+                            from: 10
+                            to: 0
+                            duration: 260
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.emphasizedDecel
+                        }
+                        NumberAnimation {
+                            target: devicesSection
+                            property: "opacity"
+                            from: 0
+                            to: 1
+                            duration: 200
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
-                            delegate: Item {
-                                id: deviceWrapper
-                                required property int index
-                                required property var modelData
+                    ListView {
+                        id: deviceList
+                        anchors.fill: parent
+                        clip: true
+                        spacing: 6
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: Syncthing.devices
+                        PanelWheelHandler { flickable: deviceList }
 
-                                width: ListView.view.width
-                                implicitHeight: deviceItem.implicitHeight
-
-                                SyncthingDeviceRow {
-                                    id: deviceItem
-                                    width: parent.width
-                                    device: deviceWrapper.modelData
-                                    index: deviceWrapper.index
-                                    count: Syncthing.devices.length
-                                    selected: root.section === "devices"
-                                        && navigation.selectedIndex === deviceWrapper.index
-                                    onHovered: (sceneX, sceneY) => {
-                                        if (root.section === "devices")
-                                            navigation.hover(deviceWrapper.index, sceneX, sceneY);
-                                    }
-                                }
+                        add: Transition {
+                            NumberAnimation {
+                                property: "opacity"
+                                from: 0
+                                to: 1
+                                duration: 220
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        populate: Transition {
+                            NumberAnimation {
+                                property: "opacity"
+                                from: 0
+                                to: 1
+                                duration: 260
+                                easing.type: Easing.OutCubic
                             }
                         }
 
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            visible: deviceList.count === 0
-                            spacing: 6
+                        delegate: Item {
+                            id: deviceWrapper
+                            required property int index
+                            required property var modelData
 
-                            StyledText {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: "No other devices configured"
-                                font.pixelSize: 12
-                                color: Appearance.m3colors.m3onSurfaceVariant
-                            }
+                            width: ListView.view.width
+                            implicitHeight: deviceItem.implicitHeight
 
-                            M3Button {
-                                Layout.alignment: Qt.AlignHCenter
-                                label: "Open Web UI"
-                                icon: "open_in_new"
-                                variant: "text"
-                                buttonHeight: 30
-                                iconSize: 14
-                                labelSize: 11
-                                onClicked: Syncthing.openWebUi()
+                            SyncthingDeviceRow {
+                                id: deviceItem
+                                width: parent.width
+                                device: deviceWrapper.modelData
+                                index: deviceWrapper.index
+                                count: Syncthing.devices.length
+                                selected: root.section === "devices"
+                                    && navigation.selectedIndex === deviceWrapper.index
+                                onHovered: (sceneX, sceneY) => {
+                                    if (root.section === "devices")
+                                        navigation.hover(deviceWrapper.index, sceneX, sceneY);
+                                }
                             }
                         }
                     }
                 }
+
+                SyncthingEmptyState {
+                    id: emptyState
+                    anchors.fill: parent
+                    visible: Syncthing.ok && !root.sectionHasItems
+                    icon: root.section === "folders" ? "folder_off" : "devices_other"
+                    title: root.section === "folders"
+                        ? "No folders yet"
+                        : "No devices paired"
+                    message: root.section === "folders"
+                        ? "Add a folder in the web UI and it will show up here with live sync progress."
+                        : "Share a folder with another device and its connection state will live here."
+                    onOpenWebUi: Syncthing.openWebUi()
+                }
+            }
+
+            // Toast / snackbar slot: expands the panel height so it never covers
+            // rows or content. Lift + fade animation preserved.
+            Item {
+                id: toastSlot
+                Layout.fillWidth: true
+                Layout.preferredHeight: root.toast.length > 0 ? 40 : 0
+                visible: root.toast.length > 0
+                clip: true
 
                 Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 220
-                    visible: !Syncthing.ok
-                    radius: 24
-                    color: Appearance.m3colors.m3surfaceContainerHigh
+                    id: snackbar
+                    anchors.centerIn: parent
+                    width: toastRow.implicitWidth + 32
+                    height: 40
+                    radius: 20
+                    color: Appearance.m3colors.m3inverseSurface
 
-                    ColumnLayout {
+                    transform: Translate {
+                        id: toastLift
+                        y: root.toast.length > 0 ? 0 : 10
+
+                        Behavior on y {
+                            NumberAnimation {
+                                duration: 240
+                                easing.type: Easing.BezierSpline
+                                easing.bezierCurve: Appearance.animationCurves.microBounce
+                            }
+                        }
+                    }
+
+                    Row {
+                        id: toastRow
                         anchors.centerIn: parent
-                        width: Math.min(parent.width - 40, 380)
                         spacing: 8
 
-                        M3CookieBadge {
-                            Layout.alignment: Qt.AlignHCenter
-                            size: 56
-                            points: 7
-                            icon: "cloud_off"
-                            containerColor: Appearance.m3colors.m3errorContainer
-                            iconColor: Appearance.m3colors.m3onErrorContainer
+                        MaterialSymbol {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.toastIcon
+                            iconSize: 17
+                            color: root.toastError
+                                ? Appearance.m3colors.m3error
+                                : Appearance.m3colors.m3inversePrimary
                         }
 
                         StyledText {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: "Syncthing is not reachable"
-                            font.pixelSize: 15
-                            font.weight: 600
-                            color: Appearance.m3colors.m3onSurface
-                        }
-
-                        StyledText {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.Wrap
-                            text: Syncthing.error.length > 0
-                                ? Syncthing.error
-                                : `Check that the daemon is running at ${Syncthing.webUrl}`
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.toast
                             font.pixelSize: 12
-                            color: Appearance.m3colors.m3onSurfaceVariant
-                        }
-
-                        M3Button {
-                            Layout.alignment: Qt.AlignHCenter
-                            label: "Open Web UI"
-                            icon: "open_in_new"
-                            variant: "tonal"
-                            buttonHeight: 36
-                            iconSize: 16
-                            labelSize: 12
-                            onClicked: Syncthing.openWebUi()
+                            font.weight: 600
+                            color: Appearance.m3colors.m3inverseOnSurface
                         }
                     }
                 }
             }
         }
-
-        Rectangle {
-            anchors {
-                horizontalCenter: parent.horizontalCenter
-                bottom: parent.bottom
-                bottomMargin: 14
-            }
-            z: 20
-            width: toastLabel.implicitWidth + 28
-            height: 32
-            radius: 16
-            color: Appearance.m3colors.m3inverseSurface
-            opacity: root.toast.length > 0 ? 1 : 0
-            visible: opacity > 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 160 }
-            }
-
-            StyledText {
-                id: toastLabel
-                anchors.centerIn: parent
-                text: root.toast
-                font.pixelSize: 11
-                font.weight: 600
-                color: Appearance.m3colors.m3inverseOnSurface
-            }
-        }
-
     }
 }

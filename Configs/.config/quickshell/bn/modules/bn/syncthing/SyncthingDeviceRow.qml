@@ -4,8 +4,8 @@ import qs.services
 import QtQuick
 import QtQuick.Layouts
 
-// One known Syncthing device: semantic connection cookie, pulsing dot when
-// online and a low-weight pause/resume.
+// One Syncthing device row: clean rounded-rectangle card (18px radius), dense
+// typography, online pip and traffic counters. Clicking toggles pause.
 ExpressiveListItem {
     id: row
 
@@ -13,22 +13,40 @@ ExpressiveListItem {
 
     interactive: true
     padding: 12
+    outerRadius: 18
+    innerRadius: 14
+    hoverRadius: 16
 
     readonly property bool isPaused: row.device.paused === true
     readonly property bool isConnected: row.device.connected === true && !row.isPaused
     readonly property bool isOffline: !row.isConnected && !row.isPaused
     readonly property string shortId: String(row.device.id ?? "").slice(0, 7)
-    readonly property real completion: row.device.completion ?? -1
+    readonly property real completion: Number(row.device.completion ?? -1)
+    readonly property int sharedFolders: row.device.sharedFolders ?? 0
+    readonly property bool showProgress: row.isConnected && row.completion >= 0 && row.completion < 100
     readonly property color stateColor: {
         if (row.isPaused) return Appearance.m3colors.m3onSurfaceVariant;
         if (row.isConnected) return Appearance.m3colors.m3primary;
-        return Appearance.m3colors.m3error;
+        return Appearance.m3colors.m3onSurfaceVariant;
     }
-    readonly property string detail: {
-        if (row.isPaused) return `${row.device.sharedFolders ?? 0} shared folder${(row.device.sharedFolders ?? 0) === 1 ? "" : "s"}`;
-        const pct = row.completion >= 0 ? `${Math.round(row.completion)}% synced` : "Sync state unknown";
-        if (!row.isConnected) return `Last known · ${pct}`;
-        return `${pct} · ↓ ${row.formatBytes(row.device.inBytesTotal)} · ↑ ${row.formatBytes(row.device.outBytesTotal)}`;
+    readonly property color foreground: row.selected
+        ? Appearance.m3colors.m3onSecondaryContainer
+        : Appearance.m3colors.m3onSurface
+    readonly property color secondaryForeground: row.selected
+        ? Appearance.m3colors.m3onSecondaryContainer
+        : Appearance.m3colors.m3onSurfaceVariant
+    readonly property color accent: row.selected
+        ? Appearance.m3colors.m3onSecondaryContainer
+        : row.stateColor
+    readonly property string stateLabel: row.isPaused
+        ? "Paused"
+        : row.isConnected ? "Connected" : "Offline"
+    readonly property string metaText: {
+        const folders = `${row.sharedFolders} shared folder${row.sharedFolders === 1 ? "" : "s"}`;
+        const pct = row.completion >= 0 ? `${Math.round(row.completion)}%` : "";
+        if (row.isPaused) return folders;
+        if (pct.length === 0) return folders;
+        return `${folders} · ${pct} synced`;
     }
 
     function formatBytes(bytes) {
@@ -51,6 +69,26 @@ ExpressiveListItem {
 
     onClicked: row.toggle()
 
+    onIsConnectedChanged: pop.restart()
+
+    ParallelAnimation {
+        id: pop
+        NumberAnimation {
+            target: pip
+            property: "scale"
+            to: 1.12
+            duration: 140
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: pip
+            property: "scale"
+            to: 1
+            duration: 200
+            easing.type: Easing.OutCubic
+        }
+    }
+
     RowLayout {
         anchors {
             top: parent.top
@@ -59,63 +97,37 @@ ExpressiveListItem {
         }
         spacing: 10
 
-        Item {
+        // Online pip only (cookie shape lives once in the hero).
+        Rectangle {
+            id: pip
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: 36
-            implicitHeight: 36
+            implicitWidth: 10
+            implicitHeight: 10
+            radius: 5
+            color: row.isPaused
+                ? Appearance.m3colors.m3onSurfaceVariant
+                : row.isConnected
+                    ? Appearance.m3colors.m3primary
+                    : Appearance.m3colors.m3outline
+            border.width: 2
+            border.color: row.selected
+                ? Appearance.m3colors.m3secondaryContainer
+                : Appearance.m3colors.m3surfaceContainerHigh
 
-            CookieShape {
-                anchors.fill: parent
-                points: 4
-                color: Appearance.withAlpha(row.stateColor, row.selected ? 0.28 : 0.16)
+            Behavior on color { ColorAnimation { duration: 240 } }
 
-                Behavior on color {
-                    ColorAnimation { duration: 260 }
+            SequentialAnimation on opacity {
+                running: row.isConnected
+                loops: Animation.Infinite
+                NumberAnimation {
+                    to: 0.4
+                    duration: 850
+                    easing.type: Easing.InOutSine
                 }
-            }
-
-            MaterialSymbol {
-                anchors.centerIn: parent
-                text: row.isConnected ? "devices" : row.isPaused ? "pause" : "link_off"
-                iconSize: 18
-                color: row.stateColor
-                opacity: row.isOffline ? 0.8 : 1
-
-                Behavior on color {
-                    ColorAnimation { duration: 260 }
-                }
-            }
-
-            Rectangle {
-                id: dot
-                anchors {
-                    right: parent.right
-                    bottom: parent.bottom
-                    margins: 4
-                }
-                implicitWidth: 9
-                implicitHeight: 9
-                radius: 4.5
-                color: row.stateColor
-
-                Behavior on color {
-                    ColorAnimation { duration: 260 }
-                }
-
-                SequentialAnimation on opacity {
-                    running: row.isConnected
-                    loops: Animation.Infinite
-                    NumberAnimation {
-                        to: 0.35
-                        duration: 850
-                        easing.type: Easing.InOutSine
-                    }
-                    NumberAnimation {
-                        to: 1
-                        duration: 850
-                        easing.type: Easing.InOutSine
-                    }
-                    onRunningChanged: if (!running) dot.opacity = 1
+                NumberAnimation {
+                    to: 1
+                    duration: 850
+                    easing.type: Easing.InOutSine
                 }
             }
         }
@@ -128,66 +140,121 @@ ExpressiveListItem {
             StyledText {
                 Layout.fillWidth: true
                 text: row.device.name || row.shortId
-                font.pixelSize: 13
-                font.weight: 600
+                font.pixelSize: 14
+                font.weight: 700
                 elide: Text.ElideRight
-                color: row.selected
-                    ? Appearance.m3colors.m3onSecondaryContainer
-                    : Appearance.m3colors.m3onSurface
+                color: row.foreground
+                Behavior on color { ColorAnimation { duration: 180 } }
             }
 
-            StyledText {
-                text: row.isPaused
-                    ? "Paused"
-                    : row.isConnected ? "Connected" : "Offline"
-                font.pixelSize: 11
-                font.weight: row.isOffline ? 500 : 400
-                color: row.selected
-                    ? Appearance.m3colors.m3onSecondaryContainer
-                    : row.isOffline ? Appearance.m3colors.m3error : Appearance.m3colors.m3onSurfaceVariant
-                opacity: row.isOffline ? 0.75 : row.selected ? 0.8 : 0.85
-            }
-
-            StyledText {
+            RowLayout {
                 Layout.fillWidth: true
-                text: row.detail
-                font.pixelSize: 10
-                elide: Text.ElideRight
-                color: row.selected
-                    ? Appearance.m3colors.m3onSecondaryContainer
-                    : Appearance.m3colors.m3onSurfaceVariant
-                opacity: 0.72
+                spacing: 6
+
+                StyledText {
+                    text: row.stateLabel
+                    font.pixelSize: 11
+                    font.weight: 600
+                    color: row.accent
+                    Behavior on color { ColorAnimation { duration: 180 } }
+                }
+
+                StyledText {
+                    text: `· ${row.metaText}`
+                    font.pixelSize: 10
+                    elide: Text.ElideRight
+                    color: row.secondaryForeground
+                    opacity: 0.8
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Row {
+                    spacing: 3
+                    visible: row.isConnected
+
+                    MaterialSymbol {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "arrow_downward"
+                        iconSize: 12
+                        color: row.secondaryForeground
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.formatBytes(row.device.inBytesTotal)
+                        font.pixelSize: 10
+                        font.weight: 600
+                        color: row.secondaryForeground
+                        opacity: 0.8
+                    }
+                }
+
+                Row {
+                    spacing: 3
+                    visible: row.isConnected
+
+                    MaterialSymbol {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "arrow_upward"
+                        iconSize: 12
+                        color: row.secondaryForeground
+                    }
+
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.formatBytes(row.device.outBytesTotal)
+                        font.pixelSize: 10
+                        font.weight: 600
+                        color: row.secondaryForeground
+                        opacity: 0.8
+                    }
+                }
+
+                StyledText {
+                    visible: row.shortId.length > 0
+                    text: `· ${row.shortId}`
+                    font.pixelSize: 9
+                    font.weight: 600
+                    color: row.secondaryForeground
+                    opacity: 0.55
+                    elide: Text.ElideRight
+                }
             }
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 3
                 Layout.topMargin: 2
-                visible: row.isConnected && row.completion >= 0 && row.completion < 100
-                radius: 1.5
-                color: Appearance.withAlpha(Appearance.m3colors.m3primary, 0.18)
+                visible: row.showProgress
+                implicitHeight: 4
+                radius: 2
+                color: Appearance.withAlpha(
+                    row.selected ? row.foreground : Appearance.m3colors.m3primary, 0.18)
+                clip: true
 
                 Rectangle {
-                    width: Math.max(3, parent.width * Math.max(0, row.completion) / 100)
+                    width: Math.max(4, parent.width * row.completion / 100)
                     height: parent.height
                     radius: height / 2
-                    color: Appearance.m3colors.m3primary
-
+                    color: row.selected ? row.foreground : Appearance.m3colors.m3primary
                     Behavior on width {
-                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
                     }
                 }
             }
         }
 
-        SyncthingToggleButton {
+        RowLayout {
             Layout.alignment: Qt.AlignVCenter
-            paused: row.isPaused
-            tintColor: row.selected
-                ? Appearance.m3colors.m3onSecondaryContainer
-                : row.stateColor
-            label: row.isPaused ? "Resume device" : "Pause device"
-            onClicked: row.toggle()
+            spacing: 2
+
+            SyncthingToggleButton {
+                size: 36
+                paused: row.isPaused
+                tintColor: row.accent
+                label: row.isPaused ? "Resume device" : "Pause device"
+                onClicked: row.toggle()
+            }
         }
     }
 }
