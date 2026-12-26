@@ -14,8 +14,16 @@ Canvas {
 
     Behavior on displayed {
         NumberAnimation {
+            duration: 320
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.animationCurves.snappy
+        }
+    }
+    Behavior on color {
+        ColorAnimation {
             duration: 300
-            easing.type: Easing.OutCubic
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.animationCurves.snappy
         }
     }
 
@@ -23,6 +31,8 @@ Canvas {
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
     onColorChanged: requestPaint()
+    onTrackColorChanged: requestPaint()
+    onThicknessChanged: requestPaint()
 
     Connections {
         target: Appearance.m3colors

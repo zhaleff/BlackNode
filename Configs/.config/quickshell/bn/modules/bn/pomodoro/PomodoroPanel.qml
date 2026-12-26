@@ -15,6 +15,13 @@ PanelWindow {
     property bool ready: false
     property bool closing: false
 
+    // Expressive animation hierarchy (purpose -> duration, interruptible):
+    //  1. Panel container: spring 0.96 -> 1, 300ms / 180ms (PanelSurface).
+    //  2. Phase transitions: ring color 300ms snappy, badge color 300ms +
+    //     spring pulse, control morph 240ms microBounce — semantic changes.
+    //  3. Micro feedback: timer tick 180ms fade, cycle dots spring, ending
+    //     pulse 520ms, shared M3 hover/press 100-160ms.
+
     readonly property color phaseColor: Pomodoro.endingSoon
         ? Appearance.m3colors.m3error
         : Pomodoro.phase === "focus"
@@ -117,6 +124,14 @@ PanelWindow {
                     progress: Pomodoro.progress
                     color: root.phaseColor
                     thickness: 6
+
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: 300
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.snappy
+                        }
+                    }
                 }
 
                 ColumnLayout {
@@ -124,12 +139,60 @@ PanelWindow {
                     spacing: 4
 
                     M3CookieBadge {
+                        id: phaseBadge
                         Layout.alignment: Qt.AlignHCenter
                         size: 44
                         points: 7
                         icon: root.phaseIcon
                         containerColor: Appearance.withAlpha(root.phaseColor, 0.18)
                         iconColor: root.phaseColor
+                        property real phasePulse: 1
+                        scale: phaseBadge.phasePulse
+
+                        Behavior on containerColor { ColorAnimation { duration: 300 } }
+                        Behavior on iconColor { ColorAnimation { duration: 300 } }
+                        Behavior on phasePulse {
+                            SpringAnimation { spring: 3.4; damping: 0.5 }
+                        }
+
+                        Timer {
+                            id: phasePulseTimer
+                            interval: 60
+                            onTriggered: phaseBadge.phasePulse = 1
+                        }
+
+                        Connections {
+                            target: Pomodoro
+                            function onPhaseChanged() {
+                                phaseBadge.phasePulse = 0.9;
+                                phasePulseTimer.start();
+                            }
+                        }
+                    }
+
+                    Connections {
+                        target: Pomodoro
+                        function onRemainingSecondsChanged() {
+                            if (Pomodoro.running) tickFade.restart();
+                        }
+                    }
+
+                    SequentialAnimation {
+                        id: tickFade
+                        NumberAnimation {
+                            target: timerText
+                            property: "opacity"
+                            to: 0.72
+                            duration: 60
+                        }
+                        NumberAnimation {
+                            target: timerText
+                            property: "opacity"
+                            to: 1
+                            duration: 160
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.snappy
+                        }
                     }
 
                     StyledText {
