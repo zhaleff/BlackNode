@@ -15,6 +15,7 @@ choice=$(printf '%s\n' \
     "  Clipboard" \
     "󰌌  Shorcuts" \
     "󰍹  Monitor" \
+    "󱂬  Workspaces" \
     "  Pomodoro" \
     "󰆞  Screenshots" \
     "󰄄  Google Lens" \
@@ -33,7 +34,7 @@ case "$choice" in
     *"WiFi")        exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call wifi toggle ;;
     *"Bluetooth")   exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call bluetooth toggle ;;
     *"Audio")       exec bash "$ROFI_DIR/scripts/audio/audio.sh" ;;
-    *"Notification")       exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call notifications toggle ;;
+    *"Notification") exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call notifications toggle ;;
     *"Tasks")       exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call tasks toggle ;;
     *"Calendar")    exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call calendar toggle ;;
     *"Reload")      exec bash "$ROFI_DIR/scripts/system/reload.sh" ;;
@@ -42,6 +43,7 @@ case "$choice" in
     *"Clipboard")   exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call clipboard toggle ;;
     *"Shorcuts")    exec bash "$ROFI_DIR/scripts/keyboard/shortcuts.sh" ;;
     *"Monitor")     exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call displays toggle ;;
+    *"Workspaces")  exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call workspaces toggle ;;
     *"Pomodoro")    exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call pomodoro toggle ;;
     *"Quick Record") exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call recorder toggle ;;
     *"Screenshots") exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call screenshot region ;;
