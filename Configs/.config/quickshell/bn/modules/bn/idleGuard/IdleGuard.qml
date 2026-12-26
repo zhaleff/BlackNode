@@ -7,14 +7,25 @@ import Quickshell.Io
  * Idle warning driven by hypridle (which owns the idle timers): a listener
  * calls `idleguard warn` before dimming/locking and `idleguard resume` when
  * activity returns. Timeouts are read from hypridle.conf so the countdown
- * reflects the real time left until the lock, not a fixed 30 seconds.
- * "Stay awake" holds a real Wayland idle inhibitor for 10 minutes while the
- * compact pill is open.
+ * reflects the real time left until the lock.
+ *
+ * Moving the mouse triggers `on-resume`, so dismissing immediately would make
+ * the pill impossible to use. Instead, activity pauses the countdown and
+ * holds the pill briefly (grace) so "Stay awake" stays reachable, then exits
+ * with a spring animation. "Stay awake" holds a real Wayland idle inhibitor.
+ *
+ * Animation hierarchy (purpose -> timing, interruptible):
+ *  1. Container enter/exit: spring scale + fade, ~320ms / 180ms — presence.
+ *  2. State transitions: width micro-bounce + row crossfade, ~280ms / 160ms —
+ *     warning -> paused -> inhibited continuity.
+ *  3. Micro feedback: 90ms lift + 260ms settle on each countdown tick, plus
+ *     shared button hover/press states — time passing, least interruptive.
  */
 Scope {
     id: root
 
     readonly property int inhibitSeconds: 10 * 60
+    readonly property int graceSeconds: 5
 
     // Defaults match Configs/.config/hypr/hypridle.conf, synced on load.
     property int warnTimeout: 270
@@ -24,9 +35,26 @@ Scope {
     readonly property int dimAfterWarn: Math.max(0, root.dimTimeout - root.warnTimeout)
 
     property string mode: "hidden" // hidden | warning | inhibited
+    property bool closing: false
+    property bool grace: false
     property int warningLeft: root.warningSeconds
     property int inhibitLeft: root.inhibitSeconds
-    readonly property bool open: root.mode !== "hidden"
+    readonly property bool open: root.mode !== "hidden" || root.closing
+
+    readonly property string hypridlePath: {
+        const xdg = Quickshell.env("XDG_CONFIG_HOME");
+        const base = xdg && xdg.length > 0 ? xdg : Quickshell.env("HOME") + "/.config";
+        return base + "/hypr/hypridle.conf";
+    }
+
+    FileView {
+        path: root.hypridlePath
+        watchChanges: true
+        onLoadedChanged: {
+            if (loaded) root.syncFromHypridle(text());
+        }
+        onLoadFailed: error => {}
+    }
 
     function syncFromHypridle(text) {
         let warn = -1;
@@ -44,26 +72,14 @@ Scope {
         if (warn >= 0) root.warnTimeout = warn;
         if (dim > warn) root.dimTimeout = dim;
         if (lock > warn) root.lockTimeout = lock;
-        if (root.mode === "warning") root.warningLeft = root.warningSeconds;
-    }
-
-    readonly property string hypridlePath: {
-        const xdg = Quickshell.env("XDG_CONFIG_HOME");
-        const base = xdg && xdg.length > 0 ? xdg : Quickshell.env("HOME") + "/.config";
-        return base + "/hypr/hypridle.conf";
-    }
-
-    FileView {
-        path: root.hypridlePath
-        watchChanges: true
-        onLoadedChanged: {
-            if (loaded) root.syncFromHypridle(text());
-        }
-        onLoadFailed: error => {}
+        if (root.mode === "warning" && !root.grace) root.warningLeft = root.warningSeconds;
     }
 
     function startWarning() {
-        if (root.mode !== "hidden") return;
+        if (root.mode !== "hidden" && !root.closing) return;
+        closeTimer.stop();
+        root.closing = false;
+        root.grace = false;
         root.mode = "warning";
         root.warningLeft = root.warningSeconds;
         warningTimer.restart();
@@ -71,12 +87,19 @@ Scope {
 
     function dismissWarning() {
         if (root.mode !== "warning") return;
-        root.mode = "hidden";
+        root.grace = false;
         warningTimer.stop();
+        graceTimer.stop();
+        root.beginClose();
     }
 
     function resume() {
-        if (root.mode === "warning") root.dismissWarning();
+        if (root.mode !== "warning" || root.grace) return;
+        // hypridle reset its timers on activity: pause the countdown and
+        // keep the actions reachable for a short, bounded grace window.
+        root.grace = true;
+        warningTimer.stop();
+        graceTimer.restart();
     }
 
     function stayAwake() {
@@ -85,23 +108,55 @@ Scope {
             inhibitTimer.restart();
             return;
         }
+        closeTimer.stop();
+        root.closing = false;
+        root.grace = false;
         root.mode = "inhibited";
         root.inhibitLeft = root.inhibitSeconds;
         warningTimer.stop();
+        graceTimer.stop();
         inhibitTimer.restart();
     }
 
     function cancelInhibit() {
         if (root.mode !== "inhibited") return;
-        root.mode = "hidden";
         inhibitTimer.stop();
+        root.beginClose();
+    }
+
+    function beginClose() {
+        if (root.closing) return;
+        root.closing = true;
+        closeTimer.restart();
+    }
+
+    function finishClose() {
+        root.mode = "hidden";
+        root.closing = false;
+        root.grace = false;
     }
 
     function lockNow() {
         root.mode = "hidden";
+        root.closing = false;
+        root.grace = false;
         warningTimer.stop();
+        graceTimer.stop();
         inhibitTimer.stop();
+        closeTimer.stop();
         Quickshell.execDetached(["loginctl", "lock-session"]);
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 240
+        onTriggered: root.finishClose()
+    }
+
+    Timer {
+        id: graceTimer
+        interval: root.graceSeconds * 1000
+        onTriggered: root.dismissWarning()
     }
 
     Timer {
@@ -129,6 +184,8 @@ Scope {
         active: root.open
         sourceComponent: IdleGuardPanel {
             mode: root.mode
+            closing: root.closing
+            grace: root.grace
             warningLeft: root.warningLeft
             warningSeconds: root.warningSeconds
             dimAfterWarn: root.dimAfterWarn

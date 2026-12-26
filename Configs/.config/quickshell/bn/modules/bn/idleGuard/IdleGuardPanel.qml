@@ -8,10 +8,17 @@ import Quickshell.Wayland
 // Bottom pill shown before the idle lock: countdown to the real hypridle
 // lock time with dim phase, stay-awake/lock actions, then a compact
 // "idle paused" state with its own countdown.
+//
+// Expressive animation hierarchy:
+//  1. Container enter/exit — spring scale + fade (presence, interruptible).
+//  2. State transitions — width micro-bounce + row crossfade (continuity).
+//  3. Micro feedback — countdown chip tick + shared button hover/press.
 PanelWindow {
     id: guard
 
     property string mode: "warning"
+    property bool closing: false
+    property bool grace: false
     property int warningLeft: 150
     property int warningSeconds: 150
     property int dimAfterWarn: 30
@@ -99,8 +106,8 @@ PanelWindow {
         height: 56
         radius: 28
         color: Appearance.m3colors.m3surfaceContainerHigh
-        opacity: guard.entered ? 1 : 0
-        scale: guard.entered ? 1 : 0.94
+        opacity: guard.entered && !guard.closing ? 1 : 0
+        scale: guard.entered && !guard.closing ? 1 : 0.94
 
         Behavior on opacity {
             NumberAnimation { duration: 180 }
@@ -153,9 +160,11 @@ PanelWindow {
                     }
 
                     StyledText {
-                        text: guard.dimLeft > 0
-                            ? `Dimming in ${guard.dimLeft}s`
-                            : "Screen dimmed · locking soon"
+                        text: guard.grace
+                            ? "Activity detected · warning paused"
+                            : guard.dimLeft > 0
+                                ? `Dimming in ${guard.dimLeft}s`
+                                : "Screen dimmed · locking soon"
                         font.pixelSize: 11
                         color: Appearance.m3colors.m3onSurfaceVariant
                     }
@@ -172,7 +181,7 @@ PanelWindow {
                     StyledText {
                         id: warningCount
                         anchors.centerIn: parent
-                        text: guard.formatCountdown(guard.warningLeft)
+                        text: guard.grace ? "Paused" : guard.formatCountdown(guard.warningLeft)
                         font.pixelSize: 12
                         font.weight: 800
                         color: Appearance.m3colors.m3onTertiaryContainer
@@ -200,7 +209,9 @@ PanelWindow {
 
                 Connections {
                     target: guard
-                    function onWarningLeftChanged() { chipTick.start(); }
+                    function onWarningLeftChanged() {
+                        if (!guard.grace) chipTick.start();
+                    }
                 }
 
                 M3Button {
