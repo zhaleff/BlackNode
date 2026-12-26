@@ -447,54 +447,56 @@ PanelWindow {
                     }
                 }
 
-            Item {
-                id: toastSlot
-                Layout.fillWidth: true
-                Layout.preferredHeight: root.toast.length > 0 ? 40 : 0
-                visible: root.toast.length > 0
-                clip: true
+            }
 
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: toastRow.implicitWidth + 32
-                    height: 40
-                    radius: 20
-                    color: Appearance.m3colors.m3inverseSurface
+        // Floating toast: overlay, does not affect panel/layout size.
+        Rectangle {
+            id: toastPill
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                bottom: parent.bottom
+                bottomMargin: 18
+            }
+            z: 20
+            width: toastRow.implicitWidth + 32
+            height: 40
+            radius: 20
+            color: Appearance.m3colors.m3inverseSurface
+            opacity: root.toast.length > 0 ? 1 : 0
+            visible: opacity > 0
 
-                    transform: Translate {
-                        y: root.toast.length > 0 ? 0 : 10
-
-                        Behavior on y {
-                            NumberAnimation {
-                                duration: 240
-                                easing.type: Easing.BezierSpline
-                                easing.bezierCurve: Appearance.animationCurves.microBounce
-                            }
-                        }
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+            transform: Translate {
+                y: root.toast.length > 0 ? 0 : 10
+                Behavior on y {
+                    NumberAnimation {
+                        duration: 240
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.microBounce
                     }
+                }
+            }
 
-                    Row {
-                        id: toastRow
-                        anchors.centerIn: parent
-                        spacing: 8
+            Row {
+                id: toastRow
+                anchors.centerIn: parent
+                spacing: 8
 
-                        MaterialSymbol {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.toastError ? "error" : "check_circle"
-                            iconSize: 17
-                            color: root.toastError
-                                ? Appearance.m3colors.m3error
-                                : Appearance.m3colors.m3inversePrimary
-                        }
+                MaterialSymbol {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.toastError ? "error" : "check_circle"
+                    iconSize: 17
+                    color: root.toastError
+                        ? Appearance.m3colors.m3error
+                        : Appearance.m3colors.m3inversePrimary
+                }
 
-                        StyledText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.toast
-                            font.pixelSize: 12
-                            font.weight: 600
-                            color: Appearance.m3colors.m3inverseOnSurface
-                        }
-                    }
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.toast
+                    font.pixelSize: 12
+                    font.weight: 600
+                    color: Appearance.m3colors.m3inverseOnSurface
                 }
             }
         }
