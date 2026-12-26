@@ -62,6 +62,10 @@ input_path = '~/.config/matugen/templates/terminal/alacritty.toml'
 output_path = '~/.config/alacritty/alacritty.toml'
 post_hook = 'pkill -SIGUSR1 alacritty'
 
+[templates.yazi]
+input_path = '~/.config/matugen/templates/terminal/yazi-theme.toml'
+output_path = '~/.config/yazi/theme.toml'
+
 [templates.kdeglobals]
 input_path = '~/.config/matugen/templates/system/kde/kdeglobals'
 output_path = '~/.config/kdeglobals'

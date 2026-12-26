@@ -6,7 +6,7 @@ hash = "3996fc74044bc44144b323686f887e1"
 [[plugin.deps]]
 use = "yazi-rs/plugins:git"
 rev = "de53d90"
-hash = "63b6c222bf2103b3023389dde5e2ecfe"
+hash = "aeb9aa2b11f9dcaed2538b5e8870f693"
 
 [[plugin.deps]]
 use = "yazi-rs/plugins:chmod"
