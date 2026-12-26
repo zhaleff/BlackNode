@@ -23,6 +23,8 @@ Singleton {
     property string decodedPath: ""
     property int _pendingId: -1
 
+    signal refreshed()
+
     readonly property string pinsCommand: {
         const dir = root.shellQuote(root.pinsDir);
         return `mkdir -p ${dir}; for f in ${dir}/*; do`
@@ -163,7 +165,10 @@ Singleton {
         onRunningChanged: {
             if (running) listProc.buffer = [];
         }
-        onExited: root.entries = listProc.buffer
+        onExited: {
+            root.entries = listProc.buffer;
+            if (!pinsProc.running) root.refreshed();
+        }
     }
 
     Process {
@@ -184,7 +189,10 @@ Singleton {
         onRunningChanged: {
             if (running) pinsProc.buffer = [];
         }
-        onExited: root.pins = pinsProc.buffer
+        onExited: {
+            root.pins = pinsProc.buffer;
+            if (!listProc.running) root.refreshed();
+        }
     }
 
     Process {

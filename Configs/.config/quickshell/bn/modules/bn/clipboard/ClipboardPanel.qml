@@ -16,6 +16,14 @@ PanelWindow {
     property string query: ""
     property string toast: ""
     property var detailEntry: null
+    // Expressive animation hierarchy (purpose -> duration, interruptible):
+    //  1. Panel container: spring 0.96 -> 1, 300ms / 180ms (PanelSurface).
+    //  2. Overlays: scrim fade 160ms + card spring 0.92/0.94 -> 1, ~260ms;
+    //     mounted until the exit finishes, never clipped by visible.
+    //  3. Content: staggered list reveal only on panel open (240ms snappy),
+    //     empty-state fade + spring; no replay on search, filter or refresh.
+    //  4. Micro feedback: toast spring 180ms, image fade 220ms, shared M3
+    //     hover/press/radius 100-160ms.
     readonly property bool detailIsPin: root.detailEntry !== null
         && root.detailEntry.path !== undefined
     readonly property bool detailReady: root.detailEntry !== null
@@ -27,11 +35,11 @@ PanelWindow {
         if (root.detailEntry !== null) {
             if (root.detailIsPin) Cliphist.decodePin(root.detailEntry);
             else Cliphist.decodeText(root.detailEntry);
+            detailCloseTimer.stop();
             detailLayer.active = true;
-            detailIntro.start();
             detailLayer.forceActiveFocus();
         } else {
-            if (detailLayer.active) detailExit.start();
+            if (detailLayer.active) detailCloseTimer.restart();
             keyCatcher.forceActiveFocus();
         }
     }
@@ -40,6 +48,13 @@ PanelWindow {
     property bool refreshing: false
     property bool confirmingWipe: false
     property var pendingDeleteEntry: null
+    property bool modalMounted: false
+    property bool toastMounted: false
+    property bool emptyMounted: true
+    property bool opening: true
+    property real refreshStartedAt: 0
+    readonly property bool confirmOpen: root.confirmingWipe || root.pendingDeleteEntry !== null
+    readonly property bool modalOpen: root.detailEntry !== null || root.confirmOpen
 
     readonly property bool pinMode: root.filterIndex === 3
     readonly property int textCount: Cliphist.entries.filter(entry => !Cliphist.entryIsImage(entry)).length
@@ -83,8 +98,21 @@ PanelWindow {
     function triggerRefresh() {
         if (root.refreshing) return;
         root.refreshing = true;
-        refreshTimer.restart();
+        root.refreshStartedAt = Date.now();
+        refreshWatchdog.restart();
         Cliphist.refresh();
+    }
+
+    function refreshFinished() {
+        if (!root.refreshing) return;
+        refreshWatchdog.stop();
+        const elapsed = Date.now() - root.refreshStartedAt;
+        if (elapsed >= 420) {
+            root.refreshing = false;
+        } else {
+            refreshMinTimer.interval = 420 - elapsed;
+            refreshMinTimer.restart();
+        }
     }
 
     function scrollActive(direction) {
@@ -96,6 +124,36 @@ PanelWindow {
     onFilterIndexChanged: navigation.clamp()
     onFilteredEntriesChanged: navigation.clamp()
     onFilteredPinsChanged: navigation.clamp()
+    onVisibleCountChanged: {
+        if (root.visibleCount === 0) {
+            emptyCloseTimer.stop();
+            root.emptyMounted = true;
+        } else if (root.emptyMounted) {
+            emptyCloseTimer.restart();
+        }
+    }
+    onToastChanged: {
+        if (root.toast.length > 0) {
+            toastCloseTimer.stop();
+            root.toastMounted = true;
+        } else if (root.toastMounted) {
+            toastCloseTimer.restart();
+        }
+    }
+    onModalOpenChanged: {
+        if (root.modalOpen) {
+            detailCloseTimer.stop();
+            modalCloseTimer.stop();
+            root.modalMounted = true;
+        } else if (root.modalMounted) {
+            modalCloseTimer.restart();
+        }
+    }
+
+    Connections {
+        target: Cliphist
+        function onRefreshed() { root.refreshFinished(); }
+    }
 
     PanelNavigation {
         id: navigation
@@ -103,6 +161,7 @@ PanelWindow {
         searchField: searchField
         tabs: filterTabs
         tabCount: 4
+        modalOpen: root.modalOpen
 
         onActivated: index => {
             if (root.pinMode) {
@@ -117,6 +176,11 @@ PanelWindow {
             root.requestClose();
         }
         onCloseRequested: root.requestClose()
+        onModalDismissRequested: {
+            root.detailEntry = null;
+            root.confirmingWipe = false;
+            root.pendingDeleteEntry = null;
+        }
         onTabRequested: index => root.filterIndex = index
     }
 
@@ -134,16 +198,27 @@ PanelWindow {
         right: true
     }
 
-    Component.onCompleted: readyTimer.start()
+    Component.onCompleted: {
+        root.emptyMounted = root.visibleCount === 0;
+        readyTimer.start();
+    }
 
     Timer {
         id: readyTimer
         interval: 16
         onTriggered: {
             root.ready = true;
+            revealTimer.start();
             navigation.clamp();
             keyCatcher.forceActiveFocus();
         }
+    }
+
+    // List reveal only on initial open; model resets stay instant.
+    Timer {
+        id: revealTimer
+        interval: 600
+        onTriggered: root.opening = false
     }
 
     Timer {
@@ -153,9 +228,38 @@ PanelWindow {
     }
 
     Timer {
-        id: refreshTimer
-        interval: 1200
+        id: toastCloseTimer
+        interval: 180
+        onTriggered: root.toastMounted = false
+    }
+
+    Timer {
+        id: refreshMinTimer
         onTriggered: root.refreshing = false
+    }
+
+    Timer {
+        id: refreshWatchdog
+        interval: 2000
+        onTriggered: root.refreshing = false
+    }
+
+    Timer {
+        id: modalCloseTimer
+        interval: 200
+        onTriggered: root.modalMounted = false
+    }
+
+    Timer {
+        id: detailCloseTimer
+        interval: 220
+        onTriggered: detailLayer.active = false
+    }
+
+    Timer {
+        id: emptyCloseTimer
+        interval: 180
+        onTriggered: root.emptyMounted = false
     }
 
     PanelSurface {
@@ -242,10 +346,21 @@ PanelWindow {
                     PanelWheelHandler { flickable: historyList }
 
                     add: Transition {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
+                        NumberAnimation {
+                            property: "opacity"; from: 0; to: 1; duration: 200
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.snappy
+                        }
                     }
                     populate: Transition {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
+                        NumberAnimation {
+                            property: "opacity"
+                            from: root.opening ? 0 : 1
+                            to: 1
+                            duration: root.opening ? 240 : 1
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.snappy
+                        }
                     }
                     delegate: Item {
                         id: entryWrapper
@@ -290,10 +405,21 @@ PanelWindow {
                     PanelWheelHandler { flickable: pinList }
 
                     add: Transition {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
+                        NumberAnimation {
+                            property: "opacity"; from: 0; to: 1; duration: 200
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.snappy
+                        }
                     }
                     populate: Transition {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
+                        NumberAnimation {
+                            property: "opacity"
+                            from: root.opening ? 0 : 1
+                            to: 1
+                            duration: root.opening ? 240 : 1
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.snappy
+                        }
                     }
                     delegate: Item {
                         id: pinWrapper
@@ -326,8 +452,21 @@ PanelWindow {
                 ColumnLayout {
                     anchors.centerIn: parent
                     width: parent.width
-                    visible: root.visibleCount === 0
+                    visible: root.emptyMounted
+                    opacity: root.visibleCount === 0 ? 1 : 0
+                    scale: root.visibleCount === 0 ? 1 : 0.94
                     spacing: 12
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 160
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.snappy
+                        }
+                    }
+                    Behavior on scale {
+                        SpringAnimation { spring: 3.4; damping: 0.6 }
+                    }
 
                     M3CookieBadge {
                         Layout.alignment: Qt.AlignHCenter
@@ -395,10 +534,18 @@ PanelWindow {
             radius: 20
             color: Appearance.m3colors.m3inverseSurface
             opacity: root.toast.length > 0 ? 1 : 0
-            visible: opacity > 0
+            scale: root.toast.length > 0 ? 1 : 0.92
+            visible: root.toastMounted
 
             Behavior on opacity {
-                NumberAnimation { duration: 160 }
+                NumberAnimation {
+                    duration: 160
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.snappy
+                }
+            }
+            Behavior on scale {
+                SpringAnimation { spring: 3.4; damping: 0.6 }
             }
 
             StyledText {
@@ -426,7 +573,11 @@ PanelWindow {
                 opacity: detailLayer.active ? 1 : 0
 
                 Behavior on opacity {
-                    NumberAnimation { duration: 160 }
+                    NumberAnimation {
+                        duration: 160
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.snappy
+                    }
                 }
 
                 MouseArea {
@@ -442,9 +593,19 @@ PanelWindow {
                 width: Math.min(560, parent.width - 64)
                 height: Math.min(parent.height - 120, detailColumn.implicitHeight + 44)
                 radius: root.detailEntry !== null ? 28 : 20
-                opacity: 0
-                scale: 0.94
+                opacity: root.detailEntry !== null ? 1 : 0
+                scale: root.detailEntry !== null ? 1 : 0.94
 
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 180
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.snappy
+                    }
+                }
+                Behavior on scale {
+                    SpringAnimation { spring: 3.2; damping: 0.62 }
+                }
                 Behavior on radius {
                     NumberAnimation {
                         duration: 240
@@ -603,46 +764,6 @@ PanelWindow {
                 }
             }
 
-            ParallelAnimation {
-                id: detailIntro
-                NumberAnimation {
-                    target: detailCard
-                    property: "opacity"
-                    to: 1
-                    duration: 180
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.animationCurves.snappy
-                }
-                NumberAnimation {
-                    target: detailCard
-                    property: "scale"
-                    to: 1
-                    duration: 260
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.animationCurves.microBounce
-                }
-            }
-
-            ParallelAnimation {
-                id: detailExit
-                NumberAnimation {
-                    target: detailCard
-                    property: "opacity"
-                    to: 0
-                    duration: 140
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.animationCurves.snappy
-                }
-                NumberAnimation {
-                    target: detailCard
-                    property: "scale"
-                    to: 0.94
-                    duration: 160
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.animationCurves.snappy
-                }
-                onFinished: detailLayer.active = false
-            }
         }
 
         // Confirm destructive actions (wipe / delete entry).
@@ -650,10 +771,16 @@ PanelWindow {
             id: confirmLayer
             anchors.fill: parent
             z: 11
-            visible: opacity > 0
-            opacity: (root.confirmingWipe || root.pendingDeleteEntry !== null) ? 1 : 0
+            visible: root.modalMounted
+            opacity: root.confirmOpen ? 1 : 0
 
-            Behavior on opacity { NumberAnimation { duration: 140 } }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 160
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.snappy
+                }
+            }
 
             Rectangle {
                 anchors.fill: parent
@@ -675,6 +802,11 @@ PanelWindow {
                 width: Math.min(420, parent.width - 64)
                 implicitHeight: confirmColumn.implicitHeight + 40
                 radius: 28
+                scale: root.confirmOpen ? 1 : 0.92
+
+                Behavior on scale {
+                    SpringAnimation { spring: 3.2; damping: 0.62 }
+                }
 
                 MouseArea {
                     anchors.fill: parent

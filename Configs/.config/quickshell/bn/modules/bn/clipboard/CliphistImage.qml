@@ -1,4 +1,5 @@
 import qs.modules.common
+import qs.modules.common
 import qs.services
 import QtQuick
 import Quickshell
@@ -46,10 +47,20 @@ Item {
         clip: true
 
         Image {
+            id: previewImage
             anchors.fill: parent
             source: root.source.length > 0 ? "file://" + root.source : ""
             fillMode: Image.PreserveAspectFit
             asynchronous: true
+            opacity: root.source.length > 0 && status === Image.Ready ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 220
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.snappy
+                }
+            }
         }
     }
 }
