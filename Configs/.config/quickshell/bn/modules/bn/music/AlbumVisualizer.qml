@@ -3,26 +3,45 @@ import qs.modules.common.widgets
 import qs.services
 import Qt5Compat.GraphicalEffects
 import QtQuick
-import Quickshell
-import Quickshell.Io
 
-// Circular cover with a simple radial cava ring. Bars are straight lines
-// with round caps pointing outward; the cover is masked to a clean circle.
+/**
+ * Album art clipped to a spinning M3 Expressive 9-sided cookie.
+ * The cookie shape rotates; the cover stays upright.
+ */
 Item {
-    id: art
+    id: root
 
+    // Kept for MusicPanel compatibility (unused).
     property string cavaConfig: ""
 
     implicitWidth: 200
     implicitHeight: 200
 
+    property real angle: 0
+    NumberAnimation on angle {
+        from: 0
+        to: 360
+        duration: 14000
+        loops: Animation.Infinite
+        running: root.visible
+        easing.type: Easing.Linear
+    }
+
     Rectangle {
-        anchors.centerIn: parent
-        width: parent.width - 28
-        height: width
-        radius: width / 2
+        id: art
+        anchors.fill: parent
         color: Appearance.m3colors.m3surfaceContainerHighest
-        clip: true
+        layer.enabled: true
+        layer.effect: OpacityMask {
+            maskSource: CookieShape {
+                width: art.width
+                height: art.height
+                points: 9
+                alignToCorners: true
+                color: "white"
+                rotation: root.angle
+            }
+        }
 
         Image {
             id: cover
@@ -30,94 +49,16 @@ Item {
             source: Music.artUrl
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            visible: status === Image.Ready
-            layer.enabled: visible
-            layer.effect: OpacityMask {
-                maskSource: Rectangle {
-                    width: cover.width
-                    height: cover.height
-                    radius: width / 2
-                    color: "black"
-                }
-            }
+            sourceSize.width: 512
+            sourceSize.height: 512
         }
 
         MaterialSymbol {
             anchors.centerIn: parent
-            visible: !cover.visible
+            visible: cover.status !== Image.Ready
             text: "music_note"
-            iconSize: Math.round(art.width * 0.3)
+            iconSize: Math.round(root.width * 0.28)
             color: Appearance.m3colors.m3onSurfaceVariant
-        }
-    }
-
-    Canvas {
-        id: cavaRing
-        anchors.fill: parent
-        property var bars: []
-        property real amplitude: Music.isPlaying ? 1 : 0
-
-        Behavior on amplitude {
-            NumberAnimation {
-                duration: 320
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        onAmplitudeChanged: requestPaint()
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
-
-        onPaint: {
-            const ctx = getContext("2d");
-            ctx.reset();
-            const values = bars;
-            if (values.length === 0) return;
-            const count = values.length;
-            const cx = width / 2;
-            const cy = height / 2;
-            const inner = Math.min(width, height) / 2 - 8;
-            const maxLength = 14 * amplitude;
-
-            let peak = 1;
-            for (const item of values) peak = Math.max(peak, Number(item) || 0);
-            const norm = Math.max(peak, 12);
-
-            ctx.strokeStyle = Appearance.m3colors.m3primary;
-            ctx.lineWidth = 3.5;
-            ctx.lineCap = "round";
-
-            for (let i = 0; i < count; i++) {
-                const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
-                const value = Math.min(1, (Number(values[i]) || 0) / norm);
-                const outer = inner + 2 + value * maxLength;
-                ctx.beginPath();
-                ctx.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner);
-                ctx.lineTo(cx + Math.cos(angle) * outer, cy + Math.sin(angle) * outer);
-                ctx.stroke();
-            }
-        }
-
-        Connections {
-            target: Appearance.m3colors
-            function onM3primaryChanged() { cavaRing.requestPaint(); }
-        }
-
-        // Run while the panel exists; silence is just a flat ring.
-        Component.onCompleted: if (cavaProc) cavaProc.running = true
-
-        Process {
-            id: cavaProc
-            command: ["cava", "-p", art.cavaConfig]
-
-            stdout: SplitParser {
-                onRead: line => {
-                    const values = line.split(";").map(Number).filter(value => !isNaN(value));
-                    if (values.length === 0) return;
-                    cavaRing.bars = values;
-                    cavaRing.requestPaint();
-                }
-            }
         }
     }
 }
