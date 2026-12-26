@@ -11,6 +11,7 @@ import "services"
 
 import QtQuick
 import Quickshell
+import qs.modules.bn.audio
 import qs.modules.bn.bluetooth
 import qs.modules.bn.calendar
 import qs.modules.bn.clipboard
@@ -38,6 +39,7 @@ ShellRoot {
 
     OnScreenDisplay {}
     NotificationHistory {}
+    AudioControl {}
     Bluetooth {}
     Music {}
     Clipboard {}

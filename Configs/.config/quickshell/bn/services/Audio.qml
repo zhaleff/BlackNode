@@ -18,10 +18,48 @@ Singleton {
 
     property bool ready: Pipewire.defaultAudioSink?.ready ?? false
     property PwNode sink: Pipewire.defaultAudioSink
+    property PwNode source: Pipewire.defaultAudioSource
     readonly property real hardMaxValue: 2.00
     property real value: sink?.audio.volume ?? 0
+    property bool sinkMuted: sink?.audio?.muted ?? false
+    property real sourceVolume: source?.audio?.volume ?? 0
+    property bool sourceMuted: source?.audio?.muted ?? false
+    property var outputNodes: []
+    property var inputNodes: []
+
+    readonly property string outputLabel: sink?.description || sink?.nickname || "No output"
+    readonly property string inputLabel: source?.description || source?.nickname || "No input"
 
     signal sinkProtectionTriggered(string reason)
+
+    function syncNodes() {
+        const nodes = Array.from(Pipewire.nodes.values ?? []);
+        root.outputNodes = nodes.filter(node => node.isSink && node.audio);
+        root.inputNodes = nodes.filter(node => !node.isSink && node.audio);
+    }
+
+    function setSinkVolume(fraction) {
+        if (!sink?.audio) return;
+        sink.audio.volume = Math.max(0, Math.min(1, fraction));
+    }
+
+    function setSourceVolume(fraction) {
+        if (!source?.audio) return;
+        source.audio.volume = Math.max(0, Math.min(1, fraction));
+    }
+
+    function toggleSourceMute() {
+        if (!source?.audio) return;
+        source.audio.muted = !source.audio.muted;
+    }
+
+    function selectOutput(node) {
+        if (node && node.isSink && node.audio) Pipewire.preferredDefaultAudioSink = node;
+    }
+
+    function selectInput(node) {
+        if (node && !node.isSink && node.audio) Pipewire.preferredDefaultAudioSource = node;
+    }
 
     function toggleMute() {
         Audio.sink.audio.muted = !Audio.sink.audio.muted
@@ -39,8 +77,19 @@ Singleton {
         Audio.sink.audio.volume -= step;
     }
 
+    Component.onCompleted: root.syncNodes()
+
+    Connections {
+        target: Pipewire.nodes
+        function onValuesChanged() { root.syncNodes(); }
+    }
+
     PwObjectTracker {
-        objects: [sink]
+        objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource]
+    }
+
+    PwObjectTracker {
+        objects: Pipewire.nodes.values
     }
 
     IpcHandler {
