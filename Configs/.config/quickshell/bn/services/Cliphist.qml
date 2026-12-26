@@ -94,7 +94,13 @@ Singleton {
     }
 
     function copyPin(pin) {
-        Quickshell.execDetached(["bash", "-c", `wl-copy < ${root.shellQuote(pin.path)}`]);
+        const path = root.shellQuote(pin.path);
+        const mime = String(pin.mime ?? "");
+        if (mime.startsWith("image/")) {
+            Quickshell.execDetached(["bash", "-c", `wl-copy --type ${root.shellQuote(mime)} < ${path}`]);
+            return;
+        }
+        Quickshell.execDetached(["bash", "-c", `wl-copy < ${path}`]);
     }
 
     function isPinned(entry) {

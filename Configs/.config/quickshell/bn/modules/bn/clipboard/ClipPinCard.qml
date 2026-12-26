@@ -64,20 +64,40 @@ M3Card {
             }
         }
 
-        Rectangle {
+        Item {
+            id: imageBox
             visible: pinCard.isImage
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(340, width * pinImage.implicitHeight / Math.max(1, pinImage.implicitWidth))
-            radius: 16
-            color: Appearance.m3colors.m3surfaceContainerHighest
-            clip: true
+            readonly property real availableW: Math.max(120, pinCard.width - 32)
+            readonly property real aspect: pinImage.implicitWidth > 0 && pinImage.implicitHeight > 0
+                ? pinImage.implicitHeight / pinImage.implicitWidth
+                : 0.75
+            implicitHeight: pinCard.isImage
+                ? Math.round(Math.min(340, Math.max(120, availableW * aspect)))
+                : 0
 
-            Image {
-                id: pinImage
+            Rectangle {
                 anchors.fill: parent
-                source: "file://" + pinCard.pin.path
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
+                radius: 16
+                color: Appearance.m3colors.m3surfaceContainerHighest
+                clip: true
+
+                Image {
+                    id: pinImage
+                    anchors.fill: parent
+                    source: pinCard.isImage ? "file://" + pinCard.pin.path : ""
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    sourceSize.width: 1200
+                }
+
+                StyledText {
+                    anchors.centerIn: parent
+                    visible: pinImage.status === Image.Loading
+                    text: "Loading image…"
+                    font.pixelSize: 11
+                    color: Appearance.m3colors.m3onSurfaceVariant
+                }
             }
         }
 
