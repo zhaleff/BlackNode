@@ -21,6 +21,7 @@ PanelWindow {
     property int filterIndex: 0
     property string query: ""
     property int expandedId: -1
+    property bool confirmingClear: false
 
     readonly property int criticalCount: root.items.filter(item =>
         (item.urgency ?? "").toUpperCase() === "CRITICAL").length
@@ -180,7 +181,7 @@ PanelWindow {
                         },
                         { text: "Refresh history", icon: "refresh", action: "refresh" }
                     ]
-                    onClicked: root.clearRequested()
+                    onClicked: root.confirmingClear = true
                     onActionTriggered: action => {
                         if (action === "older") {
                             root.clearOlderRequested();
@@ -308,6 +309,102 @@ PanelWindow {
                     gradient: Gradient {
                         GradientStop { position: 0.0; color: "transparent" }
                         GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
+                    }
+                }
+            }
+        }
+
+        Item {
+            anchors.fill: parent
+            z: 11
+            visible: opacity > 0
+            opacity: root.confirmingClear ? 1 : 0
+
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 28
+                color: Appearance.withAlpha(Appearance.m3colors.m3scrim, 0.35)
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.confirmingClear = false
+                    onWheel: wheel => wheel.accepted = true
+                }
+            }
+
+            M3Card {
+                anchors.centerIn: parent
+                width: Math.min(420, parent.width - 64)
+                implicitHeight: confirmColumn.implicitHeight + 40
+                radius: 28
+
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.AllButtons
+                    onClicked: {}
+                    onWheel: wheel => wheel.accepted = true
+                }
+
+                ColumnLayout {
+                    id: confirmColumn
+                    anchors {
+                        left: parent.left
+                        right: parent.right
+                        top: parent.top
+                        margins: 20
+                    }
+                    spacing: 12
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        M3CookieBadge {
+                            size: 40
+                            points: 6
+                            icon: "delete"
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: "Clear notifications?"
+                            font.pixelSize: 16
+                            font.weight: 600
+                            color: Appearance.m3colors.m3onSurface
+                        }
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: "This will remove all notifications from history."
+                        font.pixelSize: 12
+                        wrapMode: Text.Wrap
+                        color: Appearance.m3colors.m3onSurfaceVariant
+                    }
+
+                    RowLayout {
+                        Layout.alignment: Qt.AlignRight
+                        spacing: 8
+
+                        M3Button {
+                            label: "Cancel"
+                            variant: "text"
+                            buttonHeight: 40
+                            onClicked: root.confirmingClear = false
+                        }
+
+                        M3Button {
+                            label: "Clear"
+                            icon: "delete_sweep"
+                            variant: "filled"
+                            buttonHeight: 40
+                            onClicked: {
+                                root.confirmingClear = false;
+                                root.clearRequested();
+                            }
+                        }
                     }
                 }
             }
