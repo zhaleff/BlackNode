@@ -3,7 +3,6 @@
     "~/.config/waybar/Modules/modules.jsonc"
   ],
   "modules-left": [
-    "group/hollow-distro",
     "group/hollow-left-1",
     "group/hollow-left-3",
     "group/hollow-left-2"
@@ -15,16 +14,12 @@
   "modules-right": [
     "group/hollow-right-1",
     "group/hollow-right-2",
-    "group/hollow-right-3"
   ],
   "group/hollow-left-1": {
     "orientation": "horizontal",
     "modules": ["hyprland/workspaces"]
   },
-  "group/hollow-distro": {
-    "orientation": "horizontal",
-    "modules": ["custom/osDistro"]
-  },
+
   "group/hollow-right-2": {
     "orientation": "horizontal",
     "modules": ["mpris", "custom/noPlaying", "custom/playPrevious", "custom/playingStatus", "custom/playNext"]
@@ -41,10 +36,7 @@
     "orientation": "horizontal",
     "modules": ["idle_inhibitor"]
   },
-  "group/hollow-right-3": {
-    "orientation": "horizontal",
-    "modules": ["custom/logoutMenu"]
-  },
+
 
   "group/hollow-left-3": {
     "orientation": "horizontal",
