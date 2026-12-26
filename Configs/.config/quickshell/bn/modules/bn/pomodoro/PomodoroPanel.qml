@@ -170,31 +170,6 @@ PanelWindow {
                         }
                     }
 
-                    Connections {
-                        target: Pomodoro
-                        function onRemainingSecondsChanged() {
-                            if (Pomodoro.running) tickFade.restart();
-                        }
-                    }
-
-                    SequentialAnimation {
-                        id: tickFade
-                        NumberAnimation {
-                            target: timerText
-                            property: "opacity"
-                            to: 0.72
-                            duration: 60
-                        }
-                        NumberAnimation {
-                            target: timerText
-                            property: "opacity"
-                            to: 1
-                            duration: 160
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Appearance.animationCurves.snappy
-                        }
-                    }
-
                     StyledText {
                         id: timerText
                         Layout.alignment: Qt.AlignHCenter
