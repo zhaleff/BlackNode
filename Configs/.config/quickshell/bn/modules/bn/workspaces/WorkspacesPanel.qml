@@ -98,7 +98,7 @@ PanelWindow {
         ColumnLayout {
             anchors {
                 fill: parent
-                margins: 20
+                margins: 15
             }
             spacing: 0
 
