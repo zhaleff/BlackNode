@@ -88,6 +88,8 @@ Scope {
             mode: root.mode
             warningLeft: root.warningLeft
             inhibitLeft: root.inhibitLeft
+            warningTotal: root.warningSeconds
+            inhibitTotal: root.inhibitSeconds
             onStayAwakeRequested: root.stayAwake()
             onLockRequested: root.lockNow()
             onDismissRequested: {

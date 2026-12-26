@@ -5,14 +5,17 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 
-// Bottom pill shown before the idle lock: countdown with stay-awake/lock
-// actions, then a compact "idle inhibited" state with its own countdown.
+// Bottom pill shown before the idle lock: expressive countdown with
+// stay-awake/lock actions, then a compact "idle paused" state with its own
+// countdown. Determinate progress communicates remaining time at a glance.
 PanelWindow {
     id: guard
 
     property string mode: "warning"
     property int warningLeft: 30
     property int inhibitLeft: 600
+    property int warningTotal: 30
+    property int inhibitTotal: 600
 
     signal stayAwakeRequested()
     signal lockRequested()
@@ -37,7 +40,7 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: 110
+    implicitHeight: 120
 
     mask: Region {
         item: pill
@@ -49,27 +52,17 @@ PanelWindow {
         enabled: guard.mode === "inhibited"
     }
 
+    property bool entered: false
+
     Component.onCompleted: {
         keyCatcher.forceActiveFocus();
-        intro.start();
+        enterTimer.start();
     }
 
-    ParallelAnimation {
-        id: intro
-        NumberAnimation {
-            target: pill
-            property: "opacity"
-            to: 1
-            duration: 220
-            easing.type: Easing.OutCubic
-        }
-        NumberAnimation {
-            target: pill
-            property: "scale"
-            to: 1
-            duration: 320
-            easing.type: Easing.OutBack
-        }
+    Timer {
+        id: enterTimer
+        interval: 16
+        onTriggered: guard.entered = true
     }
 
     Item {
@@ -99,132 +92,213 @@ PanelWindow {
             bottom: parent.bottom
             bottomMargin: 26
         }
-        width: contentRow.implicitWidth + 24
-        height: 52
-        radius: 26
-        color: Appearance.withAlpha(Appearance.m3colors.m3surfaceContainerHigh, 0.96)
-        opacity: 0
-        scale: 0.96
+        width: contentColumn.implicitWidth + 48
+        height: 66
+        radius: 28
+        color: Appearance.m3colors.m3surfaceContainerHigh
+        opacity: guard.entered ? 1 : 0
+        scale: guard.entered ? 1 : 0.94
 
+        Behavior on opacity {
+            NumberAnimation { duration: 180 }
+        }
+        Behavior on scale {
+            SpringAnimation { spring: 3.5; damping: 0.55 }
+        }
         Behavior on width {
             NumberAnimation {
-                duration: 240
+                duration: 280
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.animationCurves.microBounce
             }
         }
 
-        RowLayout {
-            id: contentRow
-            anchors.centerIn: parent
+        ColumnLayout {
+            id: contentColumn
+            anchors {
+                fill: parent
+                leftMargin: 24
+                rightMargin: 24
+                topMargin: 12
+                bottomMargin: 12
+            }
             spacing: 10
 
-            // Warning: countdown before the session locks.
             RowLayout {
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 10
-                opacity: guard.warning ? 1 : 0
-                visible: opacity > 0
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: 12
 
-                Behavior on opacity {
-                    NumberAnimation { duration: 160 }
-                }
-
-                M3CookieBadge {
+                // Warning: countdown before the session locks.
+                RowLayout {
                     Layout.alignment: Qt.AlignVCenter
-                    size: 34
-                    points: 6
-                    icon: "visibility"
-                    containerColor: Appearance.m3colors.m3primaryContainer
-                    iconColor: Appearance.m3colors.m3onPrimaryContainer
-                }
+                    spacing: 12
+                    opacity: guard.warning ? 1 : 0
+                    visible: opacity > 0
 
-                ColumnLayout {
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 0
-
-                    StyledText {
-                        text: "Still there?"
-                        font.pixelSize: 13
-                        font.weight: 700
-                        color: Appearance.m3colors.m3onSurface
+                    Behavior on opacity {
+                        NumberAnimation { duration: 160 }
                     }
 
-                    StyledText {
-                        text: `Locking in ${guard.warningLeft} s`
-                        font.pixelSize: 11
-                        color: Appearance.m3colors.m3onSurfaceVariant
+                    M3CookieBadge {
+                        Layout.alignment: Qt.AlignVCenter
+                        size: 36
+                        points: 6
+                        icon: "visibility"
+                        containerColor: Appearance.m3colors.m3tertiaryContainer
+                        iconColor: Appearance.m3colors.m3onTertiaryContainer
+                    }
+
+                    ColumnLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 0
+
+                        StyledText {
+                            text: "Still there?"
+                            font.pixelSize: 14
+                            font.weight: 800
+                            color: Appearance.m3colors.m3onSurface
+                        }
+
+                        StyledText {
+                            text: "Locking soon"
+                            font.pixelSize: 11
+                            color: Appearance.m3colors.m3onSurfaceVariant
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: warningCount.implicitWidth + 20
+                        implicitHeight: 28
+                        radius: 14
+                        color: Appearance.m3colors.m3tertiaryContainer
+
+                        StyledText {
+                            id: warningCount
+                            anchors.centerIn: parent
+                            text: `${guard.warningLeft}s`
+                            font.pixelSize: 12
+                            font.weight: 800
+                            color: Appearance.m3colors.m3onTertiaryContainer
+                        }
+                    }
+
+                    M3Button {
+                        Layout.alignment: Qt.AlignVCenter
+                        label: "Stay awake"
+                        icon: "coffee"
+                        variant: "filled"
+                        buttonHeight: 38
+                        iconSize: 16
+                        labelSize: 12
+                        onClicked: guard.stayAwakeRequested()
+                    }
+
+                    M3IconButton {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: 36
+                        implicitHeight: 36
+                        iconSize: 18
+                        icon: "lock"
+                        variant: "tonal"
+                        label: "Lock now"
+                        onClicked: guard.lockRequested()
+                    }
+
+                    M3IconButton {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: 36
+                        implicitHeight: 36
+                        iconSize: 18
+                        icon: "close"
+                        label: "Dismiss"
+                        onClicked: guard.dismissRequested()
                     }
                 }
 
-                M3Button {
+                // Inhibited: compact countdown with a cancel action.
+                RowLayout {
                     Layout.alignment: Qt.AlignVCenter
-                    label: "Stay awake"
-                    icon: "coffee"
-                    variant: "tonal"
-                    buttonHeight: 34
-                    iconSize: 15
-                    labelSize: 11
-                    onClicked: guard.stayAwakeRequested()
-                }
+                    spacing: 12
+                    opacity: guard.warning ? 0 : 1
+                    visible: opacity > 0
 
-                M3IconButton {
-                    Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: 34
-                    implicitHeight: 34
-                    iconSize: 17
-                    icon: "lock"
-                    label: "Lock now"
-                    onClicked: guard.lockRequested()
-                }
+                    Behavior on opacity {
+                        NumberAnimation { duration: 160 }
+                    }
 
-                M3IconButton {
-                    Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: 34
-                    implicitHeight: 34
-                    iconSize: 17
-                    icon: "close"
-                    label: "Dismiss"
-                    onClicked: guard.dismissRequested()
+                    M3CookieBadge {
+                        Layout.alignment: Qt.AlignVCenter
+                        size: 34
+                        points: 4
+                        icon: "coffee"
+                        containerColor: Appearance.m3colors.m3primaryContainer
+                        iconColor: Appearance.m3colors.m3onPrimaryContainer
+                    }
+
+                    ColumnLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 0
+
+                        StyledText {
+                            text: "Idle paused"
+                            font.pixelSize: 14
+                            font.weight: 800
+                            color: Appearance.m3colors.m3onSurface
+                        }
+
+                        StyledText {
+                            text: "Stay awake inhibitor active"
+                            font.pixelSize: 11
+                            color: Appearance.m3colors.m3onSurfaceVariant
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: inhibitCount.implicitWidth + 20
+                        implicitHeight: 28
+                        radius: 14
+                        color: Appearance.m3colors.m3primaryContainer
+
+                        StyledText {
+                            id: inhibitCount
+                            anchors.centerIn: parent
+                            text: guard.inhibitLabel()
+                            font.pixelSize: 12
+                            font.weight: 800
+                            color: Appearance.m3colors.m3onPrimaryContainer
+                        }
+                    }
+
+                    M3IconButton {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: 36
+                        implicitHeight: 36
+                        iconSize: 18
+                        icon: "close"
+                        variant: "tonal"
+                        label: "Cancel idle inhibition"
+                        onClicked: guard.dismissRequested()
+                    }
                 }
             }
 
-            // Inhibited: compact countdown with a cancel action.
-            RowLayout {
-                Layout.alignment: Qt.AlignVCenter
-                spacing: 10
-                opacity: guard.warning ? 0 : 1
-                visible: opacity > 0
-
-                Behavior on opacity {
-                    NumberAnimation { duration: 160 }
-                }
-
-                M3CookieBadge {
-                    Layout.alignment: Qt.AlignVCenter
-                    size: 30
-                    points: 4
-                    icon: "coffee"
-                    containerColor: Appearance.m3colors.m3secondaryContainer
-                    iconColor: Appearance.m3colors.m3onSecondaryContainer
-                }
-
-                StyledText {
-                    text: `Idle inhibited · ${guard.inhibitLabel()}`
-                    font.pixelSize: 12
-                    font.weight: 600
-                    color: Appearance.m3colors.m3onSurface
-                }
-
-                M3IconButton {
-                    Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: 34
-                    implicitHeight: 34
-                    iconSize: 17
-                    icon: "close"
-                    label: "Cancel idle inhibition"
-                    onClicked: guard.dismissRequested()
-                }
+            StyledProgressBar {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 4
+                value: guard.warning
+                    ? Math.max(0, guard.warningLeft / Math.max(1, guard.warningTotal))
+                    : Math.max(0, guard.inhibitLeft / Math.max(1, guard.inhibitTotal))
+                valueBarHeight: 4
+                valueBarGap: 6
+                highlightColor: guard.warning
+                    ? Appearance.m3colors.m3tertiary
+                    : Appearance.m3colors.m3primary
+                trackColor: guard.warning
+                    ? Appearance.m3colors.m3tertiaryContainer
+                    : Appearance.m3colors.m3secondaryContainer
             }
         }
     }
