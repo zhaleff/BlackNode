@@ -112,6 +112,7 @@ Scope {
         }
         onExited: {
             root.applyHistory(historyOutput.text);
+            if (panelLoader.item) panelLoader.item.refreshFinished();
             if (root.pendingOpen) {
                 root.pendingOpen = false;
                 root.open = true;

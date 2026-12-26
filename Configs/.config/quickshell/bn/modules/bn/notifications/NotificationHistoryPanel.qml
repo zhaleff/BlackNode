@@ -22,6 +22,20 @@ PanelWindow {
     property string query: ""
     property int expandedId: -1
     property bool confirmingClear: false
+    property bool modalMounted: false
+    property bool emptyMounted: true
+    property bool opening: true
+    property real refreshStartedAt: 0
+
+    // Expressive animation hierarchy (purpose -> duration, interruptible):
+    //  1. Panel container: spring 0.96 -> 1, 300ms / 180ms (PanelSurface).
+    //  2. Modal: scrim fade 160ms + dialog spring 0.92 -> 1, ~220ms; exit
+    //     reverse, mounted until the exit finishes (never clipped by visible).
+    //  3. Content: staggered card reveal only on panel open (220/260ms,
+    //     microBounce), empty-state fade 160ms + spring; no replay on search,
+    //     filter, refresh or delete.
+    //  4. Micro feedback: hover/radius/color 120-160ms snappy, expand height
+    //     260ms snappy + body fade 180ms, icon rotation 220ms microBounce.
 
     readonly property int criticalCount: root.items.filter(item =>
         (item.urgency ?? "").toUpperCase() === "CRITICAL").length
@@ -74,8 +88,21 @@ PanelWindow {
     function triggerRefresh() {
         if (root.refreshing) return;
         root.refreshing = true;
-        refreshTimer.restart();
+        root.refreshStartedAt = Date.now();
+        refreshWatchdog.restart();
         root.refreshRequested();
+    }
+
+    function refreshFinished() {
+        if (!root.refreshing) return;
+        refreshWatchdog.stop();
+        const elapsed = Date.now() - root.refreshStartedAt;
+        if (elapsed >= 420) {
+            root.refreshing = false;
+        } else {
+            refreshMinTimer.interval = 420 - elapsed;
+            refreshMinTimer.restart();
+        }
     }
 
     function formatAge(timestampUs) {
@@ -95,6 +122,22 @@ PanelWindow {
 
     onFilterIndexChanged: navigation.clamp()
     onGroupsChanged: navigation.clamp()
+    onVisibleCountChanged: {
+        if (root.visibleCount === 0) {
+            emptyCloseTimer.stop();
+            root.emptyMounted = true;
+        } else if (root.emptyMounted) {
+            emptyCloseTimer.restart();
+        }
+    }
+    onConfirmingClearChanged: {
+        if (root.confirmingClear) {
+            modalCloseTimer.stop();
+            root.modalMounted = true;
+        } else if (root.modalMounted) {
+            modalCloseTimer.restart();
+        }
+    }
 
     PanelNavigation {
         id: navigation
@@ -102,6 +145,7 @@ PanelWindow {
         searchField: searchField
         tabs: filterTabs
         tabCount: 2
+        modalOpen: root.confirmingClear
 
         onActivated: index => {
             const group = root.groups[index];
@@ -110,6 +154,7 @@ PanelWindow {
             root.expandedId = root.expandedId === id ? -1 : id;
         }
         onCloseRequested: root.requestClose()
+        onModalDismissRequested: root.confirmingClear = false
         onTabRequested: index => root.filterIndex = index
     }
 
@@ -127,21 +172,49 @@ PanelWindow {
         right: true
     }
 
-    Component.onCompleted: readyTimer.start()
+    Component.onCompleted: {
+        root.emptyMounted = root.visibleCount === 0;
+        readyTimer.start();
+    }
 
     Timer {
         id: readyTimer
         interval: 16
         onTriggered: {
             root.ready = true;
+            revealTimer.start();
             navigation.clamp();
         }
     }
 
+    // Cards only animate on the initial reveal, not on every model rebuild.
     Timer {
-        id: refreshTimer
-        interval: 1200
+        id: revealTimer
+        interval: 600
+        onTriggered: root.opening = false
+    }
+
+    Timer {
+        id: refreshMinTimer
         onTriggered: root.refreshing = false
+    }
+
+    Timer {
+        id: refreshWatchdog
+        interval: 2000
+        onTriggered: root.refreshing = false
+    }
+
+    Timer {
+        id: modalCloseTimer
+        interval: 200
+        onTriggered: root.modalMounted = false
+    }
+
+    Timer {
+        id: emptyCloseTimer
+        interval: 180
+        onTriggered: root.emptyMounted = false
     }
 
     PanelSurface {
@@ -253,6 +326,8 @@ PanelWindow {
                             id: groupItem
                             width: parent.width
                             groupData: groupWrapper.modelData
+                            animateIn: root.opening
+                            staggerBase: groupWrapper.index * 3
                             selected: navigation.selectedIndex === groupWrapper.index
                             expandedId: root.expandedId
                             ageFormatter: timestamp => root.formatAge(timestamp)
@@ -266,10 +341,24 @@ PanelWindow {
                 }
 
                 ColumnLayout {
+                    id: emptyState
                     anchors.centerIn: parent
                     width: parent.width
-                    visible: root.visibleCount === 0
+                    visible: root.emptyMounted
+                    opacity: root.visibleCount === 0 ? 1 : 0
+                    scale: root.visibleCount === 0 ? 1 : 0.94
                     spacing: 12
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 160
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.snappy
+                        }
+                    }
+                    Behavior on scale {
+                        SpringAnimation { spring: 3.4; damping: 0.6 }
+                    }
 
                     M3CookieBadge {
                         Layout.alignment: Qt.AlignHCenter
@@ -317,10 +406,16 @@ PanelWindow {
         Item {
             anchors.fill: parent
             z: 11
-            visible: opacity > 0
+            visible: root.modalMounted
             opacity: root.confirmingClear ? 1 : 0
 
-            Behavior on opacity { NumberAnimation { duration: 140 } }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 160
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.snappy
+                }
+            }
 
             Rectangle {
                 anchors.fill: parent
@@ -339,6 +434,11 @@ PanelWindow {
                 width: Math.min(420, parent.width - 64)
                 implicitHeight: confirmColumn.implicitHeight + 40
                 radius: 28
+                scale: root.confirmingClear ? 1 : 0.92
+
+                Behavior on scale {
+                    SpringAnimation { spring: 3.2; damping: 0.62 }
+                }
 
                 MouseArea {
                     anchors.fill: parent

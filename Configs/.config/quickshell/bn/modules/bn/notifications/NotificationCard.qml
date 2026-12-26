@@ -12,6 +12,8 @@ ExpressiveListItem {
     required property var notification
 
     property bool expanded: false
+    property bool animateIn: false
+    property int staggerMs: 0
     property string timeLabel: ""
     padding: 14
     outerRadius: 20
@@ -35,11 +37,24 @@ ExpressiveListItem {
     signal expandRequested()
     signal removeRequested()
 
-    opacity: 0
-    property real entrance: 8
+    opacity: 1
+    property real entrance: 0
     transform: Translate { y: card.entrance }
 
-    Component.onCompleted: appear.start()
+    // Entrance plays only on the panel's initial reveal. Model resets from
+    // search, filtering, refresh or deletion must not replay every row.
+    Component.onCompleted: {
+        if (!card.animateIn) return;
+        card.opacity = 0;
+        card.entrance = 8;
+        appearDelay.start();
+    }
+
+    Timer {
+        id: appearDelay
+        interval: card.staggerMs
+        onTriggered: appear.start()
+    }
 
     onClicked: {
         if (card.expandable) card.expandRequested();
@@ -67,7 +82,7 @@ ExpressiveListItem {
 
     Behavior on implicitHeight {
         NumberAnimation {
-            duration: 240
+            duration: 260
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Appearance.animationCurves.snappy
         }
@@ -96,6 +111,8 @@ ExpressiveListItem {
                 color: card.critical
                     ? Appearance.m3colors.m3errorContainer
                     : Appearance.m3colors.m3primaryContainer
+
+                Behavior on color { ColorAnimation { duration: 240 } }
             }
 
             Image {
@@ -129,6 +146,8 @@ ExpressiveListItem {
                     : card.critical
                         ? Appearance.m3colors.m3onErrorContainer
                         : Appearance.m3colors.m3onPrimaryContainer
+
+                Behavior on color { ColorAnimation { duration: 240 } }
             }
         }
 
@@ -196,6 +215,15 @@ ExpressiveListItem {
                 maximumLineCount: card.expanded ? 100 : 1
                 elide: Text.ElideRight
                 color: Appearance.m3colors.m3onSurfaceVariant
+                opacity: card.expanded ? 1 : 0.72
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 180
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.snappy
+                    }
+                }
             }
         }
     }

@@ -10,6 +10,8 @@ ColumnLayout {
     required property var groupData
 
     property bool selected: false
+    property bool animateIn: false
+    property int staggerBase: 0
     property int expandedId: -1
     property var ageFormatter: null
 
@@ -34,8 +36,9 @@ ColumnLayout {
 
             Behavior on color {
                 ColorAnimation {
-                    duration: 140
-                    easing.type: Easing.OutCubic
+                    duration: 180
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.snappy
                 }
             }
         }
@@ -68,7 +71,7 @@ ColumnLayout {
                     : Appearance.m3colors.m3onSurfaceVariant
 
                 Behavior on color {
-                    ColorAnimation { duration: 140 }
+                    ColorAnimation { duration: 180 }
                 }
             }
 
@@ -78,16 +81,21 @@ ColumnLayout {
                 font.weight: 600
                 color: Appearance.m3colors.m3onSurfaceVariant
                 opacity: group.selected ? 0.85 : 0.6
+
+                Behavior on opacity { NumberAnimation { duration: 140 } }
             }
 
             M3IconButton {
+                id: dismissButton
                 implicitWidth: 28
                 implicitHeight: 28
                 iconSize: 18
                 icon: "close"
                 label: "Dismiss group"
-                opacity: 0.7
+                opacity: dismissButton.hovered || dismissButton.pressed ? 1 : 0.7
                 onClicked: group.dismissRequested(group.groupData.name)
+
+                Behavior on opacity { NumberAnimation { duration: 140 } }
             }
         }
     }
@@ -114,6 +122,8 @@ ColumnLayout {
                     index: notificationWrapper.index
                     count: group.groupData.items.length
                     expanded: group.expandedId === notificationWrapper.modelData.id
+                    animateIn: group.animateIn
+                    staggerMs: Math.min(180, (group.staggerBase + notificationWrapper.index) * 24)
                     timeLabel: group.ageFormatter
                         ? group.ageFormatter(notificationWrapper.modelData.timestamp)
                         : ""
