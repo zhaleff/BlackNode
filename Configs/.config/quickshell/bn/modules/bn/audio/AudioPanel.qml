@@ -28,7 +28,7 @@ PanelWindow {
     property bool ready: false
     property bool closing: false
     property bool opening: true
-    property int deviceMode: 0 // 0 output, 1 input
+    property int deviceMode: 0
 
     readonly property var devices: root.deviceMode === 0 ? Audio.outputNodes : Audio.inputNodes
     readonly property var activeNode: root.deviceMode === 0 ? Audio.sink : Audio.source
@@ -110,9 +110,10 @@ PanelWindow {
     }
 
     PanelSurface {
+        id: surface
         anchors.fill: parent
-        surfaceWidth: Math.min(parent.width - 48, 520)
-        surfaceHeight: Math.min(parent.height - 96, contentColumn.implicitHeight + 48)
+        surfaceWidth: Math.min(parent.width - 48, Math.max(400, parent.width * 0.4))
+        surfaceHeight: Math.min(parent.height - 80, contentColumn.implicitHeight + 48)
         surfaceRadius: 32
         opened: root.ready && !root.closing
         onCloseRequested: root.requestClose()
@@ -151,7 +152,8 @@ PanelWindow {
             M3Card {
                 id: outputCard
                 Layout.fillWidth: true
-                padding: 20
+                Layout.preferredHeight: outputColumn.implicitHeight + outputCard.padding * 2
+                padding: 24
                 radius: 28
                 color: Audio.sinkMuted
                     ? Appearance.m3colors.m3errorContainer
@@ -173,7 +175,9 @@ PanelWindow {
                 }
 
                 ColumnLayout {
+                    id: outputColumn
                     anchors.fill: parent
+                    anchors.margins: outputCard.padding
                     spacing: 14
 
                     RowLayout {
@@ -251,6 +255,7 @@ PanelWindow {
 
                     M3Slider {
                         Layout.fillWidth: true
+                        Layout.preferredHeight: 22
                         value: Audio.value
                         leftText: "0%"
                         rightText: "100%"
@@ -260,12 +265,16 @@ PanelWindow {
             }
 
             M3Card {
+                id: micCard
                 Layout.fillWidth: true
+                Layout.preferredHeight: micColumn.implicitHeight + micCard.padding * 2
                 padding: 16
                 radius: 24
 
                 ColumnLayout {
+                    id: micColumn
                     anchors.fill: parent
+                    anchors.margins: micCard.padding
                     spacing: 10
 
                     RowLayout {
@@ -320,6 +329,7 @@ PanelWindow {
 
                     M3Slider {
                         Layout.fillWidth: true
+                        Layout.preferredHeight: 22
                         value: Audio.sourceVolume
                         leftText: "0%"
                         rightText: "100%"
@@ -361,7 +371,7 @@ PanelWindow {
             Item {
                 id: listArea
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(72, Math.min(deviceList.contentHeight, 200))
+                Layout.preferredHeight: Math.min(deviceList.contentHeight, 220)
                 clip: true
 
                 ListView {
@@ -412,7 +422,11 @@ PanelWindow {
                             onClicked: root.selectDevice(deviceWrapper.modelData)
 
                             RowLayout {
-                                anchors.fill: parent
+                                anchors {
+                                    top: parent.top
+                                    left: parent.left
+                                    right: parent.right
+                                }
                                 spacing: 12
 
                                 MaterialSymbol {
