@@ -1,13 +1,13 @@
 import qs.modules.common
-import qs.modules.common.widgets
 import qs.services
-import Qt5Compat.GraphicalEffects
 import QtQuick
 
 /**
- * Album art clipped to a 7-point M3E cookie that spins while playing and
+ * Album art clipped to a seven-point cookie that spins while playing and
  * morphs into a rounded square when paused.
- * The mask is a single Canvas node to keep the OpacityMask layer simple.
+ *
+ * One Canvas owns shape, motion and art: clipping happens in 2D instead of
+ * through OpacityMask/QSG layers, whose texture grabs are fragile on Qt 6.12.
  */
 Item {
     id: root
@@ -38,79 +38,72 @@ Item {
         easing.type: Easing.Linear
     }
 
-    Rectangle {
+    Canvas {
         id: art
         anchors.fill: parent
-        color: Appearance.m3colors.m3surfaceContainerHighest
-        layer.enabled: true
-        layer.effect: OpacityMask {
-            maskSource: Canvas {
-                id: mask
-                width: art.width
-                height: art.height
-                antialiasing: true
+        antialiasing: true
 
-                onWidthChanged: requestPaint()
-                onHeightChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        onImageLoaded: requestPaint()
+        Component.onCompleted: requestPaint()
 
-                Connections {
-                    target: root
-                    function onPlayMorphChanged() { mask.requestPaint(); }
-                    function onAngleChanged() { mask.requestPaint(); }
-                }
+        Connections {
+            target: root
+            function onPlayMorphChanged() { art.requestPaint(); }
+            function onAngleChanged() { art.requestPaint(); }
+        }
+        Connections {
+            target: Music
+            function onArtUrlChanged() { art.requestPaint(); }
+        }
 
-                onPaint: {
-                    const ctx = getContext("2d");
-                    ctx.reset();
-                    if (width <= 0 || height <= 0) return;
+        onPaint: {
+            const ctx = getContext("2d");
+            ctx.reset();
+            if (width <= 0 || height <= 0) return;
 
-                    const cx = width / 2;
-                    const cy = height / 2;
-                    const rim = Math.min(width, height) / 2;
-                    const m = root.playMorph;
-                    const spin = root.angle * Math.PI / 180;
-                    const steps = 336;
+            const cx = width / 2;
+            const cy = height / 2;
+            const rim = Math.min(width, height) / 2;
+            const m = root.playMorph;
+            const spin = root.angle * Math.PI / 180;
+            const steps = 336;
 
-                    ctx.fillStyle = "white";
-                    ctx.beginPath();
-                    for (let i = 0; i <= steps; i++) {
-                        const t = i / steps * Math.PI * 2;
-                        const c = Math.cos(t);
-                        const s = Math.sin(t);
-                        // Rounded square (superellipse approximation of radius 28).
-                        const sq = rim / Math.pow(Math.pow(Math.abs(c), 7) + Math.pow(Math.abs(s), 7), 1 / 7);
-                        // Seven-point cookie, rotated by spin.
-                        const ct = t - spin + Math.PI / 7;
-                        const bump = Math.pow(Math.abs(Math.cos(7 * ct / 2)), 1.5);
-                        const cookie = (0.89 + 0.11 * bump) * rim;
-                        const r = sq * (1 - m) + cookie * m;
-                        const x = cx + c * r;
-                        const y = cy + s * r;
-                        if (i === 0) ctx.moveTo(x, y);
-                        else ctx.lineTo(x, y);
-                    }
-                    ctx.closePath();
-                    ctx.fill();
-                }
+            ctx.save();
+            ctx.beginPath();
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps * Math.PI * 2;
+                const c = Math.cos(t);
+                const s = Math.sin(t);
+                // Rounded square: superellipse with corner radius ~28 at 200px.
+                const square = rim / Math.pow(Math.pow(Math.abs(c), 7) + Math.pow(Math.abs(s), 7), 1 / 7);
+                // Seven-point cookie, counter-rotated so the cover stays upright.
+                const ct = t - spin + Math.PI / 7;
+                const bump = Math.pow(Math.abs(Math.cos(7 * ct / 2)), 1.5);
+                const cookie = (0.89 + 0.11 * bump) * rim;
+                const radius = square * (1 - m) + cookie * m;
+                const x = cx + c * radius;
+                const y = cy + s * radius;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
             }
-        }
+            ctx.closePath();
+            ctx.clip();
 
-        Image {
-            id: cover
-            anchors.fill: parent
-            source: Music.artUrl
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            sourceSize.width: 512
-            sourceSize.height: 512
-        }
+            ctx.fillStyle = Appearance.m3colors.m3surfaceContainerHighest;
+            ctx.fillRect(0, 0, width, height);
 
-        MaterialSymbol {
-            anchors.centerIn: parent
-            visible: cover.status !== Image.Ready
-            text: "music_note"
-            iconSize: Math.round(root.width * 0.28)
-            color: Appearance.m3colors.m3onSurfaceVariant
+            if (Music.artUrl.length > 0) {
+                ctx.drawImage(Music.artUrl, 0, 0, width, height);
+            } else {
+                ctx.fillStyle = Appearance.m3colors.m3onSurfaceVariant;
+                ctx.font = `${Math.round(width * 0.28)}px sans-serif`;
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText("♪", cx, cy);
+            }
+            ctx.restore();
         }
     }
 }
