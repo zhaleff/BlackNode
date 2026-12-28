@@ -44,35 +44,6 @@ M3Card {
         }
         spacing: 10
 
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            MaterialSymbol {
-                text: card.isImage ? "image" : "text_fields"
-                iconSize: 16
-                color: Appearance.m3colors.m3primary
-            }
-
-            StyledText {
-                Layout.fillWidth: true
-                text: card.isImage
-                    ? `Image · ${card.dimensions[0]}×${card.dimensions[1]}`
-                    : "Text"
-                font.pixelSize: 11
-                font.weight: 600
-                elide: Text.ElideRight
-                color: Appearance.m3colors.m3onSurfaceVariant
-            }
-
-            StyledText {
-                text: `#${Cliphist.entryId(card.entry)}`
-                font.pixelSize: 10
-                color: Appearance.m3colors.m3onSurfaceVariant
-                opacity: 0.5
-            }
-        }
-
         CliphistImage {
             visible: card.isImage
             Layout.fillWidth: true
@@ -97,15 +68,33 @@ M3Card {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 6
 
-            M3Button {
-                label: "Copy"
-                icon: "content_copy"
-                variant: "filled"
-                buttonHeight: 36
+            MaterialSymbol {
+                Layout.alignment: Qt.AlignVCenter
+                text: card.isImage ? "image" : "text_fields"
                 iconSize: 16
-                labelSize: 12
+                color: Appearance.m3colors.m3onSurfaceVariant
+                opacity: 0.75
+            }
+
+            StyledText {
+                Layout.alignment: Qt.AlignVCenter
+                visible: card.isImage
+                text: `${card.dimensions[0]}×${card.dimensions[1]}`
+                font.pixelSize: 10
+                color: Appearance.m3colors.m3onSurfaceVariant
+                opacity: 0.7
+            }
+
+            Item { Layout.fillWidth: true }
+
+            M3IconButton {
+                implicitWidth: 36
+                implicitHeight: 36
+                iconSize: 18
+                icon: "content_copy"
+                label: "Copy item"
                 onClicked: card.copyRequested()
             }
 
@@ -128,8 +117,6 @@ M3Card {
                 label: "View full text"
                 onClicked: card.viewRequested()
             }
-
-            Item { Layout.fillWidth: true }
 
             M3IconButton {
                 implicitWidth: 36

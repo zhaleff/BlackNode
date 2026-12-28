@@ -27,7 +27,10 @@ M3Card {
             const scene = mapToItem(null, mouse.x, mouse.y);
             pinCard.hovered(scene.x, scene.y);
         }
-        onClicked: pinCard.selectRequested()
+        onClicked: {
+            pinCard.selectRequested();
+            pinCard.copyRequested();
+        }
     }
 
     ColumnLayout {
@@ -37,32 +40,6 @@ M3Card {
             top: parent.top
         }
         spacing: 10
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-
-            MaterialSymbol {
-                text: pinCard.isImage ? "image" : "text_fields"
-                iconSize: 16
-                color: Appearance.m3colors.m3primary
-            }
-
-            StyledText {
-                Layout.fillWidth: true
-                text: pinCard.isImage ? "Pinned image" : "Pinned text"
-                font.pixelSize: 11
-                font.weight: 600
-                elide: Text.ElideRight
-                color: Appearance.m3colors.m3onSurfaceVariant
-            }
-
-            MaterialSymbol {
-                text: "push_pin"
-                iconSize: 14
-                color: Appearance.m3colors.m3primary
-            }
-        }
 
         Item {
             id: imageBox
@@ -116,15 +93,33 @@ M3Card {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: 6
 
-            M3Button {
-                label: "Copy"
+            MaterialSymbol {
+                Layout.alignment: Qt.AlignVCenter
+                text: "push_pin"
+                iconSize: 15
+                color: Appearance.m3colors.m3primary
+                opacity: 0.85
+            }
+
+            StyledText {
+                Layout.alignment: Qt.AlignVCenter
+                text: "Pinned"
+                font.pixelSize: 10
+                font.weight: 600
+                color: Appearance.m3colors.m3onSurfaceVariant
+                opacity: 0.75
+            }
+
+            Item { Layout.fillWidth: true }
+
+            M3IconButton {
+                implicitWidth: 36
+                implicitHeight: 36
+                iconSize: 18
                 icon: "content_copy"
-                variant: "filled"
-                buttonHeight: 36
-                iconSize: 16
-                labelSize: 12
+                label: "Copy item"
                 onClicked: pinCard.copyRequested()
             }
 
@@ -147,8 +142,6 @@ M3Card {
                 label: "View full text"
                 onClicked: pinCard.viewRequested()
             }
-
-            Item { Layout.fillWidth: true }
         }
     }
 }
