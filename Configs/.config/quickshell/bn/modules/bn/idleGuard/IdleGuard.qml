@@ -16,9 +16,9 @@ import Quickshell.Io
  *
  * Animation hierarchy (purpose -> timing, interruptible):
  *  1. Container enter/exit: spring scale + fade, ~320ms / 180ms — presence.
- *  2. State transitions: one state component mounted at a time, pill color
- *     280ms snappy + width micro-bounce + content fade-in 160ms — warning ->
- *     grace -> inhibited continuity, never overlapping widths.
+ *  2. State transitions: one state component mounted at a time, width
+ *     micro-bounce + content spring pop and fade-in 160ms — warning -> grace
+ *     -> inhibited continuity, never overlapping widths.
  *  3. Micro feedback: shared button hover/press states; countdown text
  *     updates once per second with no scale or opacity pulse.
  */

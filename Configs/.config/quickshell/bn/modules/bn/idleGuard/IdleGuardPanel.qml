@@ -13,8 +13,8 @@ import Quickshell.Wayland
 // Expressive animation hierarchy:
 //  1. Presence: pill spring scale 0.94 -> 1 + fade 180ms (interruptible).
 //  2. State transitions: one state component mounted at a time (Loader), so
-//     widths never overlap; pill color 280ms snappy, width 280ms
-//     microBounce, new content fade-in 160ms.
+//     widths never overlap; surface stays M3 surface, width 280ms
+//     microBounce, new content spring pop + fade-in 160ms.
 //  3. Micro feedback: shared M3 hover/press 100-160ms. The countdown text
 //     updates once per second with no scale or opacity pulse.
 PanelWindow {
@@ -30,6 +30,7 @@ PanelWindow {
     property int inhibitSeconds: 600
     property bool entered: false
     property real contentOpacity: 0
+    property real contentScale: 0.94
 
     signal stayAwakeRequested()
     signal lockRequested()
@@ -38,15 +39,11 @@ PanelWindow {
     readonly property bool warning: mode === "warning"
     readonly property int dimLeft: Math.max(0, dimAfterWarn - (warningSeconds - warningLeft))
     readonly property string stateKey: !warning ? "inhibited" : (grace ? "grace" : "warning")
-    readonly property color stateColor: stateKey === "warning"
-        ? Appearance.m3colors.m3tertiaryContainer
-        : stateKey === "grace"
-            ? Appearance.m3colors.m3primaryContainer
-            : Appearance.m3colors.m3secondaryContainer
 
     onStateKeyChanged: {
         guard.contentOpacity = 0;
-        contentFade.restart();
+        guard.contentScale = 0.94;
+        contentReveal.restart();
     }
 
     function formatCountdown(seconds) {
@@ -89,18 +86,17 @@ PanelWindow {
         interval: 16
         onTriggered: {
             guard.entered = true;
-            contentFade.restart();
+            contentReveal.restart();
         }
     }
 
-    NumberAnimation {
-        id: contentFade
-        target: guard
-        property: "contentOpacity"
-        to: 1
-        duration: 160
-        easing.type: Easing.BezierSpline
-        easing.bezierCurve: Appearance.animationCurves.snappy
+    Timer {
+        id: contentReveal
+        interval: 16
+        onTriggered: {
+            guard.contentOpacity = 1;
+            guard.contentScale = 1;
+        }
     }
 
     Item {
@@ -160,20 +156,15 @@ PanelWindow {
             bottom: parent.bottom
             bottomMargin: 26
         }
-        width: (contentLoader.item?.implicitWidth ?? 0) + 28
+        width: (contentLoader.item?.implicitWidth ?? 0) + 48
         height: 56
         radius: 28
-        color: guard.stateColor
+        color: Appearance.m3colors.m3surface
+        border.width: 1
+        border.color: Appearance.m3colors.m3outlineVariant
         opacity: guard.entered && !guard.closing ? 1 : 0
         scale: guard.entered && !guard.closing ? 1 : 0.94
 
-        Behavior on color {
-            ColorAnimation {
-                duration: 280
-                easing.type: Easing.BezierSpline
-                easing.bezierCurve: Appearance.animationCurves.snappy
-            }
-        }
         Behavior on opacity {
             NumberAnimation { duration: 180 }
         }
@@ -192,6 +183,19 @@ PanelWindow {
             id: contentLoader
             anchors.centerIn: parent
             opacity: guard.contentOpacity
+            scale: guard.contentScale
+
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 160
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.snappy
+                }
+            }
+            Behavior on scale {
+                SpringAnimation { spring: 3.5; damping: 0.55 }
+            }
+
             sourceComponent: guard.stateKey === "warning"
                 ? warningComponent
                 : guard.stateKey === "grace"
