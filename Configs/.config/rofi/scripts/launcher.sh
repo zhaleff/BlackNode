@@ -33,7 +33,7 @@ choice=$(printf '%s\n' \
 case "$choice" in
     *"WiFi")        exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call wifi toggle ;;
     *"Bluetooth")   exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call bluetooth toggle ;;
-    *"Audio")       exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call sound toggle ;;
+    *"Audio")       exec bash "$ROFI_DIR/scripts/audio/audio.sh" ;;
     *"Notification") exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call notifications toggle ;;
     *"Tasks")       exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call tasks toggle ;;
     *"Calendar")    exec qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call calendar toggle ;;
