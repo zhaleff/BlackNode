@@ -1,13 +1,15 @@
 import qs.modules.common
+import qs.modules.common.widgets
 import qs.services
 import QtQuick
 
 /**
- * Album art clipped to a seven-point cookie that spins while playing and
- * morphs into a rounded square when paused.
+ * Album art revealed through a seven-point cookie that spins while playing
+ * and morphs into a rounded square when paused.
  *
- * One Canvas owns shape, motion and art: clipping happens in 2D instead of
- * through OpacityMask/QSG layers, whose texture grabs are fragile on Qt 6.12.
+ * A cutout Canvas sits above the Image and fills only the area outside the
+ * shape with the card surface. That avoids QSG layer grabs and per-frame
+ * image draws, which corrupted and flickered the cover on pause.
  */
 Item {
     id: root
@@ -38,24 +40,47 @@ Item {
         easing.type: Easing.Linear
     }
 
+    Rectangle {
+        anchors.fill: parent
+        radius: 28
+        color: Appearance.m3colors.m3surfaceContainerHighest
+    }
+
+    Image {
+        id: cover
+        anchors.fill: parent
+        source: Music.artUrl
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        sourceSize.width: 512
+        sourceSize.height: 512
+    }
+
+    MaterialSymbol {
+        anchors.centerIn: parent
+        visible: cover.status !== Image.Ready
+        text: "music_note"
+        iconSize: Math.round(root.width * 0.28)
+        color: Appearance.m3colors.m3onSurfaceVariant
+    }
+
     Canvas {
-        id: art
+        id: mask
         anchors.fill: parent
         antialiasing: true
 
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
-        onImageLoaded: requestPaint()
         Component.onCompleted: requestPaint()
 
         Connections {
             target: root
-            function onPlayMorphChanged() { art.requestPaint(); }
-            function onAngleChanged() { art.requestPaint(); }
+            function onPlayMorphChanged() { mask.requestPaint(); }
+            function onAngleChanged() { mask.requestPaint(); }
         }
         Connections {
-            target: Music
-            function onArtUrlChanged() { art.requestPaint(); }
+            target: Appearance.m3colors
+            function onM3surfaceContainerChanged() { mask.requestPaint(); }
         }
 
         onPaint: {
@@ -66,12 +91,15 @@ Item {
             const cx = width / 2;
             const cy = height / 2;
             const rim = Math.min(width, height) / 2;
-            const m = root.playMorph;
+            // The spring may overshoot; keep the silhouette within valid bounds.
+            const m = Math.max(0, Math.min(1, root.playMorph));
             const spin = root.angle * Math.PI / 180;
             const steps = 336;
 
-            ctx.save();
+            ctx.fillStyle = Appearance.m3colors.m3surfaceContainer;
             ctx.beginPath();
+            ctx.rect(0, 0, width, height);
+
             for (let i = 0; i <= steps; i++) {
                 const t = i / steps * Math.PI * 2;
                 const c = Math.cos(t);
@@ -89,21 +117,7 @@ Item {
                 else ctx.lineTo(x, y);
             }
             ctx.closePath();
-            ctx.clip();
-
-            ctx.fillStyle = Appearance.m3colors.m3surfaceContainerHighest;
-            ctx.fillRect(0, 0, width, height);
-
-            if (Music.artUrl.length > 0) {
-                ctx.drawImage(Music.artUrl, 0, 0, width, height);
-            } else {
-                ctx.fillStyle = Appearance.m3colors.m3onSurfaceVariant;
-                ctx.font = `${Math.round(width * 0.28)}px sans-serif`;
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
-                ctx.fillText("♪", cx, cy);
-            }
-            ctx.restore();
+            ctx.fill("evenodd");
         }
     }
 }
