@@ -34,7 +34,7 @@ Item {
             right: parent.right
             verticalCenter: parent.verticalCenter
         }
-        height: Math.min(parent.height, 238)
+        height: Math.min(parent.height, 58 * 6 + 5 * 2)
         clip: true
         spacing: 2
         boundsBehavior: Flickable.StopAtBounds
@@ -262,32 +262,6 @@ Item {
             root.followCurrent = true;
             list.followY = list.contentY;
             list.follow();
-        }
-    }
-
-    Rectangle {
-        anchors {
-            top: list.top
-            left: parent.left
-            right: parent.right
-        }
-        height: 30
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Appearance.m3colors.m3surface }
-            GradientStop { position: 1.0; color: "transparent" }
-        }
-    }
-
-    Rectangle {
-        anchors {
-            bottom: list.bottom
-            left: parent.left
-            right: parent.right
-        }
-        height: 30
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
         }
     }
 

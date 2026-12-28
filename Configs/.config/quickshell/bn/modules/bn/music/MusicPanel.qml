@@ -16,8 +16,8 @@ PanelWindow {
     property bool closing: false
 
     readonly property string cavaConfig: String(Qt.resolvedUrl("cava.conf")).replace("file://", "")
-    readonly property real panelWidth: Math.min(width - 64, 800)
-    readonly property real artSize: Math.min((root.panelWidth - 60) * 0.45, 200)
+    readonly property real panelWidth: Math.min(width - 64, 940)
+    readonly property real artSize: 220
 
     function requestClose() {
         if (root.closing) return;
@@ -86,7 +86,7 @@ PanelWindow {
     PanelSurface {
         anchors.fill: parent
         surfaceWidth: root.panelWidth
-        surfaceHeight: Math.min(parent.height - 80, 480)
+        surfaceHeight: Math.min(parent.height - 72, 560)
         opened: root.ready && !root.closing
         onCloseRequested: root.requestClose()
         onClosed: root.closeFinished()
@@ -146,149 +146,162 @@ PanelWindow {
             RowLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 20
+                spacing: 16
 
-                ColumnLayout {
-                    id: leftColumn
+                M3Card {
+                    id: playerCard
                     Layout.fillWidth: false
-                    Layout.preferredWidth: (root.panelWidth - 60) * 0.45
+                    Layout.preferredWidth: (root.panelWidth - 56) * 0.44
                     Layout.fillHeight: true
-                    spacing: 10
-
-                    AlbumVisualizer {
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.preferredWidth: root.artSize
-                        Layout.preferredHeight: root.artSize
-                        cavaConfig: root.cavaConfig
-                    }
+                    padding: 24
+                    radius: 28
+                    color: Appearance.m3colors.m3surfaceContainer
 
                     ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 1
+                        anchors {
+                            top: parent.top
+                            left: parent.left
+                            right: parent.right
+                        }
+                        spacing: 14
 
-                        StyledText {
+                        AlbumVisualizer {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: root.artSize
+                            Layout.preferredHeight: root.artSize
+                            cavaConfig: root.cavaConfig
+                        }
+
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            text: Music.title.length > 0 ? Music.title : "Nothing playing"
-                            textFormat: Text.PlainText
-                            font.pixelSize: 20
-                            font.weight: 700
-                            elide: Text.ElideRight
-                            color: Appearance.m3colors.m3onSurface
-                        }
+                            spacing: 1
 
-                        StyledText {
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            visible: Music.artist.length > 0
-                            text: Music.artist
-                            textFormat: Text.PlainText
-                            font.pixelSize: 13
-                            elide: Text.ElideRight
-                            color: Appearance.m3colors.m3onSurfaceVariant
-                        }
-                    }
-
-                    M3Slider {
-                        Layout.fillWidth: true
-                        value: Music.progress
-                        leftText: root.formatTime(Music.elapsed)
-                        rightText: root.formatTime(Music.length)
-                        onSeek: fraction => Music.seekTo(fraction)
-                    }
-
-                    RowLayout {
-                        Layout.alignment: Qt.AlignHCenter
-                        spacing: 6
-
-                        M3IconButton {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: 40
-                            implicitHeight: 40
-                            iconSize: 20
-                            icon: "shuffle"
-                            variant: Music.shuffle ? "tonal" : "standard"
-                            label: Music.shuffle ? "Shuffle on" : "Shuffle off"
-                            enabled: Music.available
-                            onClicked: Music.toggleShuffle()
-                        }
-
-                        M3IconButton {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: 46
-                            implicitHeight: 44
-                            iconSize: 22
-                            icon: "skip_previous"
-                            variant: "tonal"
-                            label: "Previous track"
-                            enabled: Music.available
-                            onClicked: Music.previous()
-                        }
-
-                        M3IconButton {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: Music.isPlaying ? 72 : 64
-                            implicitHeight: 64
-                            iconSize: 30
-                            icon: Music.isPlaying ? "pause" : "play_arrow"
-                            variant: Music.isPlaying ? "filledTertiary" : "filled"
-                            radius: Music.isPlaying ? 22 : 32
-                            label: Music.isPlaying ? "Pause" : "Play"
-                            enabled: Music.available
-                            onClicked: Music.playPause()
-
-                            Behavior on radius {
-                                NumberAnimation {
-                                    duration: 260
-                                    easing.type: Easing.BezierSpline
-                                    easing.bezierCurve: Appearance.animationCurves.microBounce
-                                }
+                            StyledText {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                text: Music.title.length > 0 ? Music.title : "Nothing playing"
+                                textFormat: Text.PlainText
+                                font.pixelSize: 20
+                                font.weight: 700
+                                elide: Text.ElideRight
+                                color: Appearance.m3colors.m3onSurface
                             }
-                            Behavior on implicitWidth {
-                                NumberAnimation {
-                                    duration: 260
-                                    easing.type: Easing.BezierSpline
-                                    easing.bezierCurve: Appearance.animationCurves.microBounce
-                                }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                visible: Music.artist.length > 0
+                                text: Music.artist
+                                textFormat: Text.PlainText
+                                font.pixelSize: 13
+                                elide: Text.ElideRight
+                                color: Appearance.m3colors.m3onSurfaceVariant
                             }
                         }
 
-                        M3IconButton {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: 46
-                            implicitHeight: 44
-                            iconSize: 22
-                            icon: "skip_next"
-                            variant: "tonal"
-                            label: "Next track"
-                            enabled: Music.available
-                            onClicked: Music.next()
+                        M3Slider {
+                            Layout.fillWidth: true
+                            value: Music.progress
+                            leftText: root.formatTime(Music.elapsed)
+                            rightText: root.formatTime(Music.length)
+                            onSeek: fraction => Music.seekTo(fraction)
                         }
 
-                        M3IconButton {
-                            Layout.alignment: Qt.AlignVCenter
-                            implicitWidth: 40
-                            implicitHeight: 40
-                            iconSize: 20
-                            icon: Music.loopTrack ? "repeat_one" : "repeat"
-                            variant: Music.looping ? "tonal" : "standard"
-                            label: Music.loopTrack
-                                ? "Repeat one"
-                                : Music.looping ? "Repeat all" : "Repeat off"
-                            enabled: Music.available
-                            onClicked: Music.cycleLoop()
+                        RowLayout {
+                            Layout.alignment: Qt.AlignHCenter
+                            spacing: 6
+
+                            M3IconButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                implicitWidth: 40
+                                implicitHeight: 40
+                                iconSize: 20
+                                icon: "shuffle"
+                                variant: Music.shuffle ? "tonal" : "standard"
+                                label: Music.shuffle ? "Shuffle on" : "Shuffle off"
+                                enabled: Music.available
+                                onClicked: Music.toggleShuffle()
+                            }
+
+                            M3IconButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                implicitWidth: 46
+                                implicitHeight: 44
+                                iconSize: 22
+                                icon: "skip_previous"
+                                variant: "tonal"
+                                label: "Previous track"
+                                enabled: Music.available
+                                onClicked: Music.previous()
+                            }
+
+                            M3IconButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                implicitWidth: Music.isPlaying ? 72 : 64
+                                implicitHeight: 64
+                                iconSize: 30
+                                icon: Music.isPlaying ? "pause" : "play_arrow"
+                                variant: Music.isPlaying ? "filledTertiary" : "filled"
+                                radius: Music.isPlaying ? 22 : 32
+                                label: Music.isPlaying ? "Pause" : "Play"
+                                enabled: Music.available
+                                onClicked: Music.playPause()
+
+                                Behavior on radius {
+                                    NumberAnimation {
+                                        duration: 260
+                                        easing.type: Easing.BezierSpline
+                                        easing.bezierCurve: Appearance.animationCurves.microBounce
+                                    }
+                                }
+                                Behavior on implicitWidth {
+                                    NumberAnimation {
+                                        duration: 260
+                                        easing.type: Easing.BezierSpline
+                                        easing.bezierCurve: Appearance.animationCurves.microBounce
+                                    }
+                                }
+                            }
+
+                            M3IconButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                implicitWidth: 46
+                                implicitHeight: 44
+                                iconSize: 22
+                                icon: "skip_next"
+                                variant: "tonal"
+                                label: "Next track"
+                                enabled: Music.available
+                                onClicked: Music.next()
+                            }
+
+                            M3IconButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                implicitWidth: 40
+                                implicitHeight: 40
+                                iconSize: 20
+                                icon: Music.loopTrack ? "repeat_one" : "repeat"
+                                variant: Music.looping ? "tonal" : "standard"
+                                label: Music.loopTrack
+                                    ? "Repeat one"
+                                    : Music.looping ? "Repeat all" : "Repeat off"
+                                enabled: Music.available
+                                onClicked: Music.cycleLoop()
+                            }
                         }
                     }
                 }
 
-                ColumnLayout {
+                M3Card {
+                    id: lyricsCard
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    spacing: 10
+                    padding: 20
+                    radius: 28
+                    color: Appearance.m3colors.m3surfaceContainer
 
                     LyricsViewer {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        anchors.fill: parent
                     }
                 }
             }
