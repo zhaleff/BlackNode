@@ -315,13 +315,32 @@ Item {
         visible: Music.lyrics.length === 0
         spacing: 8
 
-        M3CookieBadge {
+        Loader {
             Layout.alignment: Qt.AlignHCenter
-            size: 52
-            points: 6
-            icon: "lyrics"
-            containerColor: Appearance.withAlpha(Appearance.m3colors.m3primaryContainer, 0.7)
-            iconColor: Appearance.m3colors.m3onPrimaryContainer
+            sourceComponent: Music.lyricsState === "loading" ? loadingBadge : idleBadge
+        }
+
+        Component {
+            id: loadingBadge
+            M3LoadingIndicator {
+                contained: true
+                running: true
+                size: 52
+                containerColor: Appearance.withAlpha(Appearance.m3colors.m3primaryContainer, 0.7)
+                shapeColor: Appearance.m3colors.m3onPrimaryContainer
+                label: "Loading lyrics"
+            }
+        }
+
+        Component {
+            id: idleBadge
+            M3CookieBadge {
+                size: 52
+                points: 6
+                icon: "lyrics"
+                containerColor: Appearance.withAlpha(Appearance.m3colors.m3primaryContainer, 0.7)
+                iconColor: Appearance.m3colors.m3onPrimaryContainer
+            }
         }
 
         StyledText {
