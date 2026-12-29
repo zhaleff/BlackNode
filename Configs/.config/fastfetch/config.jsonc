@@ -66,12 +66,7 @@
       "folders": "/",
       "color": "white"
     },
-    {
-      "type": "battery",
-      "key": "󰁹 ",
-      "keyColor": "blue",
-      "color": "white"
-    },
+
     {
       "type": "colors",
       "symbol": "circle",
