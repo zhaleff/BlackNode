@@ -48,7 +48,6 @@ PanelWindow {
     property bool refreshing: false
     property bool confirmingWipe: false
     property var pendingDeleteEntry: null
-    property bool modalMounted: false
     property bool toastMounted: false
     property bool emptyMounted: true
     property bool opening: true
@@ -82,12 +81,49 @@ PanelWindow {
     readonly property int visibleCount: root.pinMode ? root.filteredPins.length : root.filteredEntries.length
 
     function requestClose() {
+        if (root.confirmOpen) {
+            root.closeConfirm();
+            return;
+        }
         if (root.detailEntry !== null) {
             root.detailEntry = null;
             return;
         }
         if (root.closing) return;
         root.closing = true;
+    }
+
+    function closeConfirm() {
+        root.confirmingWipe = false;
+        root.pendingDeleteEntry = null;
+    }
+
+    function clearHistory() {
+        root.confirmingWipe = false;
+        root.detailEntry = null;
+        root.query = "";
+        searchField.text = "";
+        root.filterIndex = 0;
+        Cliphist.wipe();
+        root.flash("History cleared");
+    }
+
+    function deletePendingEntry() {
+        const entry = root.pendingDeleteEntry;
+        if (entry === null) return;
+        root.pendingDeleteEntry = null;
+        Cliphist.deleteEntry(entry);
+        root.flash("Deleted");
+    }
+
+    function copyDetailEntry() {
+        const entry = root.detailEntry;
+        if (entry === null) return;
+        const isPin = root.detailIsPin;
+        root.detailEntry = null;
+        if (isPin) Cliphist.copyPin(entry);
+        else Cliphist.copy(entry);
+        root.requestClose();
     }
 
     function flash(message) {
@@ -140,13 +176,13 @@ PanelWindow {
             toastCloseTimer.restart();
         }
     }
-    onModalOpenChanged: {
-        if (root.modalOpen) {
-            detailCloseTimer.stop();
-            modalCloseTimer.stop();
-            root.modalMounted = true;
-        } else if (root.modalMounted) {
-            modalCloseTimer.restart();
+    onConfirmOpenChanged: {
+        if (root.confirmOpen) {
+            Qt.callLater(() => root.confirmingWipe
+                ? clearHistoryDialog.forceActiveFocus()
+                : deleteItemDialog.forceActiveFocus());
+        } else if (root.detailEntry === null) {
+            Qt.callLater(() => keyCatcher.forceActiveFocus());
         }
     }
 
@@ -245,12 +281,6 @@ PanelWindow {
     }
 
     Timer {
-        id: modalCloseTimer
-        interval: 200
-        onTriggered: root.modalMounted = false
-    }
-
-    Timer {
         id: detailCloseTimer
         interval: 220
         onTriggered: detailLayer.active = false
@@ -286,15 +316,12 @@ PanelWindow {
                 titleSize: 22
 
                 M3Button {
-                    implicitWidth: 126
-                    implicitHeight: 36
-                    label: "Clear history"
+                    Layout.alignment: Qt.AlignVCenter
+                    label: "Clear"
                     icon: "delete_sweep"
                     variant: "tonal"
-                    buttonHeight: 36
-                    iconSize: 16
-                    labelSize: 11
-                    enabled: !root.pinMode && Cliphist.entries.length > 0
+                    buttonHeight: 40
+                    enabled: Cliphist.entries.length > 0
                     onClicked: root.confirmingWipe = true
                 }
 
@@ -324,7 +351,9 @@ PanelWindow {
 
             M3SectionSwitch {
                 id: filterTabs
-                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignLeft
+                Layout.preferredWidth: Math.min(parent.width, filterTabs.adaptiveContentWidth)
+                adaptiveSegments: true
                 items: root.filterItems
                 currentIndex: root.filterIndex
                 onSelected: index => root.filterIndex = index
@@ -497,19 +526,6 @@ PanelWindow {
                     }
                 }
 
-                Rectangle {
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        bottom: parent.bottom
-                    }
-                    height: 16
-                    visible: root.visibleCount > 0
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
-                    }
-                }
             }
         }
 
@@ -567,6 +583,20 @@ PanelWindow {
 
             property bool active: false
 
+            Keys.onShortcutOverride: event => {
+                if (event.key === Qt.Key_Escape) event.accepted = true;
+            }
+
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) {
+                    root.detailEntry = null;
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    root.copyDetailEntry();
+                    event.accepted = true;
+                }
+            }
+
             Rectangle {
                 anchors.fill: parent
                 color: Appearance.withAlpha(Appearance.m3colors.m3scrim, 0.45)
@@ -590,9 +620,10 @@ PanelWindow {
             M3Card {
                 id: detailCard
                 anchors.centerIn: parent
-                width: Math.min(560, parent.width - 64)
-                height: Math.min(parent.height - 120, detailColumn.implicitHeight + 44)
-                radius: root.detailEntry !== null ? 28 : 20
+                width: Math.min(560, parent.width - 48)
+                height: Math.min(parent.height - 96, detailColumn.implicitHeight + 48)
+                padding: 0
+                radius: 28
                 opacity: root.detailEntry !== null ? 1 : 0
                 scale: root.detailEntry !== null ? 1 : 0.94
 
@@ -627,13 +658,13 @@ PanelWindow {
                         top: parent.top
                         left: parent.left
                         right: parent.right
-                        margins: 20
+                        margins: 24
                     }
                     spacing: 12
 
                     RowLayout {
                         Layout.fillWidth: true
-                        Layout.rightMargin: 36
+                        Layout.rightMargin: 32
                         spacing: 10
 
                         M3CookieBadge {
@@ -667,7 +698,7 @@ PanelWindow {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.min(340, Math.max(96, detailText.implicitHeight + 24))
+                        Layout.preferredHeight: Math.min(280, Math.max(96, detailText.implicitHeight + 24))
                         radius: 16
                         color: Appearance.withAlpha(Appearance.m3colors.m3surfaceContainerHighest, 0.55)
                         clip: true
@@ -720,7 +751,6 @@ PanelWindow {
 
                     RowLayout {
                         Layout.alignment: Qt.AlignRight
-                        Layout.bottomMargin: 8
                         spacing: 12
 
                         M3Button {
@@ -735,14 +765,7 @@ PanelWindow {
                             icon: "content_copy"
                             variant: "filled"
                             buttonHeight: 40
-                            onClicked: {
-                                const entry = root.detailEntry;
-                                const isPin = root.detailIsPin;
-                                root.detailEntry = null;
-                                if (isPin) Cliphist.copyPin(entry);
-                                else Cliphist.copy(entry);
-                                root.requestClose();
-                            }
+                            onClicked: root.copyDetailEntry()
                         }
                     }
                 }
@@ -766,131 +789,26 @@ PanelWindow {
 
         }
 
-        // Confirm destructive actions (wipe / delete entry).
-        Item {
-            id: confirmLayer
+        ClearClipboardDialog {
+            id: clearHistoryDialog
             anchors.fill: parent
             z: 11
-            visible: root.modalMounted
-            opacity: root.confirmOpen ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 160
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Appearance.animationCurves.snappy
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: 28
-                color: Appearance.withAlpha(Appearance.m3colors.m3scrim, 0.35)
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        root.confirmingWipe = false;
-                        root.pendingDeleteEntry = null;
-                    }
-                    onWheel: wheel => wheel.accepted = true
-                }
-            }
-
-            M3Card {
-                anchors.centerIn: parent
-                width: Math.min(420, parent.width - 64)
-                implicitHeight: confirmColumn.implicitHeight + 40
-                radius: 28
-                scale: root.confirmOpen ? 1 : 0.92
-
-                Behavior on scale {
-                    SpringAnimation { spring: 3.2; damping: 0.62 }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.AllButtons
-                    onClicked: {}
-                    onWheel: wheel => wheel.accepted = true
-                }
-
-                ColumnLayout {
-                    id: confirmColumn
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: 20
-                    }
-                    spacing: 12
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 10
-
-                        M3CookieBadge {
-                            size: 40
-                            points: 6
-                            icon: "delete"
-                        }
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: root.confirmingWipe ? "Clear history?" : "Delete item?"
-                            font.pixelSize: 16
-                            font.weight: 600
-                            color: Appearance.m3colors.m3onSurface
-                        }
-                    }
-
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: root.confirmingWipe
-                            ? "This will remove clipboard history. Pinned items will stay."
-                            : "This will remove the selected item from clipboard history."
-                        font.pixelSize: 12
-                        wrapMode: Text.Wrap
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                    }
-
-                    RowLayout {
-                        Layout.alignment: Qt.AlignRight
-                        spacing: 8
-
-                        M3Button {
-                            label: "Cancel"
-                            variant: "text"
-                            buttonHeight: 40
-                            onClicked: {
-                                root.confirmingWipe = false;
-                                root.pendingDeleteEntry = null;
-                            }
-                        }
-
-                        M3Button {
-                            label: root.confirmingWipe ? "Clear" : "Delete"
-                            icon: "delete"
-                            variant: "filled"
-                            buttonHeight: 40
-                            onClicked: {
-                                if (root.confirmingWipe) {
-                                    root.confirmingWipe = false;
-                                    root.detailEntry = null;
-                                    root.query = "";
-                                    root.filterIndex = 0;
-                                    Cliphist.wipe();
-                                    root.flash("History wiped");
-                                } else if (root.pendingDeleteEntry !== null) {
-                                    Cliphist.deleteEntry(root.pendingDeleteEntry);
-                                    root.pendingDeleteEntry = null;
-                                    root.flash("Deleted");
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            open: root.confirmingWipe
+            entryCount: Cliphist.entries.length
+            pinCount: Cliphist.pins.length
+            onDismissed: root.closeConfirm()
+            onConfirmed: root.clearHistory()
         }
+
+        DeleteClipboardItemDialog {
+            id: deleteItemDialog
+            anchors.fill: parent
+            z: 11
+            open: root.pendingDeleteEntry !== null
+            entry: root.pendingDeleteEntry
+            onDismissed: root.closeConfirm()
+            onConfirmed: root.deletePendingEntry()
+        }
+
     }
 }

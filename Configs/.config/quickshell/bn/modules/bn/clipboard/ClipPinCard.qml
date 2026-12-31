@@ -4,13 +4,16 @@ import qs.services
 import QtQuick
 import QtQuick.Layouts
 
-// One pinned clipboard item, stored as a file by the legacy pin action.
+// One pinned clipboard item: content-adaptive height, pin indicator on top,
+// actions revealed only on hover or selection.
 M3Card {
     id: pinCard
 
     required property var pin
 
     readonly property bool isImage: (pinCard.pin.mime ?? "").startsWith("image/")
+    readonly property bool showActions: hoverArea.containsMouse || pinCard.selected
+        || copyButton.hovered || unpinButton.hovered || viewButton.hovered
 
     signal hovered(real sceneX, real sceneY)
     signal selectRequested()
@@ -19,6 +22,7 @@ M3Card {
     signal unpinRequested()
 
     MouseArea {
+        id: hoverArea
         parent: pinCard
         anchors.fill: parent
         z: -1
@@ -40,6 +44,74 @@ M3Card {
             top: parent.top
         }
         spacing: 10
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            MaterialSymbol {
+                Layout.alignment: Qt.AlignVCenter
+                text: pinCard.isImage ? "image" : "push_pin"
+                iconSize: 15
+                color: pinCard.isImage ? Appearance.m3colors.m3onSurfaceVariant : Appearance.m3colors.m3primary
+                opacity: pinCard.isImage ? 0.75 : 0.85
+            }
+
+            StyledText {
+                Layout.alignment: Qt.AlignVCenter
+                text: "Pinned"
+                font.pixelSize: 10
+                font.weight: 600
+                color: Appearance.m3colors.m3onSurfaceVariant
+                opacity: 0.75
+            }
+
+            Item { Layout.fillWidth: true }
+
+            M3IconButton {
+                id: copyButton
+                implicitWidth: 32
+                implicitHeight: 32
+                iconSize: 17
+                icon: "content_copy"
+                label: "Copy item"
+                opacity: pinCard.showActions ? 1 : 0
+                enabled: pinCard.showActions
+                onClicked: pinCard.copyRequested()
+
+                Behavior on opacity { NumberAnimation { duration: 120 } }
+            }
+
+            M3IconButton {
+                id: unpinButton
+                implicitWidth: 32
+                implicitHeight: 32
+                iconSize: 17
+                variant: "tonal"
+                icon: "keep_off"
+                label: "Unpin item"
+                opacity: pinCard.showActions ? 1 : 0
+                enabled: pinCard.showActions
+                onClicked: pinCard.unpinRequested()
+
+                Behavior on opacity { NumberAnimation { duration: 120 } }
+            }
+
+            M3IconButton {
+                id: viewButton
+                visible: !pinCard.isImage
+                implicitWidth: 32
+                implicitHeight: 32
+                iconSize: 17
+                icon: "open_in_full"
+                label: "View full text"
+                opacity: pinCard.showActions ? 1 : 0
+                enabled: pinCard.showActions
+                onClicked: pinCard.viewRequested()
+
+                Behavior on opacity { NumberAnimation { duration: 120 } }
+            }
+        }
 
         Item {
             id: imageBox
@@ -86,62 +158,7 @@ M3Card {
             font.pixelSize: 13
             lineHeight: 1.35
             wrapMode: Text.Wrap
-            maximumLineCount: 6
-            elide: Text.ElideRight
             color: Appearance.m3colors.m3onSurface
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 6
-
-            MaterialSymbol {
-                Layout.alignment: Qt.AlignVCenter
-                text: "push_pin"
-                iconSize: 15
-                color: Appearance.m3colors.m3primary
-                opacity: 0.85
-            }
-
-            StyledText {
-                Layout.alignment: Qt.AlignVCenter
-                text: "Pinned"
-                font.pixelSize: 10
-                font.weight: 600
-                color: Appearance.m3colors.m3onSurfaceVariant
-                opacity: 0.75
-            }
-
-            Item { Layout.fillWidth: true }
-
-            M3IconButton {
-                implicitWidth: 36
-                implicitHeight: 36
-                iconSize: 18
-                icon: "content_copy"
-                label: "Copy item"
-                onClicked: pinCard.copyRequested()
-            }
-
-            M3IconButton {
-                implicitWidth: 36
-                implicitHeight: 36
-                iconSize: 18
-                variant: "tonal"
-                icon: "keep_off"
-                label: "Unpin item"
-                onClicked: pinCard.unpinRequested()
-            }
-
-            M3IconButton {
-                visible: !pinCard.isImage
-                implicitWidth: 36
-                implicitHeight: 36
-                iconSize: 18
-                icon: "open_in_full"
-                label: "View full text"
-                onClicked: pinCard.viewRequested()
-            }
         }
     }
 }

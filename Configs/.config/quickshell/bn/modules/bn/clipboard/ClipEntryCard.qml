@@ -4,7 +4,8 @@ import qs.services
 import QtQuick
 import QtQuick.Layouts
 
-// One cliphist entry: preview + copy / pin / delete.
+// One cliphist entry: height adapts to its content (full wrapped text or large
+// aspect-preserving image), type icon at the top, action buttons on hover/select.
 M3Card {
     id: card
 
@@ -13,6 +14,8 @@ M3Card {
 
     readonly property bool isImage: Cliphist.entryIsImage(card.entry)
     readonly property var dimensions: Cliphist.entryDimensions(card.entry)
+    readonly property bool showActions: hoverArea.containsMouse || card.selected
+        || copyButton.hovered || pinButton.hovered || viewButton.hovered || deleteButton.hovered
 
     signal hovered(real sceneX, real sceneY)
     signal selectRequested()
@@ -22,6 +25,7 @@ M3Card {
     signal deleteRequested()
 
     MouseArea {
+        id: hoverArea
         parent: card
         anchors.fill: parent
         z: -1
@@ -43,28 +47,6 @@ M3Card {
             top: parent.top
         }
         spacing: 10
-
-        CliphistImage {
-            visible: card.isImage
-            Layout.fillWidth: true
-            entry: card.entry
-            active: card.isImage
-            maxWidth: card.width - 32
-            maxHeight: 340
-        }
-
-        StyledText {
-            visible: !card.isImage
-            Layout.fillWidth: true
-            text: Cliphist.entryText(card.entry)
-            textFormat: Text.PlainText
-            font.pixelSize: 13
-            lineHeight: 1.35
-            wrapMode: Text.Wrap
-            maximumLineCount: 6
-            elide: Text.ElideRight
-            color: Appearance.m3colors.m3onSurface
-        }
 
         RowLayout {
             Layout.fillWidth: true
@@ -90,42 +72,82 @@ M3Card {
             Item { Layout.fillWidth: true }
 
             M3IconButton {
-                implicitWidth: 36
-                implicitHeight: 36
-                iconSize: 18
+                id: copyButton
+                implicitWidth: 32
+                implicitHeight: 32
+                iconSize: 17
                 icon: "content_copy"
                 label: "Copy item"
+                opacity: card.showActions ? 1 : 0
+                enabled: card.showActions
                 onClicked: card.copyRequested()
+
+                Behavior on opacity { NumberAnimation { duration: 120 } }
             }
 
             M3IconButton {
-                implicitWidth: 36
-                implicitHeight: 36
-                iconSize: 18
+                id: pinButton
+                implicitWidth: 32
+                implicitHeight: 32
+                iconSize: 17
                 variant: card.pinned ? "tonal" : "standard"
                 icon: card.pinned ? "keep" : "push_pin"
                 label: card.pinned ? "Unpin item" : "Pin item"
+                opacity: card.showActions ? 1 : 0
+                enabled: card.showActions
                 onClicked: card.pinRequested()
+
+                Behavior on opacity { NumberAnimation { duration: 120 } }
             }
 
             M3IconButton {
+                id: viewButton
                 visible: !card.isImage
-                implicitWidth: 36
-                implicitHeight: 36
-                iconSize: 18
+                implicitWidth: 32
+                implicitHeight: 32
+                iconSize: 17
                 icon: "open_in_full"
                 label: "View full text"
+                opacity: card.showActions ? 1 : 0
+                enabled: card.showActions
                 onClicked: card.viewRequested()
+
+                Behavior on opacity { NumberAnimation { duration: 120 } }
             }
 
             M3IconButton {
-                implicitWidth: 36
-                implicitHeight: 36
-                iconSize: 18
+                id: deleteButton
+                implicitWidth: 32
+                implicitHeight: 32
+                iconSize: 17
                 icon: "delete"
                 label: "Delete item"
+                opacity: card.showActions ? 1 : 0
+                enabled: card.showActions
                 onClicked: card.deleteRequested()
+
+                Behavior on opacity { NumberAnimation { duration: 120 } }
             }
+        }
+
+        CliphistImage {
+            visible: card.isImage
+            Layout.fillWidth: true
+            entry: card.entry
+            active: card.isImage
+            maxWidth: card.width - 32
+            maxHeight: 340
+        }
+
+        StyledText {
+            visible: !card.isImage
+            Layout.fillWidth: true
+            text: Cliphist.entryText(card.entry)
+            textFormat: Text.PlainText
+            font.pixelSize: 13
+            lineHeight: 1.35
+            wrapMode: Text.Wrap
+            color: Appearance.m3colors.m3onSurface
         }
     }
 }
