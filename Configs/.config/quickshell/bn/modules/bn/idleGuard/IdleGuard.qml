@@ -2,30 +2,34 @@ import qs.modules.bn.idleGuard
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 
 /**
- * Idle warning driven by hypridle (which owns the idle timers): a listener
- * calls `idleguard warn` before dimming/locking and `idleguard resume` when
- * activity returns. Timeouts are read from hypridle.conf so the countdown
- * reflects the real time left until the lock.
+ * Single owner of idle policy: the warning pill (driven by hypridle IPC),
+ * the Wayland idle inhibitor ("stay awake"), and the Idle toolbar opened
+ * from Waybar. hypridle remains the source of truth for idle timers: its
+ * listener calls `idleguard warn` before dimming/locking and `idleguard
+ * resume` on activity. Enabling the Wayland inhibitor pauses hypridle's
+ * timers in the compositor, so no custom timers or config edits are needed.
  *
- * Moving the mouse triggers `on-resume`, so dismissing immediately would make
- * the pill impossible to use. Instead, activity pauses the countdown and
- * holds the pill briefly (grace) so "Stay awake" stays reachable, then exits
- * with a spring animation. "Stay awake" holds a real Wayland idle inhibitor.
+ * Inhibition lives on a tiny always-mapped, click-through helper window so
+ * it survives closing the menu or warning pill, with no pill left on screen.
+ * Waybar reflects it via `idleguard status` and refreshes on SIGRTMIN+9.
  *
- * Animation hierarchy (purpose -> timing, interruptible):
- *  1. Container enter/exit: spring scale + fade, ~320ms / 180ms — presence.
- *  2. State transitions: one state component mounted at a time, width
- *     micro-bounce + content spring pop and fade-in 160ms — warning -> grace
- *     -> inhibited continuity, never overlapping widths.
- *  3. Micro feedback: shared button hover/press states; countdown text
- *     updates once per second with no scale or opacity pulse.
+ * Public IPC surface (target `idleguard`):
+ *  warn / resume          hypridle hooks (also usable manually)
+ *  stayAwake              enable indefinite inhibition (Pomodoro uses this)
+ *  setInhibit(seconds)    0 = off, -1 = indefinite, >0 = seconds
+ *  toggleInhibit          toggle indefinite stay-awake (Waybar right click)
+ *  cancelStayAwake        disable inhibition only
+ *  dismiss                dismiss warning and disable inhibition (Pomodoro off)
+ *  lock                   lock session now
+ *  toggleMenu / showMenu / hideMenu
+ *  status()               JSON { inhibiting, remaining, duration, warning }
  */
 Scope {
     id: root
 
-    readonly property int inhibitSeconds: 10 * 60
     readonly property int graceSeconds: 5
 
     // Defaults match Configs/.config/hypr/hypridle.conf, synced on load.
@@ -35,17 +39,143 @@ Scope {
     readonly property int warningSeconds: Math.max(1, root.lockTimeout - root.warnTimeout)
     readonly property int dimAfterWarn: Math.max(0, root.dimTimeout - root.warnTimeout)
 
-    property string mode: "hidden" // hidden | warning | inhibited
+    // Warning pill: hidden | warning (+ grace while activity pauses countdown).
+    property string mode: "hidden"
     property bool closing: false
     property bool grace: false
     property int warningLeft: root.warningSeconds
-    property int inhibitLeft: root.inhibitSeconds
     readonly property bool open: root.mode !== "hidden" || root.closing
+
+    // Idle toolbar popup (top center, below Waybar).
+    property bool menuOpen: false
+    property bool pendingMenuOpen: false
+
+    // Inhibition: duration 0 = off, -1 = indefinite, >0 = chosen seconds.
+    property int inhibitDuration: 0
+    property int inhibitLeft: 0
+    readonly property bool inhibiting: root.inhibitDuration !== 0
+    readonly property int inhibitMinuteBucket: root.inhibitLeft < 0
+        ? -1
+        : Math.ceil(root.inhibitLeft / 60)
+
+    onInhibitingChanged: root.notifyWaybar()
+    onInhibitDurationChanged: root.notifyWaybar()
+    onInhibitMinuteBucketChanged: {
+        if (root.inhibiting) root.notifyWaybar();
+    }
 
     readonly property string hypridlePath: {
         const xdg = Quickshell.env("XDG_CONFIG_HOME");
         const base = xdg && xdg.length > 0 ? xdg : Quickshell.env("HOME") + "/.config";
         return base + "/hypr/hypridle.conf";
+    }
+
+    function notifyWaybar() {
+        Quickshell.execDetached(["pkill", "-RTMIN+9", "waybar"]);
+    }
+
+    function formatCountdown(seconds) {
+        if (seconds < 0) return "∞";
+        const value = Math.max(0, seconds);
+        if (value < 60) return `${value}s`;
+        return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
+    }
+
+    function setInhibit(seconds) {
+        const value = seconds < 0 ? -1 : Math.max(0, Math.floor(seconds));
+        inhibitTimer.stop();
+        root.inhibitDuration = value;
+        root.inhibitLeft = value;
+        if (value > 0) inhibitTimer.restart();
+        // Enabling stay-awake resolves any active warning immediately:
+        // there is nothing left to warn about while inhibited.
+        if (value !== 0) root.finishClose();
+    }
+
+    function cancelInhibit() {
+        setInhibit(0);
+    }
+
+    function toggleInhibit() {
+        setInhibit(root.inhibiting ? 0 : -1);
+    }
+
+    function startWarning() {
+        if (root.inhibiting) root.setInhibit(0);
+        closeTimer.stop();
+        root.closing = false;
+        root.grace = false;
+        root.mode = "warning";
+        root.warningLeft = root.warningSeconds;
+        warningTimer.restart();
+    }
+
+    function dismissWarning() {
+        if (root.mode !== "warning") return;
+        root.grace = false;
+        warningTimer.stop();
+        graceTimer.stop();
+        root.beginClose();
+    }
+
+    function resume() {
+        if (root.mode !== "warning" || root.grace) return;
+        // hypridle reset its timers on activity: pause the countdown and
+        // keep the actions reachable for a short, bounded grace window.
+        root.grace = true;
+        warningTimer.stop();
+        graceTimer.restart();
+    }
+
+    function beginClose() {
+        if (root.closing) return;
+        root.closing = true;
+        closeTimer.restart();
+    }
+
+    function finishClose() {
+        warningTimer.stop();
+        graceTimer.stop();
+        root.mode = "hidden";
+        root.closing = false;
+        root.grace = false;
+    }
+
+    function lockNow() {
+        root.menuOpen = false;
+        root.finishClose();
+        Quickshell.execDetached(["loginctl", "lock-session"]);
+    }
+
+    function showMenu() {
+        if (root.menuOpen) {
+            if (!menuLoader.item) {
+                root.menuOpen = false;
+                menuReopenTimer.restart();
+                return;
+            }
+            if (menuLoader.item.closing) root.pendingMenuOpen = true;
+            return;
+        }
+        root.menuOpen = true;
+    }
+
+    function hideMenu() {
+        if (menuLoader.item) menuLoader.item.requestClose();
+        else root.menuOpen = false;
+    }
+
+    function toggleMenu() {
+        if (root.menuOpen) root.hideMenu();
+        else root.showMenu();
+    }
+
+    function handleMenuClosed() {
+        root.menuOpen = false;
+        if (root.pendingMenuOpen) {
+            root.pendingMenuOpen = false;
+            root.showMenu();
+        }
     }
 
     FileView {
@@ -76,78 +206,6 @@ Scope {
         if (root.mode === "warning" && !root.grace) root.warningLeft = root.warningSeconds;
     }
 
-    function startWarning() {
-        if (root.mode !== "hidden" && !root.closing) return;
-        closeTimer.stop();
-        root.closing = false;
-        root.grace = false;
-        root.mode = "warning";
-        root.warningLeft = root.warningSeconds;
-        warningTimer.restart();
-    }
-
-    function dismissWarning() {
-        if (root.mode !== "warning") return;
-        root.grace = false;
-        warningTimer.stop();
-        graceTimer.stop();
-        root.beginClose();
-    }
-
-    function resume() {
-        if (root.mode !== "warning" || root.grace) return;
-        // hypridle reset its timers on activity: pause the countdown and
-        // keep the actions reachable for a short, bounded grace window.
-        root.grace = true;
-        warningTimer.stop();
-        graceTimer.restart();
-    }
-
-    function stayAwake() {
-        if (root.mode === "inhibited") {
-            root.inhibitLeft = root.inhibitSeconds;
-            inhibitTimer.restart();
-            return;
-        }
-        closeTimer.stop();
-        root.closing = false;
-        root.grace = false;
-        root.mode = "inhibited";
-        root.inhibitLeft = root.inhibitSeconds;
-        warningTimer.stop();
-        graceTimer.stop();
-        inhibitTimer.restart();
-    }
-
-    function cancelInhibit() {
-        if (root.mode !== "inhibited") return;
-        inhibitTimer.stop();
-        root.beginClose();
-    }
-
-    function beginClose() {
-        if (root.closing) return;
-        root.closing = true;
-        closeTimer.restart();
-    }
-
-    function finishClose() {
-        root.mode = "hidden";
-        root.closing = false;
-        root.grace = false;
-    }
-
-    function lockNow() {
-        root.mode = "hidden";
-        root.closing = false;
-        root.grace = false;
-        warningTimer.stop();
-        graceTimer.stop();
-        inhibitTimer.stop();
-        closeTimer.stop();
-        Quickshell.execDetached(["loginctl", "lock-session"]);
-    }
-
     Timer {
         id: closeTimer
         interval: 240
@@ -175,8 +233,47 @@ Scope {
         interval: 1000
         repeat: true
         onTriggered: {
+            if (root.inhibitDuration <= 0) {
+                stop();
+                return;
+            }
             root.inhibitLeft = Math.max(0, root.inhibitLeft - 1);
-            if (root.inhibitLeft <= 0) root.cancelInhibit();
+            if (root.inhibitLeft <= 0) root.setInhibit(0);
+        }
+    }
+
+    Timer {
+        id: menuReopenTimer
+        interval: 30
+        onTriggered: root.showMenu()
+    }
+
+    // Persistent, invisible, click-through Wayland surface that holds the
+    // idle inhibitor independently of any visible panel.
+    Loader {
+        active: root.inhibiting
+        sourceComponent: PanelWindow {
+            id: inhibitorWindow
+
+            visible: true
+            color: "transparent"
+            WlrLayershell.namespace: "quickshell:idle-inhibitor"
+            WlrLayershell.layer: WlrLayer.Background
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+            exclusionMode: ExclusionMode.Ignore
+            exclusiveZone: 0
+            implicitWidth: 1
+            implicitHeight: 1
+            anchors {
+                bottom: true
+                left: true
+            }
+            mask: Region {}
+
+            IdleInhibitor {
+                window: inhibitorWindow
+                enabled: root.inhibiting
+            }
         }
     }
 
@@ -190,28 +287,37 @@ Scope {
             warningLeft: root.warningLeft
             warningSeconds: root.warningSeconds
             dimAfterWarn: root.dimAfterWarn
-            inhibitLeft: root.inhibitLeft
-            inhibitSeconds: root.inhibitSeconds
-            onStayAwakeRequested: root.stayAwake()
+            onStayAwakeRequested: root.setInhibit(-1)
             onLockRequested: root.lockNow()
-            onDismissRequested: {
-                if (root.mode === "inhibited") root.cancelInhibit();
-                else root.dismissWarning();
+            onDismissRequested: root.dismissWarning()
+        }
+    }
+
+    Loader {
+        id: menuLoader
+        active: root.menuOpen
+        sourceComponent: IdleToolbarPanel {
+            inhibitDuration: root.inhibitDuration
+            inhibitLeft: root.inhibitLeft
+            warningActive: root.mode === "warning"
+            lockTimeout: root.lockTimeout
+            onInhibitRequested: seconds => {
+                root.setInhibit(seconds);
+                root.hideMenu();
             }
+            onLockRequested: root.lockNow()
+            onDismissWarningRequested: {
+                root.dismissWarning();
+                root.hideMenu();
+            }
+            onCloseFinished: root.handleMenuClosed()
         }
     }
 
     IpcHandler {
         target: "idleguard"
 
-        function dismiss(): void {
-            if (root.mode === "inhibited") root.cancelInhibit();
-            else root.dismissWarning();
-        }
-
-        function stayAwake(): void {
-            root.stayAwake();
-        }
+        property bool inhibiting: root.inhibiting
 
         function warn(): void {
             root.startWarning();
@@ -221,8 +327,50 @@ Scope {
             root.resume();
         }
 
+        function stayAwake(): void {
+            root.setInhibit(-1);
+        }
+
+        function cancelStayAwake(): void {
+            root.cancelInhibit();
+        }
+
+        function setInhibit(seconds: int): void {
+            root.setInhibit(seconds);
+        }
+
+        function toggleInhibit(): void {
+            root.toggleInhibit();
+        }
+
+        function dismiss(): void {
+            root.dismissWarning();
+            root.cancelInhibit();
+        }
+
         function lock(): void {
             root.lockNow();
+        }
+
+        function toggleMenu(): void {
+            root.toggleMenu();
+        }
+
+        function showMenu(): void {
+            root.showMenu();
+        }
+
+        function hideMenu(): void {
+            root.hideMenu();
+        }
+
+        function status(): string {
+            return JSON.stringify({
+                inhibiting: root.inhibiting,
+                remaining: root.inhibitLeft,
+                duration: root.inhibitDuration,
+                warning: root.mode === "warning"
+            });
         }
     }
 }

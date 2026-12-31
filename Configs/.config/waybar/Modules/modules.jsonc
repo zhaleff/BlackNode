@@ -5,7 +5,7 @@
     "~/.config/waybar/Modules/bluetooth.jsonc",
     "~/.config/waybar/Modules/cameraPrivacy.jsonc",
     "~/.config/waybar/Modules/clock.jsonc",
-    "~/.config/waybar/Modules/idleInhibitor.jsonc",
+    "~/.config/waybar/Modules/idle.jsonc",
     "~/.config/waybar/Modules/logoutMenu.jsonc",
     "~/.config/waybar/Modules/microphonePrivacy.jsonc",
     "~/.config/waybar/Modules/mpris.jsonc",

@@ -15,11 +15,11 @@ RowLayout {
     signal lockRequested()
     signal dismissRequested()
 
-    spacing: 12
+    spacing: 10
 
     M3CookieBadge {
         Layout.alignment: Qt.AlignVCenter
-        size: 36
+        size: 32
         points: 6
         icon: "visibility"
         containerColor: Appearance.m3colors.m3tertiaryContainer
@@ -40,7 +40,7 @@ RowLayout {
         StyledText {
             text: root.dimLeft > 0
                 ? `Dimming in ${root.dimLeft}s`
-                : "Screen dimmed · locking soon"
+                : "Screen dimmed"
             font.pixelSize: 11
             color: Appearance.m3colors.m3onSurfaceVariant
         }
@@ -48,9 +48,9 @@ RowLayout {
 
     Rectangle {
         Layout.alignment: Qt.AlignVCenter
-        implicitWidth: countdownText.implicitWidth + 20
-        implicitHeight: 28
-        radius: 14
+        implicitWidth: countdownText.implicitWidth + 16
+        implicitHeight: 26
+        radius: 13
         color: Appearance.m3colors.m3tertiaryContainer
 
         StyledText {
@@ -68,7 +68,7 @@ RowLayout {
         label: "Stay awake"
         icon: "coffee"
         variant: "filled"
-        buttonHeight: 38
+        buttonHeight: 36
         iconSize: 16
         labelSize: 12
         onClicked: root.stayAwakeRequested()
@@ -76,9 +76,9 @@ RowLayout {
 
     M3IconButton {
         Layout.alignment: Qt.AlignVCenter
-        implicitWidth: 36
-        implicitHeight: 36
-        iconSize: 18
+        implicitWidth: 34
+        implicitHeight: 34
+        iconSize: 17
         icon: "lock"
         variant: "tonal"
         label: "Lock now"
@@ -87,9 +87,9 @@ RowLayout {
 
     M3IconButton {
         Layout.alignment: Qt.AlignVCenter
-        implicitWidth: 36
-        implicitHeight: 36
-        iconSize: 18
+        implicitWidth: 34
+        implicitHeight: 34
+        iconSize: 17
         icon: "close"
         variant: "tonal"
         label: "Dismiss"

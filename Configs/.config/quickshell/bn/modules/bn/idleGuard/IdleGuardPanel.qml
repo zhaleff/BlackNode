@@ -7,14 +7,16 @@ import Quickshell
 import Quickshell.Wayland
 
 // Bottom pill shown before the idle lock: countdown to the real hypridle
-// lock time with dim phase, stay-awake/lock actions, then a compact
-// "idle paused" state with its own countdown.
+// lock time with dim phase and stay-awake/lock/dismiss actions, plus a
+// short grace state when activity pauses the countdown. Inhibition itself
+// lives in IdleGuard + Waybar and never keeps a pill on screen.
 //
 // Expressive animation hierarchy:
 //  1. Presence: pill spring scale 0.94 -> 1 + fade 180ms (interruptible).
 //  2. State transitions: one state component mounted at a time (Loader), so
-//     widths never overlap; surface stays M3 surface, width 280ms
-//     microBounce, new content spring pop + fade-in 160ms.
+//     widths never overlap; surface stays M3 surface, width and height
+//     follow content size with 280ms transitions, new content spring pop
+//     + fade-in 160ms.
 //  3. Micro feedback: shared M3 hover/press 100-160ms. The countdown text
 //     updates once per second with no scale or opacity pulse.
 PanelWindow {
@@ -26,8 +28,6 @@ PanelWindow {
     property int warningLeft: 100
     property int warningSeconds: 150
     property int dimAfterWarn: 30
-    property int inhibitLeft: 600
-    property int inhibitSeconds: 600
     property bool entered: false
     property real contentOpacity: 0
     property real contentScale: 0.94
@@ -38,7 +38,7 @@ PanelWindow {
 
     readonly property bool warning: mode === "warning"
     readonly property int dimLeft: Math.max(0, dimAfterWarn - (warningSeconds - warningLeft))
-    readonly property string stateKey: !warning ? "inhibited" : (grace ? "grace" : "warning")
+    readonly property string stateKey: grace ? "grace" : "warning"
 
     onStateKeyChanged: {
         guard.contentOpacity = 0;
@@ -64,16 +64,12 @@ PanelWindow {
         left: true
         right: true
     }
-    implicitHeight: 110
+    readonly property real bottomGap: 24
+
+    implicitHeight: Math.ceil(pill.height + bottomGap + 20)
 
     mask: Region {
         item: pill
-    }
-
-    // Keeping this window open is what keeps the inhibitor alive.
-    IdleInhibitor {
-        window: guard
-        enabled: guard.mode === "inhibited"
     }
 
     Component.onCompleted: {
@@ -109,10 +105,9 @@ PanelWindow {
                 guard.dismissRequested();
                 event.accepted = true;
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                if (guard.warning) guard.stayAwakeRequested();
-                else guard.dismissRequested();
+                guard.stayAwakeRequested();
                 event.accepted = true;
-            } else if (event.key === Qt.Key_L && guard.warning) {
+            } else if (event.key === Qt.Key_L) {
                 guard.lockRequested();
                 event.accepted = true;
             }
@@ -140,25 +135,16 @@ PanelWindow {
         }
     }
 
-    Component {
-        id: inhibitedComponent
-
-        IdleInhibitedContent {
-            countdownLabel: guard.formatCountdown(guard.inhibitLeft)
-            onDismissRequested: guard.dismissRequested()
-        }
-    }
-
     Rectangle {
         id: pill
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
-            bottomMargin: 26
+            bottomMargin: guard.bottomGap
         }
-        width: (contentLoader.item?.implicitWidth ?? 0) + 48
-        height: 56
-        radius: 28
+        width: Math.ceil(contentLoader.implicitWidth + 28)
+        height: Math.ceil(contentLoader.implicitHeight + 16)
+        radius: height / 2
         color: Appearance.m3colors.m3surface
         border.width: 1
         border.color: Appearance.m3colors.m3outlineVariant
@@ -176,6 +162,13 @@ PanelWindow {
                 duration: 280
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Appearance.animationCurves.microBounce
+            }
+        }
+        Behavior on height {
+            NumberAnimation {
+                duration: 280
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.snappy
             }
         }
 
@@ -196,11 +189,9 @@ PanelWindow {
                 SpringAnimation { spring: 3.5; damping: 0.55 }
             }
 
-            sourceComponent: guard.stateKey === "warning"
-                ? warningComponent
-                : guard.stateKey === "grace"
-                    ? graceComponent
-                    : inhibitedComponent
+            sourceComponent: guard.stateKey === "grace"
+                ? graceComponent
+                : warningComponent
         }
     }
 }

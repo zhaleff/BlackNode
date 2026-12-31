@@ -1,0 +1,13 @@
+{
+  "custom/idle": {
+    "exec": "~/.config/waybar/Scripts/System/idleGuard.sh",
+    "format": "{text}",
+    "return-type": "json",
+    "interval": 30,
+    "signal": 9,
+    "exec-on-event": true,
+    "tooltip": true,
+    "on-click": "~/.config/waybar/Scripts/System/idleGuard.sh menu",
+    "on-click-right": "~/.config/waybar/Scripts/System/idleGuard.sh toggle"
+  }
+}

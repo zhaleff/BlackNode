@@ -9,29 +9,62 @@ Item {
 
     property var items: []
     property int currentIndex: 0
+    property color trackColor: Appearance.m3colors.m3surfaceContainerHigh
+    property real trackBorderAlpha: 0.5
+    property int controlHeight: 48
+    // Opt-in: size each segment to its icon + label + count instead of equal slices.
+    property bool adaptiveSegments: false
 
     signal selected(int index)
 
     readonly property int segmentCount: Math.max(1, root.items.length)
     readonly property real segmentWidth: (width - 8) / root.segmentCount
+    readonly property real adaptiveContentWidth: {
+        let total = 8;
+        for (let i = 0; i < root.items.length; i++) total += root.adaptiveSegmentWidth(i);
+        return total;
+    }
+    readonly property real adaptiveScale: root.adaptiveContentWidth > 8 && width > 8
+        ? Math.min(1, (width - 8) / (root.adaptiveContentWidth - 8))
+        : 1
 
-    implicitWidth: 320
-    implicitHeight: 48
+    function adaptiveSegmentWidth(index) {
+        const item = root.items[index] ?? {};
+        const labelWidth = String(item.label ?? "").length * 7.6;
+        const iconWidth = item.icon ? 25 : 0;
+        const count = Number(item.count ?? -1);
+        const countWidth = count >= 0 ? 21 + String(count).length * 6.1 : 0;
+        const countGap = count >= 0 ? 7 : 0;
+        return 32 + iconWidth + labelWidth + countGap + countWidth;
+    }
+
+    function adaptiveSegmentX(index) {
+        let x = 4;
+        for (let i = 0; i < index; i++) x += root.adaptiveSegmentWidth(i) * root.adaptiveScale;
+        return x;
+    }
+
+    implicitWidth: root.adaptiveSegments ? root.adaptiveContentWidth : 320
+    implicitHeight: root.controlHeight
 
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: Appearance.m3colors.m3surfaceContainerHigh
+        color: root.trackColor
         border.width: 1
-        border.color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.5)
+        border.color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, root.trackBorderAlpha)
     }
 
     Rectangle {
         id: thumb
         y: 4
         height: parent.height - 8
-        width: root.segmentWidth
-        x: 4 + root.currentIndex * root.segmentWidth
+        width: root.adaptiveSegments
+            ? root.adaptiveSegmentWidth(root.currentIndex) * root.adaptiveScale
+            : root.segmentWidth
+        x: root.adaptiveSegments
+            ? root.adaptiveSegmentX(root.currentIndex)
+            : 4 + root.currentIndex * root.segmentWidth
         radius: height / 2
         color: Appearance.m3colors.m3secondaryContainer
 
@@ -71,7 +104,9 @@ Item {
 
                 readonly property bool current: segment.index === root.currentIndex
 
-                width: root.segmentWidth
+                width: root.adaptiveSegments
+                    ? root.adaptiveSegmentWidth(segment.index) * root.adaptiveScale
+                    : root.segmentWidth
                 height: root.height
 
                 HoverHandler {
@@ -91,6 +126,7 @@ Item {
                 }
 
                 Row {
+                    id: segmentRow
                     anchors.centerIn: parent
                     spacing: 7
 

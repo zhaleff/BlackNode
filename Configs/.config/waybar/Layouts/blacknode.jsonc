@@ -34,7 +34,7 @@
   },
   "group/hollow-center-2": {
     "orientation": "horizontal",
-    "modules": ["idle_inhibitor"]
+    "modules": ["custom/idle"]
   },
 
 
