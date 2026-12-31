@@ -264,20 +264,6 @@ PanelWindow {
                     }
                 }
 
-                Rectangle {
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        bottom: parent.bottom
-                    }
-                    height: 28
-                    visible: root.filteredEntries.length > 0
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
-                    }
-                }
-
                 ColumnLayout {
                     anchors.centerIn: parent
                     width: parent.width
