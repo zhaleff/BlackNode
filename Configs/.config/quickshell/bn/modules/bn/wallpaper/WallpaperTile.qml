@@ -75,6 +75,7 @@ ClippingRectangle {
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
         onPositionChanged: mouse => {
             const scene = mapToItem(null, mouse.x, mouse.y);
             root.hovered(scene.x, scene.y);
