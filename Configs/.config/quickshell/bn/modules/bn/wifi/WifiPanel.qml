@@ -58,22 +58,23 @@ PanelWindow {
         });
     }
 
-    readonly property real maxSurfaceHeight: Math.max(360, root.height - 96)
-    readonly property real maxListHeight: Math.max(96,
+    readonly property real maxSurfaceHeight: Math.max(240, root.height - 96)
+    readonly property real maxListHeight: Math.max(0,
         root.maxSurfaceHeight
         - 48
         - headerRow.implicitHeight
-        - 10
         - searchRow.implicitHeight
-        - 10
         - filterRow.implicitHeight
-        - 10
-        - 40) // room for the snackbar slot
+        - contentColumn.spacing * 3)
     readonly property real listAreaHeight: {
         if (!root.listsAvailable) return 0;
-        if (networkList.count === 0) return emptyState.implicitHeight;
-        return Math.max(76, Math.min(networkList.contentHeight, root.maxListHeight));
+        const content = networkList.count === 0 ? emptyState.implicitHeight : networkList.contentHeight;
+        return Math.min(root.maxListHeight, Math.max(76, content));
     }
+    readonly property real toastTextMaxWidth: Math.max(80,
+        Math.min(360, surface.width - 32 - 8 - 17 - 16))
+
+    onFilteredNetworksChanged: navigation.clamp()
 
     function closePanel() {
         if (root.closing) return;
@@ -81,8 +82,11 @@ PanelWindow {
     }
 
     function requestClose() {
-        if (root.passwordSsid !== "" || root.detailsConnection !== "") {
+        if (root.passwordSsid !== "") {
             root.passwordSsid = "";
+            return;
+        }
+        if (root.detailsConnection !== "") {
             root.detailsConnection = "";
             return;
         }
@@ -96,7 +100,7 @@ PanelWindow {
     }
 
     function togglePower() {
-        if (Wifi.toggle()) root.showToast(Wifi.enabled ? "Turning WiFi off" : "Turning WiFi on");
+        Wifi.toggle();
     }
 
     function scanNow() {
@@ -136,6 +140,20 @@ PanelWindow {
         Wifi.loadDetails(name);
     }
 
+    PanelNavigation {
+        id: navigation
+        list: networkList
+        searchField: searchField
+        modalOpen: root.passwordSsid !== "" || root.detailsConnection !== ""
+
+        onActivated: index => {
+            const network = root.filteredNetworks[index];
+            if (network) root.requestConnect(network);
+        }
+        onCloseRequested: root.requestClose()
+        onModalDismissRequested: root.requestClose()
+    }
+
     visible: true
     color: "transparent"
     WlrLayershell.namespace: "quickshell:wifi"
@@ -158,7 +176,11 @@ PanelWindow {
     Timer {
         id: readyTimer
         interval: 16
-        onTriggered: root.ready = true
+        onTriggered: {
+            root.ready = true;
+            navigation.clamp();
+            keyCatcher.forceActiveFocus();
+        }
     }
 
     Timer {
@@ -269,22 +291,11 @@ PanelWindow {
                     id: scanButton
                     implicitWidth: 40
                     implicitHeight: 40
-                    icon: root.scanning ? "progress_activity" : "radar"
+                    icon: "radar"
                     label: root.scanning ? "Scanning for networks" : "Scan for networks"
                     variant: root.scanning ? "tonal" : "standard"
                     enabled: Wifi.ok && Wifi.enabled
                     onClicked: if (!root.scanning) root.scanNow()
-
-                    NumberAnimation {
-                        target: scanButton
-                        property: "iconRotation"
-                        from: 0
-                        to: 360
-                        duration: 900
-                        loops: Animation.Infinite
-                        running: root.scanning
-                        onRunningChanged: if (!running) scanButton.iconRotation = 0
-                    }
                 }
 
                 M3IconButton {
@@ -303,27 +314,21 @@ PanelWindow {
                 visible: root.listsAvailable
                 spacing: 10
 
-                Item {
+                M3SearchField {
+                    id: searchField
                     Layout.fillWidth: true
-                    implicitHeight: 48
+                    placeholder: "Search networks"
+                    containerColor: Appearance.m3colors.m3surfaceContainerLow
+                    keyHandler: event => navigation.handleKey(event)
+                    onTextChanged: root.query = text
+                }
 
-                    M3SearchField {
-                        anchors.fill: parent
-                        placeholder: "Search networks"
-                        onTextChanged: root.query = text
-                    }
-
-                    M3LoadingIndicator {
-                        anchors {
-                            right: parent.right
-                            rightMargin: 10
-                            verticalCenter: parent.verticalCenter
-                        }
-                        visible: root.scanning
-                        size: 28
-                        running: root.scanning
-                        label: "Scanning for WiFi networks"
-                    }
+                M3LoadingIndicator {
+                    Layout.alignment: Qt.AlignVCenter
+                    visible: root.scanning
+                    size: 28
+                    running: root.scanning
+                    label: "Scanning for WiFi networks"
                 }
             }
 
@@ -407,7 +412,9 @@ PanelWindow {
                                 network: networkWrapper.modelData
                                 index: networkWrapper.index
                                 count: root.filteredNetworks.length
+                                selected: navigation.selectedIndex === networkWrapper.index
                                 busy: root.busySsid === networkWrapper.modelData.ssid
+                                onHovered: (sceneX, sceneY) => navigation.hover(networkWrapper.index, sceneX, sceneY)
                                 showDetails: networkWrapper.modelData.saved === true
                                     || networkWrapper.modelData.active === true
                                 onConnectRequested: root.requestConnect(networkWrapper.modelData)
@@ -432,19 +439,6 @@ PanelWindow {
                         onActionRequested: root.scanNow()
                     }
 
-                    Rectangle {
-                        anchors {
-                            left: parent.left
-                            right: parent.right
-                            bottom: parent.bottom
-                        }
-                        height: 16
-                        visible: networkList.count > 0
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
-                        }
-                    }
                 }
 
             }
@@ -493,6 +487,8 @@ PanelWindow {
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, root.toastTextMaxWidth)
+                    elide: Text.ElideRight
                     text: root.toast
                     font.pixelSize: 12
                     font.weight: 600
@@ -501,37 +497,48 @@ PanelWindow {
             }
         }
 
-        WifiPasswordSheet {
+        Item {
+            id: keyCatcher
             anchors.fill: parent
-            z: 10
-            ssid: root.passwordSsid
-            error: root.passwordError
-            busy: root.busySsid === root.passwordSsid && root.passwordSsid.length > 0
-            onCloseRequested: root.passwordSsid = ""
-            onConnectRequested: (ssid, password) => root.connectNetwork(ssid, password)
+            focus: true
+            Keys.onPressed: event => {
+                if (navigation.handleKey(event)) event.accepted = true;
+            }
         }
+    }
 
-        WifiDetailsSheet {
-            anchors.fill: parent
-            z: 10
-            connection: root.detailsConnection
-            details: Wifi.details
-            isCurrent: root.detailsConnection === Wifi.activeSsid
-            liveInfo: ({
-                ip: Wifi.ip,
-                gateway: Wifi.gateway,
-                dns: Wifi.dns,
-                mac: Wifi.mac
-            })
-            busyKey: root.detailsBusyKey
-            error: root.detailsError
-            onCloseRequested: root.detailsConnection = ""
-            onOptionRequested: (name, key, value) => {
-                if (Wifi.setOption(name, key, value)) root.detailsBusyKey = key;
-            }
-            onForgetRequested: name => {
-                if (Wifi.forget(name)) root.detailsBusyKey = "forget";
-            }
+    // Sheets live above the panel surface so their content-sized dialogs are
+    // never clipped by the list panel height.
+    WifiPasswordSheet {
+        anchors.fill: parent
+        z: 30
+        ssid: root.passwordSsid
+        error: root.passwordError
+        busy: root.busySsid === root.passwordSsid && root.passwordSsid.length > 0
+        onCloseRequested: root.passwordSsid = ""
+        onConnectRequested: (ssid, password) => root.connectNetwork(ssid, password)
+    }
+
+    WifiDetailsSheet {
+        anchors.fill: parent
+        z: 30
+        connection: root.detailsConnection
+        details: Wifi.details
+        isCurrent: root.detailsConnection === Wifi.activeSsid
+        liveInfo: ({
+            ip: Wifi.ip,
+            gateway: Wifi.gateway,
+            dns: Wifi.dns,
+            mac: Wifi.mac
+        })
+        busyKey: root.detailsBusyKey
+        error: root.detailsError
+        onCloseRequested: root.detailsConnection = ""
+        onOptionRequested: (name, key, value) => {
+            if (Wifi.setOption(name, key, value)) root.detailsBusyKey = key;
+        }
+        onForgetRequested: name => {
+            if (Wifi.forget(name)) root.detailsBusyKey = "forget";
         }
     }
 }

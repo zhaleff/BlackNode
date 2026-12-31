@@ -51,10 +51,19 @@ Item {
         id: sheet
         anchors.centerIn: parent
         width: Math.min(parent.width - 48, 440)
-        implicitHeight: formColumn.implicitHeight + 32
+        height: Math.min(parent.height - 48, formColumn.implicitHeight + 32)
         radius: 28
         color: Appearance.m3colors.m3surfaceContainerHigh
+        clip: true
         scale: root.active ? 1 : 0.94
+
+        Behavior on height {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.snappy
+            }
+        }
 
         Behavior on scale {
             SpringAnimation { spring: 4; damping: 0.62 }
