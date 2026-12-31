@@ -1,102 +1,102 @@
 [mgr]
-cwd = { fg = "#e0bdcb" }
+cwd = { fg = "#b0cccb" }
 
-hovered         = { fg = "#521d3a", bg = "#feb0d3" }
-preview_hovered = { fg = "#eedfe3", bg = "#30282b" }
+hovered         = { fg = "#003737", bg = "#80d4d5" }
+preview_hovered = { fg = "#dde4e3", bg = "#252b2b" }
 
-find_keyword  = { fg = "#f2bb99", bold = true, italic = true }
-find_position = { fg = "#e0bdcb", bg = "reset", italic = true }
+find_keyword  = { fg = "#b3c8e9", bold = true, italic = true }
+find_position = { fg = "#b0cccb", bg = "reset", italic = true }
 
-marker_copied   = { fg = "#f2bb99", bg = "#f2bb99" }
+marker_copied   = { fg = "#b3c8e9", bg = "#b3c8e9" }
 marker_cut      = { fg = "#ffb4ab", bg = "#ffb4ab" }
-marker_marked   = { fg = "#e0bdcb", bg = "#e0bdcb" }
-marker_selected = { fg = "#feb0d3", bg = "#feb0d3" }
+marker_marked   = { fg = "#b0cccb", bg = "#b0cccb" }
+marker_selected = { fg = "#80d4d5", bg = "#80d4d5" }
 
-count_copied   = { fg = "#492810", bg = "#f2bb99" }
+count_copied   = { fg = "#1d314b", bg = "#b3c8e9" }
 count_cut      = { fg = "#690005", bg = "#ffb4ab" }
-count_selected = { fg = "#521d3a", bg = "#feb0d3" }
+count_selected = { fg = "#003737", bg = "#80d4d5" }
 
 border_symbol = "│"
-border_style  = { fg = "#504348" }
+border_style  = { fg = "#3f4948" }
 
 [mode]
-normal_main = { fg = "#521d3a", bg = "#feb0d3", bold = true }
-normal_alt  = { fg = "#feb0d3", bg = "#251d20" }
+normal_main = { fg = "#003737", bg = "#80d4d5", bold = true }
+normal_alt  = { fg = "#80d4d5", bg = "#1a2121" }
 
-select_main = { fg = "#412a34", bg = "#e0bdcb", bold = true }
-select_alt  = { fg = "#e0bdcb", bg = "#251d20" }
+select_main = { fg = "#1b3435", bg = "#b0cccb", bold = true }
+select_alt  = { fg = "#b0cccb", bg = "#1a2121" }
 
-unset_main  = { fg = "#492810", bg = "#f2bb99", bold = true }
-unset_alt   = { fg = "#f2bb99", bg = "#251d20" }
+unset_main  = { fg = "#1d314b", bg = "#b3c8e9", bold = true }
+unset_alt   = { fg = "#b3c8e9", bg = "#1a2121" }
 
 [status]
 separator_open  = ""
 separator_close = ""
 
-progress_label  = { fg = "#eedfe3", bold = true }
-progress_normal = { fg = "#feb0d3", bg = "#30282b" }
-progress_error  = { fg = "#ffb4ab", bg = "#30282b" }
+progress_label  = { fg = "#dde4e3", bold = true }
+progress_normal = { fg = "#80d4d5", bg = "#252b2b" }
+progress_error  = { fg = "#ffb4ab", bg = "#252b2b" }
 
-perm_type  = { fg = "#feb0d3" }
-perm_read  = { fg = "#f2bb99" }
+perm_type  = { fg = "#80d4d5" }
+perm_read  = { fg = "#b3c8e9" }
 perm_write = { fg = "#ffb4ab" }
-perm_exec  = { fg = "#e0bdcb" }
-perm_sep   = { fg = "#9d8d92" }
+perm_exec  = { fg = "#b0cccb" }
+perm_sep   = { fg = "#899392" }
 
 [input]
-border   = { fg = "#feb0d3" }
-title    = { fg = "#feb0d3" }
-value    = { fg = "#eedfe3" }
+border   = { fg = "#80d4d5" }
+title    = { fg = "#80d4d5" }
+value    = { fg = "#dde4e3" }
 selected = { reversed = true }
 
 [pick]
-border   = { fg = "#feb0d3" }
-active   = { fg = "#e0bdcb", bold = true }
-inactive = { fg = "#d4c2c8" }
+border   = { fg = "#80d4d5" }
+active   = { fg = "#b0cccb", bold = true }
+inactive = { fg = "#bec8c8" }
 
 [confirm]
-border     = { fg = "#feb0d3" }
-title      = { fg = "#feb0d3" }
-content    = { fg = "#eedfe3" }
-list       = { fg = "#eedfe3" }
-btn_yes    = { fg = "#521d3a", bg = "#feb0d3", bold = true }
-btn_no     = { fg = "#d4c2c8", bg = "#30282b" }
+border     = { fg = "#80d4d5" }
+title      = { fg = "#80d4d5" }
+content    = { fg = "#dde4e3" }
+list       = { fg = "#dde4e3" }
+btn_yes    = { fg = "#003737", bg = "#80d4d5", bold = true }
+btn_no     = { fg = "#bec8c8", bg = "#252b2b" }
 
 [completion]
-border = { fg = "#feb0d3" }
+border = { fg = "#80d4d5" }
 
 [tasks]
-border  = { fg = "#feb0d3" }
-title   = { fg = "#feb0d3" }
-hovered = { fg = "#ffd8e7", bg = "#6d3351" }
+border  = { fg = "#80d4d5" }
+title   = { fg = "#80d4d5" }
+hovered = { fg = "#9cf1f1", bg = "#004f50" }
 
 [which]
-mask            = { bg = "#251d20" }
-cand            = { fg = "#e0bdcb" }
-rest            = { fg = "#d4c2c8" }
-desc            = { fg = "#f2bb99" }
+mask            = { bg = "#1a2121" }
+cand            = { fg = "#b0cccb" }
+rest            = { fg = "#bec8c8" }
+desc            = { fg = "#b3c8e9" }
 separator       = "  "
-separator_style = { fg = "#9d8d92" }
+separator_style = { fg = "#899392" }
 
 [help]
-on      = { fg = "#e0bdcb" }
-run     = { fg = "#f2bb99" }
-desc    = { fg = "#d4c2c8" }
-hovered = { bg = "#30282b", bold = true }
-footer  = { fg = "#eedfe3", bg = "#251d20" }
+on      = { fg = "#b0cccb" }
+run     = { fg = "#b3c8e9" }
+desc    = { fg = "#bec8c8" }
+hovered = { bg = "#252b2b", bold = true }
+footer  = { fg = "#dde4e3", bg = "#1a2121" }
 
 [notify]
-title_info  = { fg = "#e0bdcb" }
-title_warn  = { fg = "#f2bb99" }
+title_info  = { fg = "#b0cccb" }
+title_warn  = { fg = "#b3c8e9" }
 title_error = { fg = "#ffb4ab" }
 
 [filetype]
 rules = [
-	{ mime = "image/*", fg = "#e0bdcb" },
-	{ mime = "{audio,video}/*", fg = "#f2bb99" },
+	{ mime = "image/*", fg = "#b0cccb" },
+	{ mime = "{audio,video}/*", fg = "#b3c8e9" },
 	{ mime = "application/*zip", fg = "#ffb4ab" },
 	{ mime = "application/x-{tar,bzip*,7z-compressed,xz,rar}", fg = "#ffb4ab" },
-	{ mime = "application/{pdf,doc,rtf}", fg = "#feb0d3" },
-	{ name = "*/", fg = "#feb0d3" },
-	{ name = "*", fg = "#eedfe3" }
+	{ mime = "application/{pdf,doc,rtf}", fg = "#80d4d5" },
+	{ name = "*/", fg = "#80d4d5" },
+	{ name = "*", fg = "#dde4e3" }
 ]
