@@ -20,9 +20,9 @@ PanelWindow {
     property bool refreshing: false
     property int filterIndex: 0
     property string query: ""
-    property int expandedId: -1
     property bool confirmingClear: false
     property bool modalMounted: false
+    property string clearScope: "all"
     property bool emptyMounted: true
     property bool opening: true
     property real refreshStartedAt: 0
@@ -69,6 +69,79 @@ PanelWindow {
         let count = 0;
         for (const group of root.groups) count += group.items.length;
         return count;
+    }
+
+    // Live clear scopes for the modal. Counts mirror NotificationHistory's
+    // clear(), clearOlder(5) and clearNonUrgent() so labels match what runs.
+    function countOlderThan(minutes) {
+        if (!root.bootEpoch) return 0;
+        const nowSinceBoot = Date.now() / 1000 - root.bootEpoch;
+        return root.items.filter(item =>
+            nowSinceBoot - Number(item.timestamp) / 1000000 > minutes * 60).length;
+    }
+    readonly property int nonUrgentCount: root.itemCount - root.criticalCount
+    readonly property int olderCount: root.countOlderThan(5)
+    readonly property var clearOptions: [
+        {
+            scope: "all",
+            icon: "delete_sweep",
+            label: "Everything",
+            detail: `${root.itemCount} ${root.itemCount === 1 ? "notification" : "notifications"} in total`,
+            count: root.itemCount
+        },
+        {
+            scope: "older",
+            icon: "history",
+            label: "Older than 5 min",
+            detail: `${root.olderCount} matching`,
+            count: root.olderCount
+        },
+        {
+            scope: "nonurgent",
+            icon: "mark_chat_unread",
+            label: "Non-urgent only",
+            detail: `${root.nonUrgentCount} non-urgent`
+                + (root.criticalCount > 0 ? ` · keeps ${root.criticalCount} critical` : ""),
+            count: root.nonUrgentCount
+        }
+    ]
+    readonly property int selectedClearCount: {
+        if (root.clearScope === "older") return root.olderCount;
+        if (root.clearScope === "nonurgent") return root.nonUrgentCount;
+        return root.itemCount;
+    }
+    readonly property string confirmClearLabel: {
+        if (root.selectedClearCount <= 0) return "Nothing to clear";
+        if (root.clearScope === "older") return `Clear ${root.selectedClearCount} older`;
+        if (root.clearScope === "nonurgent") return `Clear ${root.selectedClearCount} non-urgent`;
+        return `Clear ${root.selectedClearCount}`;
+    }
+
+    function openClearModal() {
+        if (root.itemCount === 0) return;
+        root.clearScope = "all";
+        root.confirmingClear = true;
+    }
+
+    function confirmClearSelection() {
+        if (root.selectedClearCount <= 0) return;
+        const scope = root.clearScope;
+        root.confirmingClear = false;
+        if (scope === "older") root.clearOlderRequested();
+        else if (scope === "nonurgent") root.clearNonUrgentRequested();
+        else root.clearRequested();
+    }
+
+    function stepClearScope(delta) {
+        const n = root.clearOptions.length;
+        const idx = root.clearOptions.findIndex(o => o.scope === root.clearScope);
+        for (let step = 1; step <= n; step++) {
+            const candidate = root.clearOptions[((idx < 0 ? 0 : idx) + delta * step + n * 2) % n];
+            if (candidate.count > 0) {
+                root.clearScope = candidate.scope;
+                return;
+            }
+        }
     }
 
     signal closeFinished()
@@ -134,9 +207,16 @@ PanelWindow {
         if (root.confirmingClear) {
             modalCloseTimer.stop();
             root.modalMounted = true;
-        } else if (root.modalMounted) {
-            modalCloseTimer.restart();
+            Qt.callLater(() => modalOverlay.forceActiveFocus());
+        } else {
+            if (root.modalMounted) modalCloseTimer.restart();
+            searchField.forceFocus();
         }
+    }
+    onSelectedClearCountChanged: {
+        if (!root.confirmingClear || root.selectedClearCount > 0) return;
+        const fallback = root.clearOptions.find(o => o.count > 0);
+        if (fallback) root.clearScope = fallback.scope;
     }
 
     PanelNavigation {
@@ -147,12 +227,6 @@ PanelWindow {
         tabCount: 2
         modalOpen: root.confirmingClear
 
-        onActivated: index => {
-            const group = root.groups[index];
-            if (!group || group.items.length === 0) return;
-            const id = group.items[0].id;
-            root.expandedId = root.expandedId === id ? -1 : id;
-        }
         onCloseRequested: root.requestClose()
         onModalDismissRequested: root.confirmingClear = false
         onTabRequested: index => root.filterIndex = index
@@ -222,7 +296,10 @@ PanelWindow {
         opened: root.ready && !root.closing
         surfaceWidth: Math.min(parent.width - 64, 820)
         surfaceHeight: Math.min(parent.height - 100, 680)
-        onCloseRequested: root.requestClose()
+        onCloseRequested: {
+            if (root.confirmingClear) root.confirmingClear = false;
+            else root.requestClose();
+        }
         onClosed: root.closeFinished()
 
         ColumnLayout {
@@ -238,34 +315,14 @@ PanelWindow {
                 icon: DoNotDisturb.paused ? "notifications_off" : "notifications"
                 iconPoints: 6 // M3E Cookie6Sided
 
-                M3SplitButton {
+                M3Button {
                     Layout.alignment: Qt.AlignVCenter
-                    text: "Clear"
+                    label: "Clear"
                     icon: "delete_sweep"
                     variant: "tonal"
-                    primaryEnabled: root.itemCount > 0
-                    menuItems: [
-                        { text: "Clear older than 5 min", icon: "history", action: "older" },
-                        { text: "Clear non-urgent", icon: "mark_chat_unread", action: "nonurgent" },
-                        {
-                            text: DoNotDisturb.paused ? "Resume notifications" : "Pause notifications",
-                            icon: DoNotDisturb.paused ? "notifications" : "notifications_off",
-                            action: "dnd"
-                        },
-                        { text: "Refresh history", icon: "refresh", action: "refresh" }
-                    ]
-                    onClicked: root.confirmingClear = true
-                    onActionTriggered: action => {
-                        if (action === "older") {
-                            root.clearOlderRequested();
-                        } else if (action === "nonurgent") {
-                            root.clearNonUrgentRequested();
-                        } else if (action === "dnd") {
-                            root.dndToggleRequested();
-                        } else if (action === "refresh") {
-                            root.triggerRefresh();
-                        }
-                    }
+                    buttonHeight: 40
+                    enabled: root.itemCount > 0
+                    onClicked: root.openClearModal()
                 }
 
                 M3RefreshButton {
@@ -289,16 +346,37 @@ PanelWindow {
                 id: searchField
                 Layout.fillWidth: true
                 placeholder: "Search notifications"
+                fieldHeight: 44
+                containerColor: Appearance.m3colors.m3surfaceContainerLow
                 keyHandler: event => navigation.handleKey(event)
                 onTextChanged: root.query = text
             }
 
-            M3SectionSwitch {
-                id: filterTabs
+            RowLayout {
                 Layout.fillWidth: true
-                items: root.filterItems
-                currentIndex: root.filterIndex
-                onSelected: index => root.filterIndex = index
+                spacing: 12
+
+                M3SectionSwitch {
+                    id: filterTabs
+                    Layout.preferredWidth: 340
+                    controlHeight: 40
+                    trackColor: Appearance.m3colors.m3surfaceContainer
+                    trackBorderAlpha: 0.35
+                    items: root.filterItems
+                    currentIndex: root.filterIndex
+                    onSelected: index => root.filterIndex = index
+                }
+
+                Item { Layout.fillWidth: true }
+
+                M3Button {
+                    Layout.alignment: Qt.AlignVCenter
+                    label: DoNotDisturb.paused ? "Resume notifications" : "Pause notifications"
+                    icon: DoNotDisturb.paused ? "notifications" : "notifications_off"
+                    variant: DoNotDisturb.paused ? "tonal" : "text"
+                    buttonHeight: 40
+                    onClicked: root.dndToggleRequested()
+                }
             }
 
             Item {
@@ -329,12 +407,9 @@ PanelWindow {
                             animateIn: root.opening
                             staggerBase: groupWrapper.index * 3
                             selected: navigation.selectedIndex === groupWrapper.index
-                            expandedId: root.expandedId
                             ageFormatter: timestamp => root.formatAge(timestamp)
-                            onDismissRequested: appname => root.groupRemoveRequested(appname)
                             onHovered: (sceneX, sceneY) => navigation.hover(groupWrapper.index, sceneX, sceneY)
                             onSelectRequested: navigation.select(groupWrapper.index)
-                            onExpandRequested: id => root.expandedId = root.expandedId === id ? -1 : id
                             onRemoveRequested: id => root.removeRequested(id)
                         }
                     }
@@ -387,27 +462,37 @@ PanelWindow {
                     }
                 }
 
-                Rectangle {
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        bottom: parent.bottom
-                    }
-                    height: 16
-                    visible: groupList.count > 0
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
-                    }
-                }
             }
         }
 
         Item {
+            id: modalOverlay
             anchors.fill: parent
             z: 11
             visible: root.modalMounted
             opacity: root.confirmingClear ? 1 : 0
+
+            Keys.onShortcutOverride: event => {
+                // Consume Escape so PanelSurface's Shortcut doesn't close the
+                // whole panel while only the dialog should dismiss.
+                if (event.key === Qt.Key_Escape) event.accepted = true;
+            }
+
+            Keys.onPressed: event => {
+                if (event.key === Qt.Key_Escape) {
+                    root.confirmingClear = false;
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
+                    root.stepClearScope(event.modifiers & Qt.ShiftModifier ? -1 : 1);
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) {
+                    root.stepClearScope(-1);
+                    event.accepted = true;
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    root.confirmClearSelection();
+                    event.accepted = true;
+                }
+            }
 
             Behavior on opacity {
                 NumberAnimation {
@@ -420,7 +505,7 @@ PanelWindow {
             Rectangle {
                 anchors.fill: parent
                 radius: 28
-                color: Appearance.withAlpha(Appearance.m3colors.m3scrim, 0.35)
+                color: Appearance.withAlpha(Appearance.m3colors.m3scrim, 0.4)
 
                 MouseArea {
                     anchors.fill: parent
@@ -429,15 +514,30 @@ PanelWindow {
                 }
             }
 
-            M3Card {
+            Rectangle {
+                id: clearDialog
                 anchors.centerIn: parent
-                width: Math.min(420, parent.width - 64)
-                implicitHeight: confirmColumn.implicitHeight + 40
+                // Adapts to panel bounds and to its content's height at that width.
+                width: Math.min(parent.width - 40, Math.max(360, parent.width * 0.56))
+                height: dialogColumn.implicitHeight + 48
                 radius: 28
-                scale: root.confirmingClear ? 1 : 0.92
+                color: Appearance.m3colors.m3surfaceContainerHigh
+                scale: root.confirmingClear ? 1 : 0.94
+                clip: true
+
+                Accessible.role: Accessible.Dialog
+                Accessible.name: "Clear notifications"
 
                 Behavior on scale {
-                    SpringAnimation { spring: 3.2; damping: 0.62 }
+                    SpringAnimation { spring: 3.4; damping: 0.62 }
+                }
+
+                Behavior on height {
+                    NumberAnimation {
+                        duration: 220
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Appearance.animationCurves.snappy
+                    }
                 }
 
                 MouseArea {
@@ -448,45 +548,195 @@ PanelWindow {
                 }
 
                 ColumnLayout {
-                    id: confirmColumn
+                    id: dialogColumn
                     anchors {
                         left: parent.left
                         right: parent.right
                         top: parent.top
-                        margins: 20
+                        margins: 24
                     }
-                    spacing: 12
+                    spacing: 16
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: 10
+                        spacing: 14
 
                         M3CookieBadge {
-                            size: 40
+                            Layout.alignment: Qt.AlignTop
+                            size: 44
                             points: 6
-                            icon: "delete"
+                            icon: "delete_sweep"
+                            containerColor: Appearance.m3colors.m3errorContainer
+                            iconColor: Appearance.m3colors.m3onErrorContainer
                         }
 
-                        StyledText {
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            text: "Clear notifications?"
-                            font.pixelSize: 16
-                            font.weight: 600
-                            color: Appearance.m3colors.m3onSurface
+                            Layout.alignment: Qt.AlignVCenter
+                            spacing: 2
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: "Clear notifications"
+                                font.pixelSize: 20
+                                font.weight: 700
+                                wrapMode: Text.Wrap
+                                color: Appearance.m3colors.m3onSurface
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: `Choose what to remove · ${root.itemCount} in history`
+                                    + (root.criticalCount > 0 ? ` (${root.criticalCount} critical)` : "")
+                                font.pixelSize: 12
+                                wrapMode: Text.Wrap
+                                color: Appearance.m3colors.m3onSurfaceVariant
+                            }
                         }
                     }
 
-                    StyledText {
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        text: "This will remove all notifications from history."
-                        font.pixelSize: 12
-                        wrapMode: Text.Wrap
-                        color: Appearance.m3colors.m3onSurfaceVariant
+                        spacing: 4
+
+                        Repeater {
+                            model: root.clearOptions
+
+                            delegate: Rectangle {
+                                id: optionRow
+                                required property var modelData
+                                required property int index
+
+                                readonly property bool selected: root.clearScope === modelData.scope
+                                readonly property bool optionEnabled: modelData.count > 0
+
+                                Layout.fillWidth: true
+                                implicitHeight: optionRowLayout.implicitHeight + 24
+                                radius: selected ? 20 : 14
+                                color: selected
+                                    ? Appearance.m3colors.m3secondaryContainer
+                                    : "transparent"
+                                opacity: optionEnabled ? 1 : 0.45
+                                clip: true
+
+                                Accessible.role: Accessible.RadioButton
+                                Accessible.name: modelData.label
+                                Accessible.description: modelData.detail
+                                Accessible.checked: optionRow.selected
+
+                                Behavior on color { ColorAnimation { duration: 180 } }
+                                Behavior on radius { NumberAnimation { duration: 180 } }
+                                Behavior on opacity { NumberAnimation { duration: 140 } }
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: parent.radius
+                                    color: Appearance.m3colors.m3onSurface
+                                    opacity: optionRow.optionEnabled
+                                        ? optionMouse.pressed ? 0.1 : optionHover.hovered && !optionRow.selected ? 0.05 : 0
+                                        : 0
+
+                                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                                }
+
+                                RowLayout {
+                                    id: optionRowLayout
+                                    anchors {
+                                        left: parent.left
+                                        right: parent.right
+                                        top: parent.top
+                                        margins: 12
+                                    }
+                                    spacing: 12
+
+                                    MaterialSymbol {
+                                        Layout.alignment: Qt.AlignTop
+                                        Layout.topMargin: 1
+                                        text: optionRow.modelData.icon
+                                        iconSize: 20
+                                        fill: optionRow.selected ? 1 : 0
+                                        color: optionRow.selected
+                                            ? Appearance.m3colors.m3onSecondaryContainer
+                                            : Appearance.m3colors.m3onSurfaceVariant
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: optionRow.modelData.label
+                                            font.pixelSize: 14
+                                            font.weight: 600
+                                            wrapMode: Text.Wrap
+                                            color: optionRow.selected
+                                                ? Appearance.m3colors.m3onSecondaryContainer
+                                                : Appearance.m3colors.m3onSurface
+                                        }
+
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: optionRow.modelData.detail
+                                            font.pixelSize: 12
+                                            wrapMode: Text.Wrap
+                                            color: optionRow.selected
+                                                ? Appearance.m3colors.m3onSecondaryContainer
+                                                : Appearance.m3colors.m3onSurfaceVariant
+                                            opacity: optionRow.selected ? 0.9 : 1
+                                        }
+                                    }
+
+                                    // M3 radio indicator: outer ring + inner dot.
+                                    Rectangle {
+                                        Layout.alignment: Qt.AlignVCenter
+                                        implicitWidth: 20
+                                        implicitHeight: 20
+                                        radius: 10
+                                        color: "transparent"
+                                        border.width: 2
+                                        border.color: optionRow.selected
+                                            ? Appearance.m3colors.m3onSecondaryContainer
+                                            : Appearance.m3colors.m3onSurfaceVariant
+
+                                        Rectangle {
+                                            anchors.centerIn: parent
+                                            width: 10
+                                            height: 10
+                                            radius: 5
+                                            color: Appearance.m3colors.m3onSecondaryContainer
+                                            scale: optionRow.selected ? 1 : 0
+
+                                            Behavior on scale {
+                                                SpringAnimation { spring: 3.6; damping: 0.5 }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                HoverHandler {
+                                    id: optionHover
+                                    enabled: optionRow.optionEnabled
+                                    cursorShape: Qt.PointingHandCursor
+                                }
+
+                                MouseArea {
+                                    id: optionMouse
+                                    anchors.fill: parent
+                                    enabled: optionRow.optionEnabled
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.clearScope = optionRow.modelData.scope
+                                }
+                            }
+                        }
                     }
 
                     RowLayout {
-                        Layout.alignment: Qt.AlignRight
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
                         spacing: 8
+
+                        Item { Layout.fillWidth: true }
 
                         M3Button {
                             label: "Cancel"
@@ -496,14 +746,13 @@ PanelWindow {
                         }
 
                         M3Button {
-                            label: "Clear"
-                            icon: "delete_sweep"
+                            label: root.confirmClearLabel
+                            icon: "delete"
                             variant: "filled"
+                            destructive: true
                             buttonHeight: 40
-                            onClicked: {
-                                root.confirmingClear = false;
-                                root.clearRequested();
-                            }
+                            enabled: root.selectedClearCount > 0
+                            onClicked: root.confirmClearSelection()
                         }
                     }
                 }

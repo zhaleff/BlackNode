@@ -1,45 +1,45 @@
 import qs.modules.common
 import qs.modules.common.widgets
-import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Layouts
 
-// One notification row: app icon or cover image, time, summary, expandable
-// body and dismiss. Rows group into a connected M3E list.
+// One notification row: cookie + contained app icon, summary with inline
+// age, full body text and a dismiss button revealed only on hover.
 ExpressiveListItem {
     id: card
 
     required property var notification
 
-    property bool expanded: false
     property bool animateIn: false
     property int staggerMs: 0
     property string timeLabel: ""
     padding: 14
-    outerRadius: 20
-    innerRadius: 5
-    hoverRadius: 18
+    outerRadius: 16
+    innerRadius: 4
+    hoverRadius: 12
+    interactive: false
 
     readonly property bool critical: (card.notification.urgency ?? "").toUpperCase() === "CRITICAL"
     readonly property string summaryText: card.notification.summary ?? ""
     readonly property string bodyText: card.notification.body ?? ""
     readonly property string iconPath: card.notification.icon ?? ""
-    readonly property bool expandable: card.bodyText.length > 0 && card.bodyText !== card.summaryText
     readonly property bool hasImagePath: card.iconPath.startsWith("/") || card.iconPath.startsWith("file://")
     readonly property string iconSource: card.iconPath.length === 0
         ? ""
         : card.iconPath.startsWith("file://")
             ? card.iconPath
             : "file://" + card.iconPath
-    // Icon rides the app-name line on tall cards, stays centered on compact ones.
-    readonly property bool multiline: card.expanded || summaryLabel.lineCount + bodyLabel.lineCount > 2
+    readonly property bool showActions: cardHover.hovered || removeButton.hovered
 
-    signal expandRequested()
     signal removeRequested()
 
     opacity: 1
     property real entrance: 0
     transform: Translate { y: card.entrance }
+
+    HoverHandler {
+        id: cardHover
+    }
 
     // Entrance plays only on the panel's initial reveal. Model resets from
     // search, filtering, refresh or deletion must not replay every row.
@@ -54,10 +54,6 @@ ExpressiveListItem {
         id: appearDelay
         interval: card.staggerMs
         onTriggered: appear.start()
-    }
-
-    onClicked: {
-        if (card.expandable) card.expandRequested();
     }
 
     ParallelAnimation {
@@ -99,11 +95,11 @@ ExpressiveListItem {
 
         Item {
             id: leading
-            Layout.alignment: card.multiline ? Qt.AlignTop : Qt.AlignVCenter
+            Layout.alignment: Qt.AlignTop
             implicitWidth: 60
             implicitHeight: 60
 
-            // M3E Cookie7Sided badge: app symbol, or cover art clipped to it.
+            // M3E Cookie7Sided badge: app symbol, or icon inside it.
             CookieShape {
                 anchors.fill: parent
                 points: 7 // M3E Cookie7Sided
@@ -115,25 +111,20 @@ ExpressiveListItem {
                 Behavior on color { ColorAnimation { duration: 240 } }
             }
 
+            // Dunst app icon: contained inside the cookie, never cropped or
+            // blown up to fill it like cover art.
             Image {
                 id: iconImage
-                anchors.fill: parent
+                anchors {
+                    fill: parent
+                    margins: 10
+                }
                 source: card.iconSource
-                sourceSize.width: 120
-                sourceSize.height: 120
-                fillMode: Image.PreserveAspectCrop
+                sourceSize.width: 80
+                sourceSize.height: 80
+                fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 visible: card.hasImagePath && status === Image.Ready
-                layer.enabled: visible
-                layer.effect: OpacityMask {
-                    maskSource: CookieShape {
-                        width: iconImage.width
-                        height: iconImage.height
-                        points: 7 // M3E Cookie7Sided
-                        alignToCorners: true
-                        color: "black"
-                    }
-                }
             }
 
             MaterialSymbol {
@@ -154,17 +145,29 @@ ExpressiveListItem {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignTop
-            spacing: 2
+            spacing: 4
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
 
                 StyledText {
+                    id: summaryLabel
                     Layout.fillWidth: true
+                    visible: card.summaryText.length > 0
+                    text: card.summaryText
+                    font.pixelSize: 15
+                    font.weight: 600
+                    lineHeight: 1.25
+                    wrapMode: Text.Wrap
+                    color: Appearance.m3colors.m3onSurface
+                }
+
+                StyledText {
+                    Layout.alignment: Qt.AlignTop
+                    visible: card.timeLabel.length > 0
                     text: card.timeLabel
                     font.pixelSize: 11
-                    elide: Text.ElideRight
                     color: card.critical
                         ? Appearance.m3colors.m3error
                         : Appearance.m3colors.m3onSurfaceVariant
@@ -172,36 +175,21 @@ ExpressiveListItem {
                 }
 
                 M3IconButton {
-                    visible: card.expandable
+                    id: removeButton
+                    Layout.alignment: Qt.AlignTop
                     implicitWidth: 28
                     implicitHeight: 28
                     iconSize: 18
-                    icon: "expand_more"
-                    iconRotation: card.expanded ? 180 : 0
-                    label: card.expanded ? "Collapse notification" : "Expand notification"
-                    onClicked: card.expandRequested()
-                }
-
-                M3IconButton {
-                    implicitWidth: 32
-                    implicitHeight: 32
-                    iconSize: 20
                     icon: "close"
                     label: "Remove notification"
+                    opacity: card.showActions ? 1 : 0
+                    enabled: card.showActions
                     onClicked: card.removeRequested()
-                }
-            }
 
-            StyledText {
-                id: summaryLabel
-                Layout.fillWidth: true
-                Layout.topMargin: 2
-                visible: card.summaryText.length > 0
-                text: card.summaryText
-                font.pixelSize: 15
-                font.weight: 600
-                wrapMode: Text.Wrap
-                color: Appearance.m3colors.m3onSurface
+                    Behavior on opacity {
+                        NumberAnimation { duration: 120 }
+                    }
+                }
             }
 
             StyledText {
@@ -212,18 +200,9 @@ ExpressiveListItem {
                 font.pixelSize: 13
                 lineHeight: 1.35
                 wrapMode: Text.Wrap
-                maximumLineCount: card.expanded ? 100 : 1
-                elide: Text.ElideRight
+                textFormat: Text.PlainText
                 color: Appearance.m3colors.m3onSurfaceVariant
-                opacity: card.expanded ? 1 : 0.72
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: 180
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.animationCurves.snappy
-                    }
-                }
+                opacity: 0.85
             }
         }
     }
