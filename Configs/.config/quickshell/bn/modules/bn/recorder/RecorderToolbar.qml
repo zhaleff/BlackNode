@@ -103,10 +103,10 @@ PanelWindow {
             : fullRow.implicitWidth + 24
         height: root.recording ? 52 : 60
         radius: height / 2
-        color: Appearance.withAlpha(Appearance.m3colors.m3surfaceContainerHigh,
+        color: Appearance.withAlpha(Appearance.m3colors.m3surface,
             root.recording ? 0.97 : 0.95)
         border.width: root.recording ? 0 : 1
-        border.color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.55)
+        border.color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.75)
         opacity: 0
         scale: 0.96
 
