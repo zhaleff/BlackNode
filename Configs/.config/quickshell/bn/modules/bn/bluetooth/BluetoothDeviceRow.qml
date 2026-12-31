@@ -25,7 +25,8 @@ ExpressiveListItem {
 
     readonly property bool connected: row.device.connected === true
     readonly property bool paired: row.device.paired === true || row.device.bonded === true
-    readonly property bool pairing: row.device.pairing === true || row.busy
+    readonly property bool bluezPairing: row.device.pairing === true
+    readonly property bool pairing: row.bluezPairing || row.busy
     readonly property int batteryLevel: row.device.batteryAvailable === true
         ? Math.round(row.device.battery * 100)
         : -1
@@ -46,7 +47,9 @@ ExpressiveListItem {
         ? Appearance.m3colors.m3onSecondaryContainer
         : row.stateColor
     readonly property string stateLabel: {
-        if (row.pairing) return "Pairing…";
+        if (row.bluezPairing) return "Pairing…";
+        if (row.busy) return row.connected ? "Disconnecting…"
+            : row.paired ? "Connecting…" : "Pairing…";
         if (row.connected) return "Connected";
         if (row.paired) return "Paired";
         return "Available";

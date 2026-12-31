@@ -66,10 +66,19 @@ Item {
         id: sheet
         anchors.centerIn: parent
         width: Math.min(parent.width - 48, 480)
-        height: Math.min(parent.height - 48, 440)
+        height: Math.min(parent.height - 48, sheetColumn.implicitHeight + 32)
         radius: 28
         color: Appearance.m3colors.m3surfaceContainerHigh
+        clip: true
         scale: root.active ? 1 : 0.94
+
+        Behavior on height {
+            NumberAnimation {
+                duration: 220
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.snappy
+            }
+        }
 
         Behavior on scale {
             SpringAnimation { spring: 4; damping: 0.62 }
@@ -81,8 +90,11 @@ Item {
         }
 
         ColumnLayout {
+            id: sheetColumn
             anchors {
-                fill: parent
+                top: parent.top
+                left: parent.left
+                right: parent.right
                 margins: 16
             }
             spacing: 10
@@ -225,11 +237,17 @@ Item {
                 }
             }
 
-            ExpressiveListItem {
+            ColumnLayout {
                 Layout.fillWidth: true
-                count: 3
-                interactive: false
-                padding: 12
+                spacing: 2
+
+                ExpressiveListItem {
+                    Layout.fillWidth: true
+                    index: 0
+                    count: 3
+                    interactive: false
+                    containerColor: Appearance.m3colors.m3surfaceContainerHighest
+                    padding: 12
 
                 RowLayout {
                     anchors {
@@ -268,12 +286,14 @@ Item {
                         }
                     }
                 }
-            }
+                }
 
             ExpressiveListItem {
                 Layout.fillWidth: true
+                index: 1
                 count: 3
                 interactive: false
+                containerColor: Appearance.m3colors.m3surfaceContainerHighest
                 padding: 12
 
                 RowLayout {
@@ -317,8 +337,10 @@ Item {
 
             ExpressiveListItem {
                 Layout.fillWidth: true
+                index: 2
                 count: 3
                 interactive: false
+                containerColor: Appearance.m3colors.m3surfaceContainerHighest
                 padding: 12
 
                 RowLayout {
@@ -359,6 +381,7 @@ Item {
                     }
                 }
             }
+            }
 
             StyledText {
                 Layout.fillWidth: true
@@ -368,8 +391,6 @@ Item {
                 wrapMode: Text.Wrap
                 color: Appearance.m3colors.m3error
             }
-
-            Item { Layout.fillHeight: true }
         }
     }
 }

@@ -27,25 +27,22 @@ PanelWindow {
     property string toast: ""
     property bool toastError: false
     property string query: ""
+    property string busyAction: ""
+    property string busyDeviceName: ""
+    property string lastError: ""
+    property string lastErrorAddress: ""
 
     readonly property var adapter: Bluetooth.adapter
     readonly property bool enabled: Bluetooth.enabled
     readonly property bool isScanning: root.scanning || (root.adapter?.discovering ?? false)
     readonly property bool listsAvailable: root.adapter !== null && root.enabled
     readonly property var allDevices: Bluetooth.devices ?? []
-    readonly property int connectedCount: root.allDevices.filter(device => device.connected).length
-    readonly property int pairedCount: root.allDevices.filter(device => device.paired || device.bonded).length
-    readonly property int nearbyCount: root.allDevices.filter(device => !device.paired && !device.bonded).length
     readonly property var selectedDevice: {
         if (root.selectedDeviceAddress.length === 0) return null;
         return root.allDevices.find(device => device.address === root.selectedDeviceAddress) ?? null;
     }
-    readonly property var primaryDevice: {
-        const connected = root.allDevices.filter(device => device.connected);
-        if (connected.length === 0) return null;
-        return connected.sort((a, b) =>
-            (b.batteryAvailable ? b.battery : -1) - (a.batteryAvailable ? a.battery : -1))[0];
-    }
+    readonly property real toastTextMaxWidth: Math.max(80,
+        Math.min(360, surface.width - 32 - 8 - 17 - 16))
     readonly property var listDevices: {
         const needle = root.query.trim().toLowerCase();
         return root.allDevices
@@ -57,39 +54,29 @@ PanelWindow {
                 || String(a.name || a.address).localeCompare(String(b.name || b.address)));
     }
 
-    readonly property real maxSurfaceHeight: Math.max(360, root.height - 96)
-    readonly property real maxListHeight: Math.max(96,
+    readonly property real maxSurfaceHeight: Math.max(240, root.height - 96)
+    // Height budget: 24 px margins on both sides plus the three visible gaps
+    // between header, search, caption and list in contentColumn.
+    readonly property real maxListHeight: Math.max(0,
         root.maxSurfaceHeight
         - 48
         - headerRow.implicitHeight
-        - 10
         - searchRow.implicitHeight
-        - 10
         - captionRow.implicitHeight
-        - 10
-        - 40) // room for the snackbar slot
+        - contentColumn.spacing * 3)
     readonly property real listAreaHeight: {
         if (!root.listsAvailable) return 0;
-        if (deviceList.count === 0) return emptyState.implicitHeight;
-        return Math.max(76, Math.min(deviceList.contentHeight, root.maxListHeight));
+        const content = deviceList.count === 0 ? emptyState.implicitHeight : deviceList.contentHeight;
+        return Math.min(root.maxListHeight, Math.max(76, content));
     }
+
+    onListDevicesChanged: navigation.clamp()
+    onSelectedDeviceAddressChanged: navigation.clamp()
 
     function matches(device, needle) {
         if (needle.length === 0) return true;
         const haystack = `${device.name ?? ""} ${device.deviceName ?? ""} ${device.address ?? ""}`.toLowerCase();
         return haystack.includes(needle);
-    }
-
-    function deviceIcon(device) {
-        const icon = String(device?.icon ?? "").toLowerCase();
-        if (icon.includes("headset") || icon.includes("headphone") || icon.includes("audio")) return "headphones";
-        if (icon.includes("mouse")) return "mouse";
-        if (icon.includes("keyboard")) return "keyboard";
-        if (icon.includes("phone")) return "smartphone";
-        if (icon.includes("computer")) return "computer";
-        if (icon.includes("speaker")) return "speaker";
-        if (icon.includes("game")) return "sports_esports";
-        return "bluetooth";
     }
 
     function closePanel() {
@@ -98,11 +85,17 @@ PanelWindow {
     }
 
     function requestClose() {
-        if (root.selectedDeviceAddress !== "" || root.adapterSheetOpen) {
+        if (root.selectedDevice !== null) {
             root.selectedDeviceAddress = "";
+            return;
+        }
+        if (root.adapterSheetOpen && root.adapter !== null) {
             root.adapterSheetOpen = false;
             return;
         }
+        // Stale sheet flags (device vanished, adapter gone) must not eat a key press.
+        root.selectedDeviceAddress = "";
+        root.adapterSheetOpen = false;
         root.closePanel();
     }
 
@@ -114,8 +107,9 @@ PanelWindow {
 
     function togglePower() {
         if (!root.adapter) return;
-        root.adapter.enabled = !root.adapter.enabled;
-        root.showToast(root.adapter.enabled ? "Bluetooth on" : "Bluetooth off");
+        const turningOn = !root.adapter.enabled;
+        root.adapter.enabled = turningOn;
+        root.showToast(turningOn ? "Bluetooth on" : "Bluetooth off");
     }
 
     function startScan() {
@@ -126,6 +120,11 @@ PanelWindow {
     function toggleDevice(device) {
         if (!device || root.busyAddress.length > 0) return;
         root.busyAddress = device.address;
+        root.busyAction = device.connected ? "disconnect"
+            : (device.paired || device.bonded) ? "connect" : "pair";
+        root.busyDeviceName = device.name || device.deviceName || device.address;
+        root.lastError = "";
+        root.lastErrorAddress = "";
         busyTimer.restart();
         if (device.connected) {
             device.disconnect();
@@ -136,6 +135,20 @@ PanelWindow {
             device.trusted = true;
             device.pair();
         }
+    }
+
+    PanelNavigation {
+        id: navigation
+        list: deviceList
+        searchField: searchField
+        modalOpen: root.selectedDevice !== null || root.adapterSheetOpen
+
+        onActivated: index => {
+            const device = root.listDevices[index];
+            if (device) root.toggleDevice(device);
+        }
+        onCloseRequested: root.requestClose()
+        onModalDismissRequested: root.requestClose()
     }
 
     visible: true
@@ -164,6 +177,8 @@ PanelWindow {
         interval: 16
         onTriggered: {
             root.ready = true;
+            navigation.clamp();
+            keyCatcher.forceActiveFocus();
             if (root.enabled) root.startScan();
         }
     }
@@ -177,7 +192,14 @@ PanelWindow {
     Timer {
         id: busyTimer
         interval: 8000
-        onTriggered: root.busyAddress = ""
+        onTriggered: {
+            if (root.busyAddress.length === 0) return;
+            const message = `Couldn't ${root.busyAction} ${root.busyDeviceName}`;
+            root.lastError = message;
+            root.lastErrorAddress = root.busyAddress;
+            root.busyAddress = "";
+            root.showToast(message, true);
+        }
     }
 
     Process {
@@ -204,6 +226,10 @@ PanelWindow {
 
             function onConnectedChanged() {
                 if (root.busyAddress === modelData.address) root.busyAddress = "";
+                if (root.lastErrorAddress === modelData.address) {
+                    root.lastError = "";
+                    root.lastErrorAddress = "";
+                }
                 root.showToast(modelData.connected
                     ? `${modelData.name || "Device"} connected`
                     : `${modelData.name || "Device"} disconnected`);
@@ -213,6 +239,8 @@ PanelWindow {
                 if (!modelData.paired) return;
                 if (!modelData.connected) {
                     root.busyAddress = modelData.address;
+                    root.busyAction = "connect";
+                    root.busyDeviceName = modelData.name || modelData.deviceName || modelData.address;
                     busyTimer.restart();
                     modelData.trusted = true;
                     modelData.connect();
@@ -270,22 +298,11 @@ PanelWindow {
                     id: scanButton
                     implicitWidth: 40
                     implicitHeight: 40
-                    icon: root.isScanning ? "progress_activity" : "radar"
+                    icon: "radar"
                     label: root.isScanning ? "Scanning for devices" : "Scan for devices"
                     variant: root.isScanning ? "tonal" : "standard"
                     enabled: root.adapter !== null && root.enabled
                     onClicked: root.startScan()
-
-                    NumberAnimation {
-                        target: scanButton
-                        property: "iconRotation"
-                        from: 0
-                        to: 360
-                        duration: 900
-                        loops: Animation.Infinite
-                        running: root.isScanning
-                        onRunningChanged: if (!running) scanButton.iconRotation = 0
-                    }
                 }
 
                 M3IconButton {
@@ -313,27 +330,21 @@ PanelWindow {
                 visible: root.listsAvailable
                 spacing: 10
 
-                Item {
+                M3SearchField {
+                    id: searchField
                     Layout.fillWidth: true
-                    implicitHeight: 48
+                    placeholder: "Search devices"
+                    containerColor: Appearance.m3colors.m3surfaceContainerLow
+                    keyHandler: event => navigation.handleKey(event)
+                    onTextChanged: root.query = text
+                }
 
-                    M3SearchField {
-                        anchors.fill: parent
-                        placeholder: "Search devices"
-                        onTextChanged: root.query = text
-                    }
-
-                    M3LoadingIndicator {
-                        anchors {
-                            right: parent.right
-                            rightMargin: 10
-                            verticalCenter: parent.verticalCenter
-                        }
-                        visible: root.isScanning
-                        size: 28
-                        running: root.isScanning
-                        label: "Scanning for Bluetooth devices"
-                    }
+                M3LoadingIndicator {
+                    Layout.alignment: Qt.AlignVCenter
+                    visible: root.isScanning
+                    size: 28
+                    running: root.isScanning
+                    label: "Scanning for Bluetooth devices"
                 }
             }
 
@@ -363,7 +374,7 @@ PanelWindow {
                     implicitWidth: countLabel.implicitWidth + 14
                     implicitHeight: 20
                     radius: 10
-                    color: Appearance.m3colors.m3surfaceContainerHigh
+                    color: Appearance.m3colors.m3surfaceContainer
 
                     StyledText {
                         id: countLabel
@@ -428,7 +439,9 @@ PanelWindow {
                                 device: deviceWrapper.modelData
                                 index: deviceWrapper.index
                                 count: root.listDevices.length
+                                selected: navigation.selectedIndex === deviceWrapper.index
                                 busy: root.busyAddress === deviceWrapper.modelData.address
+                                onHovered: (sceneX, sceneY) => navigation.hover(deviceWrapper.index, sceneX, sceneY)
                                 onToggleRequested: root.toggleDevice(deviceWrapper.modelData)
                                 onDetailsRequested: root.selectedDeviceAddress = deviceWrapper.modelData.address
                             }
@@ -451,19 +464,6 @@ PanelWindow {
                         onActionRequested: root.startScan()
                     }
 
-                    Rectangle {
-                        anchors {
-                            left: parent.left
-                            right: parent.right
-                            bottom: parent.bottom
-                        }
-                        height: 16
-                        visible: deviceList.count > 0
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: 1.0; color: Appearance.m3colors.m3surface }
-                        }
-                    }
                 }
 
             }
@@ -512,6 +512,8 @@ PanelWindow {
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, root.toastTextMaxWidth)
+                    elide: Text.ElideRight
                     text: root.toast
                     font.pixelSize: 12
                     font.weight: 600
@@ -520,27 +522,39 @@ PanelWindow {
             }
         }
 
-        BluetoothDeviceSheet {
+        Item {
+            id: keyCatcher
             anchors.fill: parent
-            z: 10
-            device: root.selectedDevice
-            busy: root.busyAddress === root.selectedDeviceAddress
-            onCloseRequested: root.selectedDeviceAddress = ""
-            onToggleRequested: root.toggleDevice(root.selectedDevice)
-            onForgetRequested: {
-                if (!root.selectedDevice) return;
-                root.selectedDevice.forget();
-                root.selectedDeviceAddress = "";
-                root.showToast("Device forgotten");
+            focus: true
+            Keys.onPressed: event => {
+                if (navigation.handleKey(event)) event.accepted = true;
             }
         }
+    }
 
-        BluetoothAdapterSheet {
-            anchors.fill: parent
-            z: 10
-            adapter: root.adapter
-            open: root.adapterSheetOpen
-            onCloseRequested: root.adapterSheetOpen = false
+    // Sheets live above the panel surface so their content-sized dialogs are
+    // never clipped by the list panel height.
+    BluetoothDeviceSheet {
+        anchors.fill: parent
+        z: 30
+        device: root.selectedDevice
+        busy: root.busyAddress === root.selectedDeviceAddress
+        error: root.selectedDeviceAddress === root.lastErrorAddress ? root.lastError : ""
+        onCloseRequested: root.selectedDeviceAddress = ""
+        onToggleRequested: root.toggleDevice(root.selectedDevice)
+        onForgetRequested: {
+            if (!root.selectedDevice) return;
+            root.selectedDevice.forget();
+            root.selectedDeviceAddress = "";
+            root.showToast("Device forgotten");
         }
+    }
+
+    BluetoothAdapterSheet {
+        anchors.fill: parent
+        z: 30
+        adapter: root.adapter
+        open: root.adapterSheetOpen
+        onCloseRequested: root.adapterSheetOpen = false
     }
 }

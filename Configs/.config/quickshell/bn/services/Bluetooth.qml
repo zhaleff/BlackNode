@@ -81,6 +81,8 @@ Singleton {
         enabled: root.active
         function onEnabledChanged() {
             if (!root._ready) return;
+            // While the panel is open it shows its own toast, so skip the OSD.
+            if (root.active) return;
             if (root.enabled)
                 root._notify("bluetooth", "Bluetooth on", "");
             else
@@ -113,9 +115,19 @@ Singleton {
         interval: 1500
         running: root.active
         onTriggered: {
-            root._state = {};
-            for (const device of root.devices)
-                root._state[device.address] = { connected: device.connected };
+            // Rebuild connection state but keep warning flags, otherwise
+            // reopening the panel would repeat low-battery notifications.
+            const previous = root._state;
+            const next = {};
+            for (const device of root.devices) {
+                const old = previous[device.address];
+                next[device.address] = {
+                    connected: device.connected,
+                    warning: old?.warning ?? false,
+                    critical: old?.critical ?? false
+                };
+            }
+            root._state = next;
             root._ready = true;
         }
     }
