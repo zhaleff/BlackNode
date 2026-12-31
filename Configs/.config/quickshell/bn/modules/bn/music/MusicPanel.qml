@@ -86,7 +86,7 @@ PanelWindow {
     PanelSurface {
         anchors.fill: parent
         surfaceWidth: root.panelWidth
-        surfaceHeight: Math.min(parent.height - 72, 560)
+        surfaceHeight: Math.min(parent.height - 72, 500)
         opened: root.ready && !root.closing
         onCloseRequested: root.requestClose()
         onClosed: root.closeFinished()
@@ -97,51 +97,6 @@ PanelWindow {
                 margins: 20
             }
             spacing: 12
-
-            // Compact source header: cookie badge + active MPRIS player.
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 10
-
-                M3CookieBadge {
-                    Layout.alignment: Qt.AlignVCenter
-                    size: 32
-                    points: 6
-                    icon: "music_note"
-                }
-
-                ColumnLayout {
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: 0
-
-                    StyledText {
-                        text: Music.identity.length > 0 ? Music.identity : "Music"
-                        font.pixelSize: 14
-                        font.weight: 700
-                        color: Appearance.m3colors.m3onSurface
-                    }
-
-                    StyledText {
-                        visible: Music.album.length > 0
-                        text: Music.album
-                        font.pixelSize: 10
-                        elide: Text.ElideRight
-                        color: Appearance.m3colors.m3onSurfaceVariant
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                M3IconButton {
-                    Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: 36
-                    implicitHeight: 36
-                    iconSize: 20
-                    icon: "close"
-                    label: "Close music"
-                    onClicked: root.requestClose()
-                }
-            }
 
             RowLayout {
                 Layout.fillWidth: true
