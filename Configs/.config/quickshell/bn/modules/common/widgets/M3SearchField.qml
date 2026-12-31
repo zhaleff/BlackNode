@@ -11,12 +11,16 @@ Rectangle {
     property alias text: input.text
     readonly property alias textInput: input
     property var keyHandler: null
+    property color containerColor: Appearance.m3colors.m3surfaceContainerHigh
+    property int fieldHeight: 48
 
     signal accepted()
 
-    implicitHeight: 48
-    radius: 24
-    color: Appearance.m3colors.m3surfaceContainerHigh
+    implicitHeight: root.fieldHeight
+    radius: height / 2
+    color: root.containerColor
+
+    Behavior on color { ColorAnimation { duration: 180 } }
 
     function forceFocus() {
         input.forceActiveFocus();
