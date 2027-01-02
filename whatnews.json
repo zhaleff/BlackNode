@@ -6,62 +6,6 @@
       "body": "The Quickshell launcher now handles app search, commands, session actions, bookmarks and step-back Escape in one pill. Night light, adaptive OSD pills, calendar tasks, Bluetooth rows, clipboard cards, volume and weather panels plus Lens text search received a full polish pass; Rofi configs are gone.",
       "severity": "feature",
       "date": "2027-01-02"
-    },
-    {
-      "id": "2026-12-23-quickshell-panels",
-      "title": "Quickshell takes over the control panels",
-      "body": "Notifications, tasks, calendar, clipboard, music, displays, wallpaper, pomodoro, screenshots, recorder and the on-screen display now run natively in Quickshell. The shell reads the generated Material palette and shares one keyboard grammar across panels.",
-      "severity": "feature",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "2026-12-23-workspace-overview",
-      "title": "Workspace overview with live previews",
-      "body": "SUPER + TAB opens an overview of all ten workspaces with live window thumbnails clipped to each card. Click a card or press Enter to jump to that workspace; arrows or hjkl move around the grid and Escape closes it.",
-      "severity": "feature",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "2026-12-23-notification-groups",
-      "title": "Notifications grouped by app",
-      "body": "Notification history now groups messages by application and renders rows as a connected expressive list. Cover art and images are clipped into the Cookie7 shape, and search, critical filtering, clearing and Do Not Disturb live in one panel.",
-      "severity": "feature",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "2026-12-23-tasks",
-      "title": "Tasks with due dates and reminders",
-      "body": "The Tasks panel stores tasks as JSON, shows pending and completed tabs, and sends a critical notification when a due task is near. Rows use a grouped expressive list with selection, hover and press states; clicking the circle marks a task done.",
-      "severity": "feature",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "2026-12-23-calendar",
-      "title": "Calendar panel with task agenda",
-      "body": "A month calendar now ships in Quickshell with keyboard navigation and an agenda column for the selected day. Tasks with due dates appear there and can be completed without leaving the calendar.",
-      "severity": "feature",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "2026-12-23-clipboard",
-      "title": "Clipboard history with images and pins",
-      "body": "Clipboard history backed by cliphist shows text and image entries, caches image previews, lets you pin items, search the list and open a detail view for long text.",
-      "severity": "feature",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "2026-12-23-music",
-      "title": "Music player with lyrics and cava",
-      "body": "The Music panel displays album art, a live cava visualizer, synced lyrics and playback controls with MPRIS support and the session palette.",
-      "severity": "feature",
-      "date": "2026-12-23"
-    },
-    {
-      "id": "2026-12-23-wallpaper-and-whats-new",
-      "title": "Wallpaper selector and What's New panel",
-      "body": "Picking a wallpaper now happens in a Quickshell grid with thumbnails, search and palette regeneration. The new What's New panel lists these notes from the local whatnews.json; entries older than ten days expire automatically.",
-      "severity": "feature",
-      "date": "2026-12-23"
     }
   ]
 }
