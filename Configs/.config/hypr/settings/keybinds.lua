@@ -9,7 +9,6 @@
 --                         ,d8P
 
 local mainMod = "SUPER"
-local rofi = "~/.config/rofi/scripts/"
 local waybar = "~/.config/waybar/Scripts/launcher/"
 local bin = "~/BlackNode/Configs/.local/bin/system/"
 local qs = "qs -p ~/BlackNode/Configs/.config/quickshell/bn"
@@ -31,9 +30,9 @@ local launchers = {
   { "D", "kitty" },
   { "E", "dolphin" },
   { "Y", "limusic-app" },
-  { "R", "rofi -show drun" },
-  { "SPACE", "bash " .. rofi .. "launcher.sh" },
-  { "X", rofi .. "system/powermenu.sh" },
+  { "R", qs .. " ipc call launcher toggle" },
+  { "SPACE", qs .. " ipc call launcher commands" },
+  { "X", qs .. " ipc call launcher session" },
   { "G", qs .. " ipc call recorder toggle" },
   { "W", qs .. " ipc call wallpaper toggle" },
   { "V", qs .. " ipc call clipboard toggle" },

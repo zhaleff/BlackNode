@@ -18,7 +18,7 @@
 </div>
 
 <div align="center">
-<img src="./Images/launcher.png" alt="Rofi application launcher" width="49%">
+<img src="./Images/launcher.png" alt="BlackNode launcher" width="49%">
 <img src="./Images/wallselect.png" alt="Wallpaper selector that generates the palette" width="49%">
 </div>
 
@@ -117,7 +117,7 @@ You can read the configuration and take what you need, but the installer and the
 ## What is inside
 
 - **Hyprland** runs the session and the layout.
-- **Waybar** is the bar, **Rofi** the launcher, **wlogout** the session menu, **hyprlock** the lock screen.
+- **Waybar** is the bar, **Quickshell** the launcher and panels, **wlogout** the session menu, **hyprlock** the lock screen.
 - **Kitty**, **Zsh** and **Neovim** are the terminal, the shell and the editor.
 - **matugen** builds the palette from the image you choose, and every piece reads it.
 - **grim** and **slurp** take screenshots, **cliphist** keeps the clipboard history.

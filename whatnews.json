@@ -1,9 +1,16 @@
 {
   "entries": [
     {
+      "id": "2027-01-02-launcher-and-daily-polish",
+      "title": "Quickshell launcher replaces Rofi",
+      "body": "The Quickshell launcher now handles app search, commands, session actions, bookmarks and step-back Escape in one pill. Night light, adaptive OSD pills, calendar tasks, Bluetooth rows, clipboard cards, volume and weather panels plus Lens text search received a full polish pass; Rofi configs are gone.",
+      "severity": "feature",
+      "date": "2027-01-02"
+    },
+    {
       "id": "2026-12-23-quickshell-panels",
       "title": "Quickshell takes over the control panels",
-      "body": "Notifications, tasks, calendar, clipboard, music, displays, wallpaper, pomodoro, screenshots, recorder and the on-screen display now run natively in Quickshell. The shell reads the generated Material palette and shares one keyboard grammar across panels; Rofi keeps the application launcher and the scripts that still live there.",
+      "body": "Notifications, tasks, calendar, clipboard, music, displays, wallpaper, pomodoro, screenshots, recorder and the on-screen display now run natively in Quickshell. The shell reads the generated Material palette and shares one keyboard grammar across panels.",
       "severity": "feature",
       "date": "2026-12-23"
     },

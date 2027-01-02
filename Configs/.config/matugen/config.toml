@@ -13,10 +13,6 @@ output_path = '~/.config/kitty/colors.conf'
 input_path = '~/.config/matugen/templates/desktop/waybar.css'
 output_path = '~/.config/waybar/colors.css'
 
-[templates.rofi]
-input_path = '~/.config/matugen/templates/desktop/rofi.rasi'
-output_path = '~/.config/rofi/colors.rasi'
-
 [templates.dunst]
 input_path = '~/.config/matugen/templates/desktop/dunstrc'
 output_path = '~/.config/dunst/dunstrc'

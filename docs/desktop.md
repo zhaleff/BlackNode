@@ -46,7 +46,7 @@ Workspaces: `SUPER + 1..9` focuses, `SUPER + SHIFT + 1..9` moves. `SUPER + ]` an
 
 Window keys: `SUPER + Q` closes, `SUPER + F` toggles floating, `SUPER + SHIFT + F` toggles fullscreen, `SUPER + P` toggles pseudo-tiling.
 
-Apps and scripts: `B` Firefox, `D` Kitty, `E` Dolphin, `Y` limusic-app, `R` `rofi -show drun`, `SPACE` the BlackNode menu, `X` power menu, `G` screen recording, `W` wallpaper, `V` clipboard, `M` music, `ESCAPE` lock, `SHIFT + S` screenshots, `SHIFT + T` tasks, `SHIFT + W` What's New, `SHIFT + Y` Syncthing, `O` Bluetooth, `I` WiFi, `U` storage, `SHIFT + A` `pavucontrol`, `SHIFT + X` `wlogout -b 6`. `CTRL + ALT + UP` and `CTRL + ALT + DOWN` launch the Waybar scripts.
+Apps and scripts: `B` Firefox, `D` Kitty, `E` Dolphin, `Y` limusic-app, `R` the launcher, `SPACE` the command launcher, `X` the session menu, `G` screen recording, `W` wallpaper, `V` clipboard, `M` music, `ESCAPE` lock, `SHIFT + S` screenshots, `SHIFT + T` tasks, `SHIFT + W` What's New, `SHIFT + Y` Syncthing, `O` Bluetooth, `I` WiFi, `U` storage, `SHIFT + A` `pavucontrol`, `SHIFT + X` `wlogout -b 6`. `CTRL + ALT + UP` and `CTRL + ALT + DOWN` launch the Waybar scripts.
 
 Media keys (`XF86Audio*`, `XF86MonBrightness*`) are marked `locked = true`. Volume and brightness repeat while held. The volume keys call `wpctl` and the OSD; mute also calls the OSD.
 
@@ -65,7 +65,7 @@ The `master` and `dwindle` blocks in other files do not change the session while
 
 ## Window rules
 
-`settings/rules.lua` has rules by class. `clipse`, `imv`, `org.kde.dolphin`, `org.pulseaudio.pavucontrol`, and several dialogs float at fixed sizes. Kitty, Spotify, and Alacritty use opacity. Layer rules apply blur to Kitty, `logout_dialog`, Waybar, Rofi, and Alacritty, and remove animation from `selection` and `hyprpicker`.
+`settings/rules.lua` has rules by class. `clipse`, `imv`, `org.kde.dolphin`, `org.pulseaudio.pavucontrol`, and several dialogs float at fixed sizes. Kitty, Spotify, and Alacritty use opacity. Layer rules apply blur to Kitty, `logout_dialog`, Waybar, and Alacritty, and remove animation from `selection` and `hyprpicker`.
 
 To add a rule, find the real class with `hyprctl clients` and copy the pattern. Do not guess the class from the executable name.
 

@@ -144,27 +144,38 @@ ExpressiveListItem {
                 }
             }
 
-            Rectangle {
+            Item {
+                id: connectionPip
                 anchors {
                     right: parent.right
                     bottom: parent.bottom
-                    rightMargin: 0
-                    bottomMargin: 0
                 }
-                implicitWidth: 12
-                implicitHeight: 12
-                radius: 6
-                color: row.available ? Appearance.m3colors.m3outline : row.accent
-                border.width: 2
-                border.color: row.selected
-                    ? Appearance.m3colors.m3secondaryContainer
-                    : Appearance.m3colors.m3surfaceContainerHigh
+                width: 15
+                height: 15
 
-                Behavior on color {
-                    ColorAnimation { duration: 240 }
+                CookieShape {
+                    anchors.fill: parent
+                    points: 5
+                    color: row.selected
+                        ? Appearance.m3colors.m3secondaryContainer
+                        : Appearance.m3colors.m3surfaceContainerHigh
+
+                    Behavior on color {
+                        ColorAnimation { duration: 180 }
+                    }
                 }
-                Behavior on border.color {
-                    ColorAnimation { duration: 180 }
+
+                CookieShape {
+                    anchors {
+                        fill: parent
+                        margins: 2.5
+                    }
+                    points: 5
+                    color: row.available ? Appearance.m3colors.m3outline : row.accent
+
+                    Behavior on color {
+                        ColorAnimation { duration: 240 }
+                    }
                 }
 
                 SequentialAnimation on opacity {
@@ -180,7 +191,7 @@ ExpressiveListItem {
                         duration: 850
                         easing.type: Easing.InOutSine
                     }
-                    onRunningChanged: if (!running) parent.opacity = 1
+                    onRunningChanged: if (!running) connectionPip.opacity = 1
                 }
             }
         }
@@ -206,18 +217,6 @@ ExpressiveListItem {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 5
-
-                Rectangle {
-                    Layout.alignment: Qt.AlignVCenter
-                    implicitWidth: 7
-                    implicitHeight: 7
-                    radius: 3.5
-                    color: row.selected ? row.foreground : row.stateColor
-
-                    Behavior on color {
-                        ColorAnimation { duration: 220 }
-                    }
-                }
 
                 StyledText {
                     text: row.stateLabel

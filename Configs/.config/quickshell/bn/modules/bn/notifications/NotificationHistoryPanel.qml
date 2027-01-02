@@ -27,6 +27,11 @@ PanelWindow {
     property bool opening: true
     property real refreshStartedAt: 0
 
+    readonly property real maxPanelHeight: Math.min(root.height - 100, 680)
+    readonly property real maxListHeight: Math.max(176, root.maxPanelHeight - 168)
+    readonly property real listPreferredHeight: Math.max(176,
+        Math.min(root.maxListHeight, groupList.contentHeight + 8))
+
     // Expressive animation hierarchy (purpose -> duration, interruptible):
     //  1. Panel container: spring 0.96 -> 1, 300ms / 180ms (PanelSurface).
     //  2. Modal: scrim fade 160ms + dialog spring 0.92 -> 1, ~220ms; exit
@@ -295,7 +300,7 @@ PanelWindow {
         anchors.fill: parent
         opened: root.ready && !root.closing
         surfaceWidth: Math.min(parent.width - 64, 820)
-        surfaceHeight: Math.min(parent.height - 100, 680)
+        surfaceHeight: Math.min(root.maxPanelHeight, contentColumn.implicitHeight + 40)
         onCloseRequested: {
             if (root.confirmingClear) root.confirmingClear = false;
             else root.requestClose();
@@ -303,6 +308,7 @@ PanelWindow {
         onClosed: root.closeFinished()
 
         ColumnLayout {
+            id: contentColumn
             anchors {
                 fill: parent
                 margins: 20
@@ -317,9 +323,19 @@ PanelWindow {
 
                 M3Button {
                     Layout.alignment: Qt.AlignVCenter
+                    label: DoNotDisturb.paused ? "Resume" : "Pause"
+                    icon: DoNotDisturb.paused ? "notifications" : "notifications_off"
+                    variant: DoNotDisturb.paused ? "tonal" : "text"
+                    buttonHeight: 40
+                    onClicked: root.dndToggleRequested()
+                }
+
+                M3Button {
+                    Layout.alignment: Qt.AlignVCenter
                     label: "Clear"
                     icon: "delete_sweep"
-                    variant: "tonal"
+                    variant: "outlined"
+                    destructive: true
                     buttonHeight: 40
                     enabled: root.itemCount > 0
                     onClicked: root.openClearModal()
@@ -342,26 +358,13 @@ PanelWindow {
                 }
             }
 
-            M3SearchField {
-                id: searchField
-                Layout.fillWidth: true
-                placeholder: "Search notifications"
-                fieldHeight: 44
-                containerColor: Appearance.m3colors.m3surfaceContainerLow
-                keyHandler: event => navigation.handleKey(event)
-                onTextChanged: root.query = text
-            }
-
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 12
+                spacing: 10
 
-                M3SectionSwitch {
+                NotificationTabs {
                     id: filterTabs
-                    Layout.preferredWidth: 340
-                    controlHeight: 40
-                    trackColor: Appearance.m3colors.m3surfaceContainer
-                    trackBorderAlpha: 0.35
+                    Layout.alignment: Qt.AlignVCenter
                     items: root.filterItems
                     currentIndex: root.filterIndex
                     onSelected: index => root.filterIndex = index
@@ -369,23 +372,31 @@ PanelWindow {
 
                 Item { Layout.fillWidth: true }
 
-                M3Button {
+                M3SearchField {
+                    id: searchField
                     Layout.alignment: Qt.AlignVCenter
-                    label: DoNotDisturb.paused ? "Resume notifications" : "Pause notifications"
-                    icon: DoNotDisturb.paused ? "notifications" : "notifications_off"
-                    variant: DoNotDisturb.paused ? "tonal" : "text"
-                    buttonHeight: 40
-                    onClicked: root.dndToggleRequested()
+                    Layout.preferredWidth: 280
+                    Layout.minimumWidth: 180
+                    placeholder: "Search notifications"
+                    fieldHeight: 44
+                    outlined: true
+                    keyHandler: event => navigation.handleKey(event)
+                    onTextChanged: root.query = text
                 }
             }
 
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.preferredHeight: root.listPreferredHeight
+                Layout.minimumHeight: 176
 
                 ListView {
                     id: groupList
-                    anchors.fill: parent
+                    anchors {
+                        fill: parent
+                        rightMargin: 10
+                    }
                     clip: true
                     spacing: 12
                     bottomMargin: 16
@@ -412,6 +423,32 @@ PanelWindow {
                             onSelectRequested: navigation.select(groupWrapper.index)
                             onRemoveRequested: id => root.removeRequested(id)
                         }
+                    }
+                }
+
+                Rectangle {
+                    id: listScrollbar
+                    anchors {
+                        right: parent.right
+                        rightMargin: 1
+                        top: parent.top
+                        topMargin: 4
+                        bottom: parent.bottom
+                        bottomMargin: 20
+                    }
+                    width: 3
+                    color: "transparent"
+                    visible: groupList.contentHeight > groupList.height
+
+                    Rectangle {
+                        width: parent.width
+                        radius: width / 2
+                        height: Math.max(24, parent.height * groupList.height
+                            / Math.max(1, groupList.contentHeight))
+                        y: (parent.height - height) * Math.max(0, Math.min(1,
+                            groupList.contentY
+                            / Math.max(1, groupList.contentHeight - groupList.height)))
+                        color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.9)
                     }
                 }
 
@@ -465,295 +502,296 @@ PanelWindow {
             }
         }
 
-        Item {
-            id: modalOverlay
+    }
+
+    Item {
+        id: modalOverlay
+        anchors.fill: parent
+        z: 11
+        visible: root.modalMounted
+        opacity: root.confirmingClear ? 1 : 0
+
+        Keys.onShortcutOverride: event => {
+            // Consume Escape so PanelSurface's Shortcut doesn't close the
+            // whole panel while only the dialog should dismiss.
+            if (event.key === Qt.Key_Escape) event.accepted = true;
+        }
+
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Escape) {
+                root.confirmingClear = false;
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
+                root.stepClearScope(event.modifiers & Qt.ShiftModifier ? -1 : 1);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) {
+                root.stepClearScope(-1);
+                event.accepted = true;
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                root.confirmClearSelection();
+                event.accepted = true;
+            }
+        }
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 160
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: Appearance.animationCurves.snappy
+            }
+        }
+
+        Rectangle {
             anchors.fill: parent
-            z: 11
-            visible: root.modalMounted
-            opacity: root.confirmingClear ? 1 : 0
+            radius: 0
+            color: Appearance.withAlpha(Appearance.m3colors.m3scrim, 0.4)
 
-            Keys.onShortcutOverride: event => {
-                // Consume Escape so PanelSurface's Shortcut doesn't close the
-                // whole panel while only the dialog should dismiss.
-                if (event.key === Qt.Key_Escape) event.accepted = true;
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.confirmingClear = false
+                onWheel: wheel => wheel.accepted = true
+            }
+        }
+
+        Rectangle {
+            id: clearDialog
+            anchors.centerIn: parent
+            // Overlay dialog: bounded by the window, not by the panel surface.
+            width: Math.min(parent.width - 48, 460)
+            height: dialogColumn.implicitHeight + 48
+            radius: 28
+            color: Appearance.m3colors.m3surfaceContainerHigh
+            scale: root.confirmingClear ? 1 : 0.94
+            clip: true
+
+            Accessible.role: Accessible.Dialog
+            Accessible.name: "Clear notifications"
+
+            Behavior on scale {
+                SpringAnimation { spring: 3.4; damping: 0.62 }
             }
 
-            Keys.onPressed: event => {
-                if (event.key === Qt.Key_Escape) {
-                    root.confirmingClear = false;
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
-                    root.stepClearScope(event.modifiers & Qt.ShiftModifier ? -1 : 1);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) {
-                    root.stepClearScope(-1);
-                    event.accepted = true;
-                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                    root.confirmClearSelection();
-                    event.accepted = true;
-                }
-            }
-
-            Behavior on opacity {
+            Behavior on height {
                 NumberAnimation {
-                    duration: 160
+                    duration: 220
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Appearance.animationCurves.snappy
                 }
             }
 
-            Rectangle {
+            MouseArea {
                 anchors.fill: parent
-                radius: 28
-                color: Appearance.withAlpha(Appearance.m3colors.m3scrim, 0.4)
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: root.confirmingClear = false
-                    onWheel: wheel => wheel.accepted = true
-                }
+                acceptedButtons: Qt.AllButtons
+                onClicked: {}
+                onWheel: wheel => wheel.accepted = true
             }
 
-            Rectangle {
-                id: clearDialog
-                anchors.centerIn: parent
-                // Adapts to panel bounds and to its content's height at that width.
-                width: Math.min(parent.width - 40, Math.max(360, parent.width * 0.56))
-                height: dialogColumn.implicitHeight + 48
-                radius: 28
-                color: Appearance.m3colors.m3surfaceContainerHigh
-                scale: root.confirmingClear ? 1 : 0.94
-                clip: true
-
-                Accessible.role: Accessible.Dialog
-                Accessible.name: "Clear notifications"
-
-                Behavior on scale {
-                    SpringAnimation { spring: 3.4; damping: 0.62 }
+            ColumnLayout {
+                id: dialogColumn
+                anchors {
+                    left: parent.left
+                    right: parent.right
+                    top: parent.top
+                    margins: 24
                 }
+                spacing: 16
 
-                Behavior on height {
-                    NumberAnimation {
-                        duration: 220
-                        easing.type: Easing.BezierSpline
-                        easing.bezierCurve: Appearance.animationCurves.snappy
-                    }
-                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 14
 
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.AllButtons
-                    onClicked: {}
-                    onWheel: wheel => wheel.accepted = true
-                }
-
-                ColumnLayout {
-                    id: dialogColumn
-                    anchors {
-                        left: parent.left
-                        right: parent.right
-                        top: parent.top
-                        margins: 24
-                    }
-                    spacing: 16
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 14
-
-                        M3CookieBadge {
-                            Layout.alignment: Qt.AlignTop
-                            size: 44
-                            points: 6
-                            icon: "delete_sweep"
-                            containerColor: Appearance.m3colors.m3errorContainer
-                            iconColor: Appearance.m3colors.m3onErrorContainer
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignVCenter
-                            spacing: 2
-
-                            StyledText {
-                                Layout.fillWidth: true
-                                text: "Clear notifications"
-                                font.pixelSize: 20
-                                font.weight: 700
-                                wrapMode: Text.Wrap
-                                color: Appearance.m3colors.m3onSurface
-                            }
-
-                            StyledText {
-                                Layout.fillWidth: true
-                                text: `Choose what to remove · ${root.itemCount} in history`
-                                    + (root.criticalCount > 0 ? ` (${root.criticalCount} critical)` : "")
-                                font.pixelSize: 12
-                                wrapMode: Text.Wrap
-                                color: Appearance.m3colors.m3onSurfaceVariant
-                            }
-                        }
+                    M3CookieBadge {
+                        Layout.alignment: Qt.AlignTop
+                        size: 44
+                        points: 6
+                        icon: "delete_sweep"
+                        containerColor: Appearance.m3colors.m3errorContainer
+                        iconColor: Appearance.m3colors.m3onErrorContainer
                     }
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 4
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 2
 
-                        Repeater {
-                            model: root.clearOptions
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: "Clear notifications"
+                            font.pixelSize: 20
+                            font.weight: 700
+                            wrapMode: Text.Wrap
+                            color: Appearance.m3colors.m3onSurface
+                        }
 
-                            delegate: Rectangle {
-                                id: optionRow
-                                required property var modelData
-                                required property int index
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: `Choose what to remove · ${root.itemCount} in history`
+                                + (root.criticalCount > 0 ? ` (${root.criticalCount} critical)` : "")
+                            font.pixelSize: 12
+                            wrapMode: Text.Wrap
+                            color: Appearance.m3colors.m3onSurfaceVariant
+                        }
+                    }
+                }
 
-                                readonly property bool selected: root.clearScope === modelData.scope
-                                readonly property bool optionEnabled: modelData.count > 0
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
 
-                                Layout.fillWidth: true
-                                implicitHeight: optionRowLayout.implicitHeight + 24
-                                radius: selected ? 20 : 14
-                                color: selected
-                                    ? Appearance.m3colors.m3secondaryContainer
-                                    : "transparent"
-                                opacity: optionEnabled ? 1 : 0.45
-                                clip: true
+                    Repeater {
+                        model: root.clearOptions
 
-                                Accessible.role: Accessible.RadioButton
-                                Accessible.name: modelData.label
-                                Accessible.description: modelData.detail
-                                Accessible.checked: optionRow.selected
+                        delegate: Rectangle {
+                            id: optionRow
+                            required property var modelData
+                            required property int index
 
-                                Behavior on color { ColorAnimation { duration: 180 } }
-                                Behavior on radius { NumberAnimation { duration: 180 } }
-                                Behavior on opacity { NumberAnimation { duration: 140 } }
+                            readonly property bool selected: root.clearScope === modelData.scope
+                            readonly property bool optionEnabled: modelData.count > 0
 
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: parent.radius
-                                    color: Appearance.m3colors.m3onSurface
-                                    opacity: optionRow.optionEnabled
-                                        ? optionMouse.pressed ? 0.1 : optionHover.hovered && !optionRow.selected ? 0.05 : 0
-                                        : 0
+                            Layout.fillWidth: true
+                            implicitHeight: optionRowLayout.implicitHeight + 24
+                            radius: selected ? 20 : 14
+                            color: selected
+                                ? Appearance.m3colors.m3secondaryContainer
+                                : "transparent"
+                            opacity: optionEnabled ? 1 : 0.45
+                            clip: true
 
-                                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.name: modelData.label
+                            Accessible.description: modelData.detail
+                            Accessible.checked: optionRow.selected
+
+                            Behavior on color { ColorAnimation { duration: 180 } }
+                            Behavior on radius { NumberAnimation { duration: 180 } }
+                            Behavior on opacity { NumberAnimation { duration: 140 } }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: parent.radius
+                                color: Appearance.m3colors.m3onSurface
+                                opacity: optionRow.optionEnabled
+                                    ? optionMouse.pressed ? 0.1 : optionHover.hovered && !optionRow.selected ? 0.05 : 0
+                                    : 0
+
+                                Behavior on opacity { NumberAnimation { duration: 120 } }
+                            }
+
+                            RowLayout {
+                                id: optionRowLayout
+                                anchors {
+                                    left: parent.left
+                                    right: parent.right
+                                    top: parent.top
+                                    margins: 12
+                                }
+                                spacing: 12
+
+                                MaterialSymbol {
+                                    Layout.alignment: Qt.AlignTop
+                                    Layout.topMargin: 1
+                                    text: optionRow.modelData.icon
+                                    iconSize: 20
+                                    fill: optionRow.selected ? 1 : 0
+                                    color: optionRow.selected
+                                        ? Appearance.m3colors.m3onSecondaryContainer
+                                        : Appearance.m3colors.m3onSurfaceVariant
                                 }
 
-                                RowLayout {
-                                    id: optionRowLayout
-                                    anchors {
-                                        left: parent.left
-                                        right: parent.right
-                                        top: parent.top
-                                        margins: 12
-                                    }
-                                    spacing: 12
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
 
-                                    MaterialSymbol {
-                                        Layout.alignment: Qt.AlignTop
-                                        Layout.topMargin: 1
-                                        text: optionRow.modelData.icon
-                                        iconSize: 20
-                                        fill: optionRow.selected ? 1 : 0
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: optionRow.modelData.label
+                                        font.pixelSize: 14
+                                        font.weight: 600
+                                        wrapMode: Text.Wrap
+                                        color: optionRow.selected
+                                            ? Appearance.m3colors.m3onSecondaryContainer
+                                            : Appearance.m3colors.m3onSurface
+                                    }
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: optionRow.modelData.detail
+                                        font.pixelSize: 12
+                                        wrapMode: Text.Wrap
                                         color: optionRow.selected
                                             ? Appearance.m3colors.m3onSecondaryContainer
                                             : Appearance.m3colors.m3onSurfaceVariant
+                                        opacity: optionRow.selected ? 0.9 : 1
                                     }
+                                }
 
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 2
+                                // M3 radio indicator: outer ring + inner dot.
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    implicitWidth: 20
+                                    implicitHeight: 20
+                                    radius: 10
+                                    color: "transparent"
+                                    border.width: 2
+                                    border.color: optionRow.selected
+                                        ? Appearance.m3colors.m3onSecondaryContainer
+                                        : Appearance.m3colors.m3onSurfaceVariant
 
-                                        StyledText {
-                                            Layout.fillWidth: true
-                                            text: optionRow.modelData.label
-                                            font.pixelSize: 14
-                                            font.weight: 600
-                                            wrapMode: Text.Wrap
-                                            color: optionRow.selected
-                                                ? Appearance.m3colors.m3onSecondaryContainer
-                                                : Appearance.m3colors.m3onSurface
-                                        }
-
-                                        StyledText {
-                                            Layout.fillWidth: true
-                                            text: optionRow.modelData.detail
-                                            font.pixelSize: 12
-                                            wrapMode: Text.Wrap
-                                            color: optionRow.selected
-                                                ? Appearance.m3colors.m3onSecondaryContainer
-                                                : Appearance.m3colors.m3onSurfaceVariant
-                                            opacity: optionRow.selected ? 0.9 : 1
-                                        }
-                                    }
-
-                                    // M3 radio indicator: outer ring + inner dot.
                                     Rectangle {
-                                        Layout.alignment: Qt.AlignVCenter
-                                        implicitWidth: 20
-                                        implicitHeight: 20
-                                        radius: 10
-                                        color: "transparent"
-                                        border.width: 2
-                                        border.color: optionRow.selected
-                                            ? Appearance.m3colors.m3onSecondaryContainer
-                                            : Appearance.m3colors.m3onSurfaceVariant
+                                        anchors.centerIn: parent
+                                        width: 10
+                                        height: 10
+                                        radius: 5
+                                        color: Appearance.m3colors.m3onSecondaryContainer
+                                        scale: optionRow.selected ? 1 : 0
 
-                                        Rectangle {
-                                            anchors.centerIn: parent
-                                            width: 10
-                                            height: 10
-                                            radius: 5
-                                            color: Appearance.m3colors.m3onSecondaryContainer
-                                            scale: optionRow.selected ? 1 : 0
-
-                                            Behavior on scale {
-                                                SpringAnimation { spring: 3.6; damping: 0.5 }
-                                            }
+                                        Behavior on scale {
+                                            SpringAnimation { spring: 3.6; damping: 0.5 }
                                         }
                                     }
                                 }
+                            }
 
-                                HoverHandler {
-                                    id: optionHover
-                                    enabled: optionRow.optionEnabled
-                                    cursorShape: Qt.PointingHandCursor
-                                }
+                            HoverHandler {
+                                id: optionHover
+                                enabled: optionRow.optionEnabled
+                                cursorShape: Qt.PointingHandCursor
+                            }
 
-                                MouseArea {
-                                    id: optionMouse
-                                    anchors.fill: parent
-                                    enabled: optionRow.optionEnabled
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.clearScope = optionRow.modelData.scope
-                                }
+                            MouseArea {
+                                id: optionMouse
+                                anchors.fill: parent
+                                enabled: optionRow.optionEnabled
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.clearScope = optionRow.modelData.scope
                             }
                         }
                     }
+                }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 4
-                        spacing: 8
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    spacing: 8
 
-                        Item { Layout.fillWidth: true }
+                    Item { Layout.fillWidth: true }
 
-                        M3Button {
-                            label: "Cancel"
-                            variant: "text"
-                            buttonHeight: 40
-                            onClicked: root.confirmingClear = false
-                        }
+                    M3Button {
+                        label: "Cancel"
+                        variant: "text"
+                        buttonHeight: 40
+                        onClicked: root.confirmingClear = false
+                    }
 
-                        M3Button {
-                            label: root.confirmClearLabel
-                            icon: "delete"
-                            variant: "filled"
-                            destructive: true
-                            buttonHeight: 40
-                            enabled: root.selectedClearCount > 0
-                            onClicked: root.confirmClearSelection()
-                        }
+                    M3Button {
+                        label: root.confirmClearLabel
+                        icon: "delete"
+                        variant: "filled"
+                        destructive: true
+                        buttonHeight: 40
+                        enabled: root.selectedClearCount > 0
+                        onClicked: root.confirmClearSelection()
                     }
                 }
             }

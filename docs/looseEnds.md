@@ -16,7 +16,6 @@ This page lists the gaps that change how the setup behaves, plus the places wher
 | The installer reads empty package lists or fails | `json.sh` uses `jq`, which is not in `packages.json` | Install `jq` before running the installer |
 | Weather in Waybar shows `err` | `script.py` imports `requests`, which is not in `packages.json` | Install `python-requests` |
 | Screenshots fail | `screenshots.sh` needs `grim`, `slurp`, `satty`, `wl-copy`, `hyprctl`, and `jq` | Install what is missing |
-| `SUPER + SHIFT + R` does nothing | The bind points at `rofi/wf-recorder.sh`, which does not exist | Use `SUPER + G` (`recordscreen.sh`) or add the missing script |
 | `SUPER + E` or `SUPER + Y` does nothing | `dolphin` and `spotify` are not installed by the installer | Install them or change the binds |
 
 ## Paths that do not line up
@@ -28,10 +27,6 @@ This page lists the gaps that change how the setup behaves, plus the places wher
 | News | `whatsnews.sh` fetches `whatnews.json` from GitHub `main` | The local `whatnews.json` is not read until it is pushed |
 | Lock weather | `hypr/scripts/weather.sh` uses fixed coordinates | Waybar uses IP geolocation |
 | Clipboard | Clipse expects `blacknode.json` | The tracked file is `custom_theme.json` |
-
-## Rofi shortcuts are stale
-
-`rofi/scripts/shortcuts.sh` lists an older keymap. It says `SUPER + H` for screenshots, `SUPER + SHIFT + H` for the recorder, `SUPER + L` for lock, and `SUPER + K` for music. The active binds are `SUPER + SHIFT + S` for screenshots, `SUPER + G` for recording, `SUPER + ESCAPE` for lock, and `SUPER + M` for music. The menu is a reference card; `settings/keybinds.lua` is the source.
 
 ## Installer quirks
 

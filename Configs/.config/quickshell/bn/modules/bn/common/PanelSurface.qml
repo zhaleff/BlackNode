@@ -13,6 +13,7 @@ Item {
     property color surfaceColor: Appearance.m3colors.m3surface
     property bool centerVertically: true
     property int topOffset: 52
+    property real horizontalCenterOffset: 0
     property real scrimOpacity: 0.32
     property int enterDuration: 300
     property int exitDuration: 200
@@ -62,6 +63,7 @@ Item {
     Rectangle {
         id: surface
         anchors.horizontalCenter: parent.horizontalCenter
+        anchors.horizontalCenterOffset: root.horizontalCenterOffset
         y: root.centerVertically ? (parent.height - height) / 2 : root.topOffset
         width: root.surfaceWidth
         height: root.surfaceHeight

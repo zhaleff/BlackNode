@@ -16,6 +16,12 @@ M3Card {
     readonly property var dimensions: Cliphist.entryDimensions(card.entry)
     readonly property bool showActions: hoverArea.containsMouse || card.selected
         || copyButton.hovered || pinButton.hovered || viewButton.hovered || deleteButton.hovered
+    readonly property color contentColor: card.selected
+        ? Appearance.m3colors.m3onSecondaryContainer
+        : Appearance.m3colors.m3onSurface
+    readonly property color metaColor: card.selected
+        ? Appearance.m3colors.m3onSecondaryContainer
+        : Appearance.m3colors.m3onSurfaceVariant
 
     signal hovered(real sceneX, real sceneY)
     signal selectRequested()
@@ -23,6 +29,12 @@ M3Card {
     signal pinRequested()
     signal viewRequested()
     signal deleteRequested()
+
+    Accessible.role: Accessible.ListItem
+    Accessible.name: card.isImage
+        ? `Image, ${card.dimensions[0]} by ${card.dimensions[1]}`
+        : `Text: ${Cliphist.entryText(card.entry)}`
+    Accessible.description: card.pinned ? "Pinned clipboard item" : "Clipboard item"
 
     MouseArea {
         id: hoverArea
@@ -50,34 +62,36 @@ M3Card {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            Layout.minimumHeight: 40
+            spacing: 8
 
             MaterialSymbol {
                 Layout.alignment: Qt.AlignVCenter
                 text: card.isImage ? "image" : "text_fields"
-                iconSize: 16
-                color: Appearance.m3colors.m3onSurfaceVariant
-                opacity: 0.75
+                iconSize: 18
+                color: card.metaColor
             }
 
             StyledText {
                 Layout.alignment: Qt.AlignVCenter
                 visible: card.isImage
                 text: `${card.dimensions[0]}×${card.dimensions[1]}`
-                font.pixelSize: 10
-                color: Appearance.m3colors.m3onSurfaceVariant
-                opacity: 0.7
+                font.pixelSize: 12
+                color: card.metaColor
             }
 
             Item { Layout.fillWidth: true }
 
             M3IconButton {
                 id: copyButton
-                implicitWidth: 32
-                implicitHeight: 32
-                iconSize: 17
+                implicitWidth: 40
+                implicitHeight: 40
+                iconSize: 20
                 icon: "content_copy"
                 label: "Copy item"
+                foregroundColor: card.selected
+                    ? Appearance.m3colors.m3onSecondaryContainer
+                    : "transparent"
                 opacity: card.showActions ? 1 : 0
                 enabled: card.showActions
                 onClicked: card.copyRequested()
@@ -87,12 +101,15 @@ M3Card {
 
             M3IconButton {
                 id: pinButton
-                implicitWidth: 32
-                implicitHeight: 32
-                iconSize: 17
-                variant: card.pinned ? "tonal" : "standard"
+                implicitWidth: 40
+                implicitHeight: 40
+                iconSize: 20
+                variant: card.pinned && !card.selected ? "tonal" : "standard"
                 icon: card.pinned ? "keep" : "push_pin"
                 label: card.pinned ? "Unpin item" : "Pin item"
+                foregroundColor: card.selected
+                    ? Appearance.m3colors.m3onSecondaryContainer
+                    : "transparent"
                 opacity: card.showActions ? 1 : 0
                 enabled: card.showActions
                 onClicked: card.pinRequested()
@@ -103,11 +120,14 @@ M3Card {
             M3IconButton {
                 id: viewButton
                 visible: !card.isImage
-                implicitWidth: 32
-                implicitHeight: 32
-                iconSize: 17
+                implicitWidth: 40
+                implicitHeight: 40
+                iconSize: 20
                 icon: "open_in_full"
                 label: "View full text"
+                foregroundColor: card.selected
+                    ? Appearance.m3colors.m3onSecondaryContainer
+                    : "transparent"
                 opacity: card.showActions ? 1 : 0
                 enabled: card.showActions
                 onClicked: card.viewRequested()
@@ -117,11 +137,12 @@ M3Card {
 
             M3IconButton {
                 id: deleteButton
-                implicitWidth: 32
-                implicitHeight: 32
-                iconSize: 17
+                implicitWidth: 40
+                implicitHeight: 40
+                iconSize: 20
                 icon: "delete"
                 label: "Delete item"
+                foregroundColor: Appearance.m3colors.m3error
                 opacity: card.showActions ? 1 : 0
                 enabled: card.showActions
                 onClicked: card.deleteRequested()
@@ -144,10 +165,10 @@ M3Card {
             Layout.fillWidth: true
             text: Cliphist.entryText(card.entry)
             textFormat: Text.PlainText
-            font.pixelSize: 13
+            font.pixelSize: 14
             lineHeight: 1.35
             wrapMode: Text.Wrap
-            color: Appearance.m3colors.m3onSurface
+            color: card.contentColor
         }
     }
 }

@@ -2,13 +2,11 @@
 
 The menu and the bar keep routine actions close to the keyboard. The design reasoning is in [philosophy.md](philosophy.md).
 
-## The BlackNode menu
+## The Quickshell launcher
 
-`SUPER + SPACE` opens `~/.config/rofi/scripts/launcher.sh`. It is an action menu, not an application launcher. The entries cover WiFi, Bluetooth, audio, bookmarks, keyboard layout, music, clipboard, shortcuts, pomodoro, screenshots, recording, wallpaper, emoji, What's New, reload, and session actions. Each entry calls a script in `rofi/scripts/`.
+`SUPER + R` opens the Quickshell launcher. Type to search applications, or start with `/` (or `;`) to open the command tree. `SUPER + SPACE` opens the launcher directly at the command root.
 
-`SUPER + R` opens `rofi -show drun`, which is the application launcher. The BlackNode menu is the control panel; `drun` searches `.desktop` files.
-
-The Rofi theme is `themes/presets/submenu.rasi`, which imports the generated `colors.rasi`. `config.rasi` sets `@theme "~/BlackNode/Configs/.config/rofi/themes/presets/submenu.rasi"`, so the repo must be at `~/BlackNode`. The scripts use `$HOME/.config/rofi/...`, which works because the installer links the directory.
+Commands cover audio, Bluetooth, Wi-Fi, display, session, night light, stay awake, bookmarks, recorder, panels, and more. Use arrows or `Ctrl + J/K` to move, Enter to run, and Esc to step back one command level before clearing the field. Bookmarks and `/bookmark add|open|remove` live in the same launcher.
 
 ## Waybar
 
@@ -24,7 +22,7 @@ Script-backed modules include `custom/weather` (`~/.config/waybar/Scripts/weathe
 
 `packagePacman.jsonc` uses `exec-if` with `checkupdates`. Without `pacman-contrib`, the module does not appear. The MPRIS player icons use fixed Catppuccin colors, so they do not follow `matugen`.
 
-The Waybar layout picker scripts rewrite `config.jsonc` with the chosen layout. There is only one layout file (`blacknode.jsonc`), so the picker has one useful entry. The launcher version points at `rofi/styles/submenu.rasi`, which does not exist; `WaybarLayout.sh` uses the correct `themes/presets/submenu.rasi`.
+The Waybar layout scripts rewrite `config.jsonc` with the `blacknode.jsonc` layout and restart Waybar. There is only one layout file (`blacknode.jsonc`).
 
 ## Notifications and OSD
 
@@ -44,16 +42,11 @@ There are three weather paths, and they do not share a source:
 | Lock screen | `open-meteo.com` | fixed to `13.67, -89.28` in `hypr/scripts/weather.sh` |
 | Notification | `ip-api.com`, `open-meteo.com` | `system/weather/script.sh`, cached in `/tmp` |
 
-News has its own split. `whatsnews.sh` fetches `https://raw.githubusercontent.com/zhaleff/BlackNode/main/whatnews.json`, sends one summary notification when unseen entries exist, and stores seen IDs in `~/.local/share/blacknode/whatsnew_seen`. Entries older than ten days are ignored. The local `whatnews.json` must be pushed to GitHub before the notification sees it. `SUPER + SHIFT + W` opens the What's New panel, which reads the local `~/BlackNode/whatnews.json` directly and ignores entries older than ten days; the legacy Rofi `whatnews.sh` still offers the update check and a remote news list when run manually.
+News has its own split. `whatsnews.sh` fetches `https://raw.githubusercontent.com/zhaleff/BlackNode/main/whatnews.json`, sends one summary notification when unseen entries exist, and stores seen IDs in `~/.local/share/blacknode/whatsnew_seen`. Entries older than ten days are ignored. The local `whatnews.json` must be pushed to GitHub before the notification sees it. `SUPER + SHIFT + W` opens the What's New panel, which reads the local `~/BlackNode/whatnews.json` directly and ignores entries older than ten days.
 
 ## Clipboard
 
-There are two clipboard paths:
-
-- `clipse` stores history in `Configs/.config/clipse/clipboard_history.json` and uses `themeFile: blacknode.json`.
-- `rofi/scripts/clipboard.sh` uses `cliphist` and `wl-copy`, with pinned items in `~/.local/share/cliphist/pins`.
-
-`autostart.lua` starts the `wl-paste` watchers that feed `cliphist`, so the Rofi path has data. Clipse is not started by autostart. Its `config.json` points at `blacknode.json`, but no template generates that file; the tracked file is `custom_theme.json`. If you open Clipse, expect the default theme or a missing theme file.
+The Quickshell clipboard panel and `clipse` both use `clipse` history in `Configs/.config/clipse/clipboard_history.json`. The tracked theme file is `custom_theme.json`; `config.json` points at `blacknode.json`, which no template generates. `autostart.lua` starts the `wl-paste` watchers that feed `cliphist`.
 
 ## Shell
 

@@ -6,7 +6,6 @@ import QtQuick
 OsdValueIndicator {
     value: 0
     showProgress: false
-    fitContent: true
     icon: Battery.alert === "critical" ? "battery_alert"
         : Battery.charging ? "battery_charging_full"
         : Battery.percentage >= 98 ? "battery_full"

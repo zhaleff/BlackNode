@@ -63,7 +63,7 @@ show_troubleshooting() {
     echo ""
     dim "  ${BOLD}Wallpapers not working${NC}"
     dim "  :: Put images in ~/Pictures/Wallpapers/"
-    dim "  :: Run: ~/.config/rofi/scripts/wallselect.sh"
+    dim "  :: Press SUPER + W"
     echo ""
     dim "  ${BOLD}Bluetooth not working${NC}"
     dim "  :: sudo systemctl enable --now bluetooth"

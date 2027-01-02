@@ -36,6 +36,10 @@ Scope {
             sourceUrl: "indicators/GammaIndicator.qml"
         },
         {
+            id: "night",
+            sourceUrl: "indicators/NightIndicator.qml"
+        },
+        {
             id: "layout",
             sourceUrl: "indicators/LayoutIndicator.qml"
         },
@@ -118,6 +122,11 @@ Scope {
         function onGammaChangeAttempt() {
             root.protectionMessage = "";
             root.currentIndicator = "gamma";
+            root.triggerOsd();
+        }
+        function onTemperatureChanged() {
+            root.protectionMessage = "";
+            root.currentIndicator = "night";
             root.triggerOsd();
         }
     }
@@ -316,6 +325,30 @@ Scope {
         function microphone(state: string) {
             root.triggerPrivacyOsd(state === "on" ? "mic" : "mic_off",
                 state === "on" ? "Microphone in use" : "Microphone released");
+        }
+    }
+
+    IpcHandler {
+        target: "night"
+
+        function toggle(): void {
+            Hyprsunset.toggleTemperature();
+        }
+
+        function on(): void {
+            Hyprsunset.toggleTemperature(true);
+        }
+
+        function off(): void {
+            Hyprsunset.toggleTemperature(false);
+        }
+
+        function setTemperature(kelvin: int): void {
+            Hyprsunset.setTemperature(kelvin);
+        }
+
+        function setGamma(percent: int): void {
+            Hyprsunset.setGamma(percent);
         }
     }
 

@@ -22,7 +22,7 @@ Generate the theme once:
 
 1. Log in to Hyprland. If the session fails, start Hyprland from a TTY with `Hyprland` and read the error.
 2. Open Kitty with `SUPER + D`.
-3. Run `~/.config/rofi/scripts/wallselect.sh` or press `SUPER + W`.
+3. Press `SUPER + W`.
 4. Pick an image from `~/Pictures/Wallpapers`.
 
 `wallselect.sh` applies the wallpaper with `awww`, copies it to `~/.config/hypr/hyprlock.png`, and runs `matugen image <file> -m <mode> --source-color-index 0`.

@@ -151,7 +151,7 @@ Item {
                         }
                     }
                 }
-            }
+                }
 
             ExpressiveListItem {
                 Layout.fillWidth: true
@@ -199,7 +199,6 @@ Item {
                     }
                 }
             }
-            }
 
             StyledText {
                 Layout.fillWidth: true
@@ -208,6 +207,7 @@ Item {
                 font.pixelSize: 10
                 color: Appearance.m3colors.m3onSurfaceVariant
                 opacity: 0.7
+            }
             }
         }
     }

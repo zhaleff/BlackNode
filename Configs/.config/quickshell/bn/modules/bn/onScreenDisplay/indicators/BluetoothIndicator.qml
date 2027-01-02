@@ -5,7 +5,6 @@ import QtQuick
 OsdValueIndicator {
     value: 0
     showProgress: false
-    fitContent: true
     nameMaxWidth: 280
     icon: Bluetooth.eventIcon
     name: Bluetooth.eventDetail

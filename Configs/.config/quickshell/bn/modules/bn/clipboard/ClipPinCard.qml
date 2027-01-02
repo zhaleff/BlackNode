@@ -14,12 +14,23 @@ M3Card {
     readonly property bool isImage: (pinCard.pin.mime ?? "").startsWith("image/")
     readonly property bool showActions: hoverArea.containsMouse || pinCard.selected
         || copyButton.hovered || unpinButton.hovered || viewButton.hovered
+    readonly property color contentColor: pinCard.selected
+        ? Appearance.m3colors.m3onSecondaryContainer
+        : Appearance.m3colors.m3onSurface
+    readonly property color metaColor: pinCard.selected
+        ? Appearance.m3colors.m3onSecondaryContainer
+        : Appearance.m3colors.m3onSurfaceVariant
 
     signal hovered(real sceneX, real sceneY)
     signal selectRequested()
     signal copyRequested()
     signal viewRequested()
     signal unpinRequested()
+
+    Accessible.role: Accessible.ListItem
+    Accessible.name: pinCard.isImage
+        ? "Pinned image"
+        : `Pinned text: ${pinCard.pin.preview}`
 
     MouseArea {
         id: hoverArea
@@ -47,34 +58,40 @@ M3Card {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            Layout.minimumHeight: 40
+            spacing: 8
 
             MaterialSymbol {
                 Layout.alignment: Qt.AlignVCenter
-                text: pinCard.isImage ? "image" : "push_pin"
-                iconSize: 15
-                color: pinCard.isImage ? Appearance.m3colors.m3onSurfaceVariant : Appearance.m3colors.m3primary
-                opacity: pinCard.isImage ? 0.75 : 0.85
+                text: pinCard.isImage ? "image" : "keep"
+                iconSize: 18
+                color: pinCard.selected
+                    ? Appearance.m3colors.m3onSecondaryContainer
+                    : pinCard.isImage
+                        ? Appearance.m3colors.m3onSurfaceVariant
+                        : Appearance.m3colors.m3tertiary
             }
 
             StyledText {
                 Layout.alignment: Qt.AlignVCenter
                 text: "Pinned"
-                font.pixelSize: 10
+                font.pixelSize: 12
                 font.weight: 600
-                color: Appearance.m3colors.m3onSurfaceVariant
-                opacity: 0.75
+                color: pinCard.metaColor
             }
 
             Item { Layout.fillWidth: true }
 
             M3IconButton {
                 id: copyButton
-                implicitWidth: 32
-                implicitHeight: 32
-                iconSize: 17
+                implicitWidth: 40
+                implicitHeight: 40
+                iconSize: 20
                 icon: "content_copy"
                 label: "Copy item"
+                foregroundColor: pinCard.selected
+                    ? Appearance.m3colors.m3onSecondaryContainer
+                    : "transparent"
                 opacity: pinCard.showActions ? 1 : 0
                 enabled: pinCard.showActions
                 onClicked: pinCard.copyRequested()
@@ -84,12 +101,15 @@ M3Card {
 
             M3IconButton {
                 id: unpinButton
-                implicitWidth: 32
-                implicitHeight: 32
-                iconSize: 17
-                variant: "tonal"
+                implicitWidth: 40
+                implicitHeight: 40
+                iconSize: 20
+                variant: pinCard.selected ? "standard" : "tonal"
                 icon: "keep_off"
                 label: "Unpin item"
+                foregroundColor: pinCard.selected
+                    ? Appearance.m3colors.m3onSecondaryContainer
+                    : "transparent"
                 opacity: pinCard.showActions ? 1 : 0
                 enabled: pinCard.showActions
                 onClicked: pinCard.unpinRequested()
@@ -100,11 +120,14 @@ M3Card {
             M3IconButton {
                 id: viewButton
                 visible: !pinCard.isImage
-                implicitWidth: 32
-                implicitHeight: 32
-                iconSize: 17
+                implicitWidth: 40
+                implicitHeight: 40
+                iconSize: 20
                 icon: "open_in_full"
                 label: "View full text"
+                foregroundColor: pinCard.selected
+                    ? Appearance.m3colors.m3onSecondaryContainer
+                    : "transparent"
                 opacity: pinCard.showActions ? 1 : 0
                 enabled: pinCard.showActions
                 onClicked: pinCard.viewRequested()
@@ -138,13 +161,33 @@ M3Card {
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                     sourceSize.width: 1200
+                    opacity: status === Image.Ready ? 1 : 0
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 220
+                            easing.type: Easing.BezierSpline
+                            easing.bezierCurve: Appearance.animationCurves.snappy
+                        }
+                    }
+                }
+
+                M3LoadingIndicator {
+                    anchors.centerIn: parent
+                    visible: pinCard.isImage && pinImage.status === Image.Loading
+                    contained: true
+                    running: visible
+                    size: 44
+                    containerColor: Appearance.m3colors.m3primaryContainer
+                    shapeColor: Appearance.m3colors.m3onPrimaryContainer
+                    label: "Loading image"
                 }
 
                 StyledText {
                     anchors.centerIn: parent
-                    visible: pinImage.status === Image.Loading
-                    text: "Loading image…"
-                    font.pixelSize: 11
+                    visible: pinCard.isImage && pinImage.status === Image.Error
+                    text: "Could not load image"
+                    font.pixelSize: 12
                     color: Appearance.m3colors.m3onSurfaceVariant
                 }
             }
@@ -155,10 +198,10 @@ M3Card {
             Layout.fillWidth: true
             text: pinCard.pin.preview
             textFormat: Text.PlainText
-            font.pixelSize: 13
+            font.pixelSize: 14
             lineHeight: 1.35
             wrapMode: Text.Wrap
-            color: Appearance.m3colors.m3onSurface
+            color: pinCard.contentColor
         }
     }
 }

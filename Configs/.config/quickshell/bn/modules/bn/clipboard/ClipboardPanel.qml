@@ -319,8 +319,9 @@ PanelWindow {
                     Layout.alignment: Qt.AlignVCenter
                     label: "Clear"
                     icon: "delete_sweep"
-                    variant: "tonal"
+                    variant: "outlined"
                     buttonHeight: 40
+                    destructive: true
                     enabled: Cliphist.entries.length > 0
                     onClicked: root.confirmingWipe = true
                 }
@@ -365,7 +366,10 @@ PanelWindow {
 
                 ListView {
                     id: historyList
-                    anchors.fill: parent
+                    anchors {
+                        fill: parent
+                        rightMargin: 10
+                    }
                     visible: !root.pinMode
                     clip: true
                     spacing: 8
@@ -424,7 +428,10 @@ PanelWindow {
 
                 ListView {
                     id: pinList
-                    anchors.fill: parent
+                    anchors {
+                        fill: parent
+                        rightMargin: 10
+                    }
                     visible: root.pinMode
                     clip: true
                     spacing: 8
@@ -475,6 +482,33 @@ PanelWindow {
                             }
                             onViewRequested: root.detailEntry = pinCardItem.pin
                         }
+                    }
+                }
+
+                Rectangle {
+                    id: listScrollbar
+                    property var activeList: root.pinMode ? pinList : historyList
+                    anchors {
+                        right: parent.right
+                        rightMargin: 1
+                        top: parent.top
+                        topMargin: 4
+                        bottom: parent.bottom
+                        bottomMargin: 20
+                    }
+                    width: 3
+                    color: "transparent"
+                    visible: activeList.contentHeight > activeList.height
+
+                    Rectangle {
+                        width: parent.width
+                        radius: width / 2
+                        height: Math.max(24, parent.height * listScrollbar.activeList.height
+                            / Math.max(1, listScrollbar.activeList.contentHeight))
+                        y: (parent.height - height) * Math.max(0, Math.min(1,
+                            listScrollbar.activeList.contentY
+                            / Math.max(1, listScrollbar.activeList.contentHeight - listScrollbar.activeList.height)))
+                        color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.9)
                     }
                 }
 

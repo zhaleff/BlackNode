@@ -13,12 +13,33 @@ Rectangle {
     property var keyHandler: null
     property color containerColor: Appearance.m3colors.m3surfaceContainerHigh
     property int fieldHeight: 48
+    property bool outlined: false
+
+    readonly property bool focused: input.activeFocus
 
     signal accepted()
 
     implicitHeight: root.fieldHeight
     radius: height / 2
-    color: root.containerColor
+    color: root.outlined
+        ? root.focused
+            ? Appearance.m3colors.m3surfaceContainerHighest
+            : Appearance.m3colors.m3surfaceContainerHigh
+        : root.containerColor
+    border.width: root.outlined ? 1 : 0
+    border.color: root.outlined
+        ? root.focused
+            ? Appearance.m3colors.m3tertiary
+            : Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.35)
+        : "transparent"
+
+    Behavior on border.color {
+        ColorAnimation {
+            duration: 180
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.animationCurves.snappy
+        }
+    }
 
     Behavior on color { ColorAnimation { duration: 180 } }
 
@@ -38,7 +59,17 @@ Rectangle {
             Layout.alignment: Qt.AlignVCenter
             text: "search"
             iconSize: 20
-            color: Appearance.m3colors.m3onSurfaceVariant
+            color: root.outlined && root.focused
+                ? Appearance.m3colors.m3tertiary
+                : Appearance.m3colors.m3onSurfaceVariant
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: 180
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Appearance.animationCurves.snappy
+                }
+            }
         }
 
         TextInput {
@@ -49,8 +80,12 @@ Rectangle {
             font.family: Appearance.font.family.main
             font.pixelSize: 14
             color: Appearance.m3colors.m3onSurface
-            selectionColor: Appearance.m3colors.m3primary
-            selectedTextColor: Appearance.m3colors.m3onPrimary
+            selectionColor: root.outlined && root.focused
+                ? Appearance.m3colors.m3tertiary
+                : Appearance.m3colors.m3primary
+            selectedTextColor: root.outlined && root.focused
+                ? Appearance.m3colors.m3onTertiary
+                : Appearance.m3colors.m3onPrimary
             onAccepted: root.accepted()
             // Only the generic handler: specific Keys.onDownPressed/onUpPressed
             // would swallow arrows before the panel keymap sees them.

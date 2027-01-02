@@ -1,7 +1,7 @@
 # Notification icons
 
 One directory is one domain. The domain name says what the icon represents, not
-where it is used. The same icon can serve dunst, rofi, waybar, or any script
+where it is used. The same icon can serve dunst, waybar, panels, or any script
 without a copy.
 
 ## Layout
@@ -58,4 +58,4 @@ ICON="/tmp/blacknode-icons/network/wifi-strong.svg"
 ```
 
 When you move or rename an icon, update every old
-`/tmp/blacknode-icons/...` path in `~/.local/bin` and `~/.config/rofi`.
+`/tmp/blacknode-icons/...` path in `~/.local/bin` and Quickshell.

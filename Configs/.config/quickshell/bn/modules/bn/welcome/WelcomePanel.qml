@@ -36,7 +36,7 @@ PanelWindow {
     ]
     readonly property var stack: [
         { icon: "window", title: "Hyprland", text: "The session, the scrolling layout and the window rules." },
-        { icon: "view_week", title: "Waybar · Rofi", text: "The bar and the control menu that launch everything else." },
+        { icon: "view_week", title: "Waybar · Launcher", text: "The bar and the Quickshell launcher that open everything else." },
         { icon: "layers", title: "Quickshell panels", text: "Notifications, tasks, calendar, clipboard, music, displays, Syncthing and more." },
         { icon: "palette", title: "matugen", text: "Builds the palette from one image, and every piece reads it." },
         { icon: "terminal", title: "Kitty · Zsh · Neovim", text: "The terminal, the shell and the editor, already themed." },
@@ -90,7 +90,7 @@ PanelWindow {
     }
 
     function openMenu() {
-        Quickshell.execDetached(["bash", `${Directories.home}/.config/rofi/scripts/launcher.sh`]);
+        Quickshell.execDetached(["qs", "-p", Quickshell.shellPath(""), "ipc", "call", "launcher", "toggle"]);
         root.requestClose();
     }
 

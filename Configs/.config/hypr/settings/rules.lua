@@ -144,13 +144,6 @@ hl.layer_rule({
   match = { namespace = "waybar" },
 })
 hl.layer_rule({
-  name = "layerrule-4",
-  blur = true,
-  ignore_alpha = 0,
-  match = { namespace = "rofi" },
-})
-
-hl.layer_rule({
   name = "layerrule-5",
   no_anim = true,
   match = { namespace = "selection" },

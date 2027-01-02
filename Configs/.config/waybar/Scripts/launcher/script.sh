@@ -1,35 +1,17 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
 layouts_dir="$HOME/.config/waybar/Layouts"
 config_file="$HOME/.config/waybar/config.jsonc"
+name="blacknode"
 
-# Profile-aware rofi: open the profile's dedicated command center if it exists.
-ACTIVE_FILE="$HOME/.local/share/blacknode/active_profile"
-if [[ -f "$ACTIVE_FILE" ]]; then
-    active_profile="$(cat "$ACTIVE_FILE")"
-    case "$active_profile" in
-        study)
-            exec "$HOME/.config/rofi/scripts/study.sh"
-            ;;
-        coding)
-            exec "$HOME/.config/rofi/scripts/coding.sh"
-            ;;
-    esac
+if [[ ! -f "$layouts_dir/$name.jsonc" ]]; then
+    first=$(find "$layouts_dir" -maxdepth 1 -name '*.jsonc' -print -quit)
+    [[ -n "$first" ]] || exit 0
+    name=$(basename "$first" .jsonc)
 fi
 
-entries=""
-for f in "$layouts_dir"/*.jsonc; do
-  name=$(basename "$f" .jsonc)
-  entries+="$name\n"
-done
-
-chosen=$(echo -e "$entries" | rofi -dmenu -i -p " Layout" -theme "$HOME/.config/rofi/styles/submenu.rasi")
-
-[[ -z "$chosen" ]] && exit 0
-
-name="$chosen"
-
-cat > "$config_file" <<EOF
+cat > "$config_file" <<CONFIG
 {
   "include": [
     "~/.config/waybar/Layouts/${name}.jsonc"
@@ -44,8 +26,8 @@ cat > "$config_file" <<EOF
   "spacing": 2,
   "reload_style_on_change": true
 }
-EOF
+CONFIG
 
-killall waybar 2>/dev/null
-waybar &
+killall waybar 2>/dev/null || true
+waybar >/dev/null 2>&1 &
 disown

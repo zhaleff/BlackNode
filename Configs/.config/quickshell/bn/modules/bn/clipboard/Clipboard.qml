@@ -9,7 +9,7 @@ Scope {
 
     property bool open: false
 
-    function show() {
+    function openPanel() {
         if (root.open) return;
         root.open = true;
         Cliphist.refresh();
@@ -22,7 +22,7 @@ Scope {
 
     function toggle() {
         if (root.open) root.close();
-        else root.show();
+        else root.openPanel();
     }
 
     Loader {
@@ -40,11 +40,11 @@ Scope {
             root.toggle();
         }
 
-        function show(): void {
-            root.show();
+        function showPanel(): void {
+            root.openPanel();
         }
 
-        function hide(): void {
+        function hidePanel(): void {
             root.close();
         }
     }

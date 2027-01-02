@@ -4,7 +4,7 @@
 
 | Path | Contents | Installed |
 |---|---|---|
-| `Configs/.config/` | application dotfiles (`hypr`, `waybar`, `rofi`, `kitty`, `nvim`, and others) | yes, symlinked into `~/.config/` |
+| `Configs/.config/` | application dotfiles (`hypr`, `waybar`, `kitty`, `nvim`, and others) | yes, symlinked into `~/.config/` |
 | `Configs/.local/bin/` | user scripts (`blacknode/`, `system/`) | yes, symlinked into `~/.local/bin/` |
 | `Scripts/` | installer and checks | no, run from the repo |
 | `Scripts/install/packages.json` | package groups | read by the installer |
@@ -19,7 +19,6 @@ The installer hardcodes `REPO="${HOME}/BlackNode"`. If the repo is somewhere els
 
 | File | Fixed path |
 |---|---|
-| `Configs/.config/rofi/config.rasi` | `@theme "~/BlackNode/Configs/.config/rofi/themes/presets/submenu.rasi"` |
 | `Configs/.config/hypr/settings/keybinds.lua` | `~/BlackNode/Configs/.local/bin/system/osd/` |
 | `Scripts/install.sh` | `${HOME}/BlackNode` |
 
@@ -52,7 +51,6 @@ These files are ignored by git and do not travel in a clean clone:
 | `hypr/themes/hyprlang.conf` | matugen | Hyprlock |
 | `kitty/colors.conf` | matugen | Kitty |
 | `waybar/colors.css` | matugen | Waybar |
-| `rofi/colors.rasi` | matugen | Rofi |
 | `dunst/dunstrc` | matugen | Dunst |
 | `nvim/lua/core/highlights/colors.lua` | matugen | Neovim |
 | `~/.cache/matugen/icons.json` | matugen | `recolor-icons.sh` |

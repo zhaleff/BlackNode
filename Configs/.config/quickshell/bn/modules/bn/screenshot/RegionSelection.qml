@@ -5,6 +5,7 @@ import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -58,6 +59,9 @@ PanelWindow {
     property bool actionDispatched: false
     readonly property bool showControls: root.action !== RegionSelection.SnipAction.Lens
     property bool captured: false
+    property bool lensPromptOpen: false
+    property bool lensReady: false
+    property string lensQuery: ""
 
     readonly property var windowRegions: root.windows
         .filter(w => w.workspace?.id === root.activeWorkspaceId)
@@ -106,8 +110,16 @@ PanelWindow {
     }
 
     function cancel() {
+        root.lensPromptOpen = false;
         if (!root.actionDispatched) root.cleanupTemp();
         root.dismiss();
+    }
+
+    function submitLens() {
+        if (!root.lensPromptOpen) return;
+        root.lensPromptOpen = false;
+        root.lensReady = true;
+        root.snip();
     }
 
     function requestMode(mode) {
@@ -169,6 +181,12 @@ PanelWindow {
             return;
         }
 
+        if (root.action === RegionSelection.SnipAction.Lens && !root.lensReady) {
+            root.lensPromptOpen = true;
+            Qt.callLater(() => lensInput.forceFocus());
+            return;
+        }
+
         if (root.action === RegionSelection.SnipAction.Copy) {
             root.action = root.mouseButton === Qt.RightButton
                 ? RegionSelection.SnipAction.Edit
@@ -198,7 +216,7 @@ PanelWindow {
             const cropPath = `${dir}/.lens-${stamp}.png`;
             const lensScript = `${Quickshell.env("HOME")}/.local/bin/blacknode/lens-search.sh`;
             command = `mkdir -p ${saveDir} && ${cropBase} ${root.shellQuote(cropPath)}`
-                + ` && bash ${root.shellQuote(lensScript)} ${root.shellQuote(cropPath)};`
+                + ` && bash ${root.shellQuote(lensScript)} ${root.shellQuote(cropPath)} ${root.shellQuote(root.lensQuery.trim())};`
                 + ` rc=$?; rm -f ${root.shellQuote(cropPath)} ${root.shellQuote(source)}; exit $rc`;
         } else {
             command = `mkdir -p ${saveDir} && out=${outQuoted} && ${cropBase} "$out"`
@@ -284,13 +302,75 @@ PanelWindow {
         visible: root.visible
     }
 
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.lensPromptOpen
+        onActivated: root.cancel()
+    }
+
+    Rectangle {
+        id: lensPrompt
+        z: 30
+        visible: root.lensPromptOpen
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: parent.bottom
+            bottomMargin: 24
+        }
+        width: Math.min(parent.width - 48, 560)
+        implicitHeight: lensPromptRow.implicitHeight + 20
+        radius: Appearance.rounding.normal + 7
+        color: Appearance.colors.colLayer0
+        border.width: 1
+        border.color: Appearance.withAlpha(Appearance.m3colors.m3outlineVariant, 0.4)
+
+        RowLayout {
+            id: lensPromptRow
+            anchors {
+                left: parent.left
+                right: parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin: 12
+                rightMargin: 10
+            }
+            spacing: 8
+
+            MaterialSymbol {
+                Layout.alignment: Qt.AlignVCenter
+                text: "image_search"
+                iconSize: 22
+                color: Appearance.m3colors.m3primary
+            }
+
+            M3TextField {
+                id: lensInput
+                Layout.fillWidth: true
+                label: "Search with Lens"
+                placeholder: "Add text (optional)"
+                text: root.lensQuery
+                onTextChanged: root.lensQuery = text
+                onAccepted: root.submitLens()
+            }
+
+            M3Button {
+                Layout.alignment: Qt.AlignVCenter
+                label: "Search"
+                icon: "search"
+                variant: "filled"
+                buttonHeight: 40
+                onClicked: root.submitLens()
+            }
+        }
+    }
+
     MouseArea {
         id: mouseArea
         anchors.fill: parent
         cursorShape: Qt.CrossCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         hoverEnabled: true
-        focus: root.visible
+        enabled: !root.lensPromptOpen
+        focus: root.visible && !root.lensPromptOpen
 
         Keys.onPressed: event => {
             switch (event.key) {

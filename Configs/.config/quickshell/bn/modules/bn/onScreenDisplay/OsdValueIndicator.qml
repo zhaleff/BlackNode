@@ -7,6 +7,10 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Widgets
 
+/**
+ * Self-sizing OSD pill: one consistent inner padding around icon + content,
+ * with width driven by the actual label/value instead of a fixed bar width.
+ */
 Item {
     id: root
     required property real value
@@ -15,16 +19,22 @@ Item {
     property bool rotateIcon: false
     property bool scaleIcon: false
     property bool showProgress: true
-    property bool fitContent: false
-    property real nameMaxWidth: 0
+    property real nameMaxWidth: 280
     property alias from: valueProgressBar.from
     property alias to: valueProgressBar.to
 
-    property real valueIndicatorVerticalPadding: 9
-    property real valueIndicatorLeftPadding: 10
-    property real valueIndicatorRightPadding: 20
+    property real horizontalPadding: 14
+    property real verticalPadding: 10
+    property real itemSpacing: 12
+    property real iconBoxSize: 38
 
-    implicitWidth: (fitContent ? valueRow.implicitWidth : Appearance.sizes.osdWidth) + 2 * Appearance.sizes.elevationMargin
+    // Progress pills (volume, brightness, gamma) keep a stable bar width;
+    // text-only pills shrink/grow to their label.
+    readonly property real contentWidth: root.showProgress
+        ? Appearance.sizes.osdWidth
+        : valueRow.implicitWidth
+
+    implicitWidth: valueIndicator.implicitWidth + 2 * Appearance.sizes.elevationMargin
     implicitHeight: valueIndicator.implicitHeight + 2 * Appearance.sizes.elevationMargin
 
     Rectangle {
@@ -35,23 +45,24 @@ Item {
         }
         radius: Appearance.rounding.full
         color: Appearance.colors.colLayer0
-
-        implicitWidth: valueRow.implicitWidth
-        implicitHeight: valueRow.implicitHeight
+        implicitWidth: root.contentWidth + root.horizontalPadding * 2
+        implicitHeight: valueRow.implicitHeight + root.verticalPadding * 2
 
         RowLayout {
             id: valueRow
-            Layout.margins: 10
-            anchors.fill: parent
-            spacing: 10
+            anchors {
+                fill: parent
+                leftMargin: root.horizontalPadding
+                rightMargin: root.horizontalPadding
+                topMargin: root.verticalPadding
+                bottomMargin: root.verticalPadding
+            }
+            spacing: root.itemSpacing
 
             Item {
-                implicitWidth: 38
-                implicitHeight: 38
+                Layout.preferredWidth: root.iconBoxSize
+                Layout.preferredHeight: root.iconBoxSize
                 Layout.alignment: Qt.AlignVCenter
-                Layout.leftMargin: valueIndicatorLeftPadding
-                Layout.topMargin: valueIndicatorVerticalPadding
-                Layout.bottomMargin: valueIndicatorVerticalPadding
 
                 CookieShape {
                     id: cookie
@@ -83,19 +94,18 @@ Item {
 
             ColumnLayout {
                 Layout.alignment: Qt.AlignVCenter
-                Layout.rightMargin: valueIndicatorRightPadding
+                Layout.fillWidth: root.showProgress
                 spacing: 5
 
                 RowLayout {
-                    Layout.leftMargin: valueProgressBar.height / 2
-                    Layout.rightMargin: valueProgressBar.height / 2
+                    Layout.fillWidth: root.showProgress
+                    spacing: 6
 
                     StyledText {
                         color: Appearance.colors.colOnLayer0
                         font.pixelSize: Appearance.font.pixelSize.small
-                        Layout.fillWidth: true
-                        Layout.maximumWidth: root.nameMaxWidth > 0 ? root.nameMaxWidth : Number.POSITIVE_INFINITY
-                        elide: root.nameMaxWidth > 0 ? Text.ElideRight : Text.ElideNone
+                        Layout.maximumWidth: root.nameMaxWidth
+                        elide: Text.ElideRight
                         text: root.name
                     }
 
@@ -103,7 +113,8 @@ Item {
                         visible: root.showProgress
                         color: Appearance.colors.colOnLayer0
                         font.pixelSize: Appearance.font.pixelSize.small
-                        Layout.fillWidth: false
+                        Layout.leftMargin: valueProgressBar.height / 2
+                        Layout.rightMargin: valueProgressBar.height / 2
                         text: Math.round(root.value * 100)
                     }
                 }
@@ -112,6 +123,8 @@ Item {
                     id: valueProgressBar
                     visible: root.showProgress
                     Layout.fillWidth: true
+                    Layout.leftMargin: valueProgressBar.height / 2
+                    Layout.rightMargin: valueProgressBar.height / 2
                     value: root.value
                 }
             }

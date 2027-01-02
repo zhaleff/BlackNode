@@ -16,18 +16,17 @@ matugen image "$SELECTED" -m "$THEME_MODE" --source-color-index 0
 | `hyprland.lua` | `hypr/themes/colors.lua` |
 | `kitty.conf` | `kitty/colors.conf` |
 | `waybar.css` | `waybar/colors.css` |
-| `rofi.rasi` | `rofi/colors.rasi` |
 | `dunstrc` | `dunst/dunstrc` |
 | `nvim.lua` | `nvim/lua/core/highlights/colors.lua` |
 | `icons.json` | `~/.cache/matugen/icons.json` |
 
-The roles used most often are `background`, `surface`, `on_surface`, `on_surface_variant`, `primary`, `on_primary`, `outline`, and `error`. Hyprland maps them to `color0` through `color15`. CSS and Rofi use them as `@primary`, `@surface`, and `@on-surface`. The rest of the outputs, including wlogout, cava, btop, and Alacritty, are in `config.toml`.
+The roles used most often are `background`, `surface`, `on_surface`, `on_surface_variant`, `primary`, `on_primary`, `outline`, and `error`. Hyprland maps them to `color0` through `color15`. CSS uses them as `@primary`, `@surface`, and `@on-surface`. The rest of the outputs, including wlogout, cava, btop, and Alacritty, are in `config.toml`.
 
 ## How the theme is triggered
 
 `wallpaper-apply.sh` is the single apply path. It sets the wallpaper with `awww`, copies it to `~/.config/hypr/hyprlock.png`, and runs `matugen` with the mode passed by the caller or stored in `~/.local/share/blacknode/theme_mode`.
 
-The Quickshell wallpaper picker calls that script and exposes the light/dark toggle. There is no separate rofi wallpaper picker anymore.
+The Quickshell wallpaper picker calls that script and exposes the light/dark toggle.
 
 After `matugen`, the script restarts Dunst, sends `SIGUSR1` to Cava, and runs `killall -USR1 kitty`. Waybar reloads its CSS because `reload_style_on_change` is enabled. Hyprland reads `themes/colors.lua` at startup, so window borders do not change until you run `hyprctl reload` or restart the session.
 
@@ -37,7 +36,7 @@ Templates are grouped by domain:
 
 ```
 templates/
-├── desktop/    Hyprland, Waybar, Dunst, Rofi, Wlogout
+├── desktop/    Hyprland, Waybar, Dunst, Wlogout
 ├── terminal/   Kitty, Alacritty, Btop, Cava
 ├── editor/     Neovim, VSCode
 ├── system/     Icons, KDE

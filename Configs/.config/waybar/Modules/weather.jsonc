@@ -4,6 +4,7 @@
     "tooltip": true,
     "return-type": "json",
     "exec": "~/.config/waybar/Scripts/weather/script.py",
-    "interval": 900
+    "interval": 900,
+    "on-click": "qs -p ~/BlackNode/Configs/.config/quickshell/bn ipc call weather toggleAt $(hyprctl cursorpos -j | jq -r .x)"
   }
 }

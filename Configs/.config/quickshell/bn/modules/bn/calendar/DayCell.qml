@@ -12,7 +12,19 @@ Item {
 
     signal activated(var date)
 
-    readonly property bool hasTasks: (root.day.taskCount ?? 0) > 0
+    readonly property int pendingCount: root.day.pendingCount ?? 0
+    readonly property int doneCount: root.day.doneCount ?? 0
+    readonly property int overdueCount: root.day.overdueCount ?? 0
+    readonly property bool hasTasks: root.pendingCount > 0 || root.doneCount > 0
+    readonly property int unfinishedCount: root.pendingCount
+    readonly property int dotCount: root.unfinishedCount > 0
+        ? Math.min(root.unfinishedCount, 3)
+        : root.doneCount > 0 ? 1 : 0
+    readonly property color dotColor: root.overdueCount > 0
+        ? Appearance.m3colors.m3error
+        : root.pendingCount > 0
+            ? (root.selected ? Appearance.m3colors.m3onPrimary : Appearance.m3colors.m3primary)
+            : Appearance.m3colors.m3outline
     readonly property bool decorated: root.selected || root.hasTasks || root.day.isToday
 
     implicitWidth: 54
@@ -58,17 +70,25 @@ Item {
         opacity: root.day.inMonth ? 1 : 0.35
     }
 
-    Rectangle {
+    Row {
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
             bottomMargin: 2
         }
-        visible: root.hasTasks && !root.selected
-        width: 5
-        height: 5
-        radius: 2.5
-        color: Appearance.m3colors.m3primary
+        spacing: 2
+        visible: root.dotCount > 0
+
+        Repeater {
+            model: root.dotCount
+
+            delegate: Rectangle {
+                width: 4
+                height: 4
+                radius: 2
+                color: root.dotColor
+            }
+        }
     }
 
     MouseArea {

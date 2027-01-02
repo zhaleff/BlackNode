@@ -13,13 +13,17 @@ Rectangle {
     implicitWidth: contentItem.childrenRect.width + root.padding * 2
     implicitHeight: contentItem.childrenRect.height + root.padding * 2
     radius: 24
-    color: Appearance.m3colors.m3surfaceContainerHigh
-    border.width: selected ? 1 : 0
-    border.color: Appearance.withAlpha(Appearance.m3colors.m3primary, 0.55)
+    color: root.selected
+        ? Appearance.m3colors.m3secondaryContainer
+        : Appearance.m3colors.m3surfaceContainerHigh
     clip: true
 
-    Behavior on border.width {
-        NumberAnimation { duration: 140 }
+    Behavior on color {
+        ColorAnimation {
+            duration: 160
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: Appearance.animationCurves.snappy
+        }
     }
 
     Item {

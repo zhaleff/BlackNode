@@ -1,6 +1,0 @@
-@theme "~/BlackNode/Configs/.config/rofi/themes/presets/submenu.rasi"
-
-configuration {
-    drun-display-format: "{name}";
-    show-icons: true;
-}

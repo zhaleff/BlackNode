@@ -16,6 +16,9 @@ PanelWindow {
     property bool closing: false
     property int tabIndex: 0
     property string query: ""
+    readonly property real maxPanelHeight: Math.min(root.height - 100, 680)
+    readonly property real maxListHeight: Math.max(152, root.maxPanelHeight - 240)
+    readonly property real listPreferredHeight: Math.max(152, Math.min(root.maxListHeight, taskList.contentHeight))
     readonly property var tabItems: [
         { label: "Pending", icon: "radio_button_unchecked", count: Tasks.pendingCount },
         { label: "Completed", icon: "check_circle", count: Tasks.doneCount }
@@ -118,11 +121,12 @@ PanelWindow {
         anchors.fill: parent
         opened: root.ready && !root.closing
         surfaceWidth: Math.min(parent.width - 64, 720)
-        surfaceHeight: Math.min(parent.height - 100, 680)
+        surfaceHeight: Math.min(root.maxPanelHeight, contentColumn.implicitHeight + 40)
         onCloseRequested: root.handleCloseRequest()
         onClosed: root.closeFinished()
 
         ColumnLayout {
+            id: contentColumn
             anchors {
                 fill: parent
                 margins: 20
@@ -155,20 +159,31 @@ PanelWindow {
                 }
             }
 
-            M3SearchField {
-                id: searchField
+            RowLayout {
                 Layout.fillWidth: true
-                placeholder: "Search tasks..."
-                keyHandler: event => navigation.handleKey(event)
-                onTextChanged: root.query = text
-            }
+                spacing: 10
 
-            M3SectionSwitch {
-                id: tabTabs
-                Layout.fillWidth: true
-                items: root.tabItems
-                currentIndex: root.tabIndex
-                onSelected: index => root.tabIndex = index
+                TaskTabs {
+                    id: tabTabs
+                    Layout.alignment: Qt.AlignVCenter
+                    items: root.tabItems
+                    currentIndex: root.tabIndex
+                    onSelected: index => root.tabIndex = index
+                }
+
+                Item { Layout.fillWidth: true }
+
+                M3SearchField {
+                    id: searchField
+                    Layout.alignment: Qt.AlignVCenter
+                    Layout.preferredWidth: 280
+                    Layout.minimumWidth: 180
+                    fieldHeight: 44
+                    outlined: true
+                    placeholder: "Search tasks..."
+                    keyHandler: event => navigation.handleKey(event)
+                    onTextChanged: root.query = text
+                }
             }
 
             RowLayout {
@@ -193,6 +208,8 @@ PanelWindow {
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.preferredHeight: root.listPreferredHeight
+                Layout.minimumHeight: 152
 
                 ListView {
                     id: taskList
@@ -296,14 +313,15 @@ PanelWindow {
             }
         }
 
-        TaskFormDialog {
-            id: taskForm
-            anchors.fill: parent
-            onSaved: payload => {
-                if (payload.id === -1) Tasks.add(payload);
-                else Tasks.update(payload.id, payload);
-            }
-            onClosed: keyCatcher.forceActiveFocus()
+    }
+
+    TaskFormDialog {
+        id: taskForm
+        anchors.fill: parent
+        onSaved: payload => {
+            if (payload.id === -1) Tasks.add(payload);
+            else Tasks.update(payload.id, payload);
         }
+        onClosed: keyCatcher.forceActiveFocus()
     }
 }

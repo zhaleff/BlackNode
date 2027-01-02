@@ -2,7 +2,6 @@
     "core": [
         "hyprland",
         "waybar",
-        "rofi-wayland",
         "kitty",
         "neovim",
         "dunst",

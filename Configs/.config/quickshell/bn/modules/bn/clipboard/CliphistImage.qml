@@ -1,5 +1,5 @@
 import qs.modules.common
-import qs.modules.common
+import qs.modules.common.widgets
 import qs.services
 import QtQuick
 import Quickshell
@@ -26,6 +26,21 @@ Item {
 
     property bool active: true
     property string source: ""
+    property bool loading: false
+    property string error: ""
+
+    function startDecode() {
+        if (!root.active) return;
+        root.error = "";
+        root.source = "";
+        root.loading = true;
+        decodeProc.running = true;
+    }
+
+    onActiveChanged: {
+        if (root.active && root.source.length === 0 && root.error.length === 0 && !decodeProc.running)
+            root.startDecode();
+    }
 
     Process {
         id: decodeProc
@@ -33,11 +48,18 @@ Item {
             `mkdir -p ${Cliphist.shellQuote(Cliphist.cacheDir)}`
             + ` && { [ -f ${Cliphist.shellQuote(root.cachePath)} ]`
             + ` || cliphist decode ${Cliphist.entryId(root.entry)} > ${Cliphist.shellQuote(root.cachePath)}; }`]
-        onExited: root.source = root.cachePath
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                root.loading = false;
+                root.error = "Could not decode image";
+                return;
+            }
+            root.source = root.cachePath;
+        }
     }
 
     Component.onCompleted: {
-        if (root.active) decodeProc.running = true;
+        if (root.active) root.startDecode();
     }
 
     Rectangle {
@@ -54,6 +76,16 @@ Item {
             asynchronous: true
             opacity: root.source.length > 0 && status === Image.Ready ? 1 : 0
 
+            onStatusChanged: {
+                if (status === Image.Ready) {
+                    root.loading = false;
+                    root.error = "";
+                } else if (status === Image.Error) {
+                    root.loading = false;
+                    root.error = "Could not load image";
+                }
+            }
+
             Behavior on opacity {
                 NumberAnimation {
                     duration: 220
@@ -61,6 +93,25 @@ Item {
                     easing.bezierCurve: Appearance.animationCurves.snappy
                 }
             }
+        }
+
+        M3LoadingIndicator {
+            anchors.centerIn: parent
+            visible: root.loading && root.error.length === 0
+            contained: true
+            running: visible
+            size: 44
+            containerColor: Appearance.m3colors.m3primaryContainer
+            shapeColor: Appearance.m3colors.m3onPrimaryContainer
+            label: "Loading image"
+        }
+
+        StyledText {
+            anchors.centerIn: parent
+            visible: root.error.length > 0
+            text: root.error
+            font.pixelSize: 12
+            color: Appearance.m3colors.m3onSurfaceVariant
         }
     }
 }
